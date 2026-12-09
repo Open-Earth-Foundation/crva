@@ -1,0 +1,62 @@
+# Draft: not applied to any cluster yet. The namespace, the ingress host and where the
+# CRVA mock runs in dev are open (CC-1397).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crva-config
+data:
+  # The CRVA mock (CC-1381) once it is deployed to dev.
+  CRVA_API_URL: http://crva-mock:8082
+  CRVA_DEV_CITY_ID: riverton
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crva
+  labels:
+    app: crva
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: crva
+  template:
+    metadata:
+      labels:
+        app: crva
+    spec:
+      containers:
+        - name: crva
+          image: ghcr.io/open-earth-foundation/crva:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: crva-config
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crva
+spec:
+  selector:
+    app: crva
+  ports:
+    - protocol: TCP
+      port: 3000
+      targetPort: 3000
