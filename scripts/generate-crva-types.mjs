@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const CRVA_CONTRACT_REF = "f7a9ce62b00ac07bef90097f31acdda028996c6c"; // PR #3514 head
+const CRVA_CONTRACT_REF = "b9bc292fb0739290e44d52054aaa4c370559798b"; // PR #3514 head
 const url = `https://raw.githubusercontent.com/Open-Earth-Foundation/CityCatalyst/${CRVA_CONTRACT_REF}/crva/openapi.json`;
 
 const response = await fetch(url);

@@ -22,6 +22,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/crva/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fields
+         * @description The answer and level keys of each step, so no client keys a field by its label.
+         */
+        get: operations["get_fields_crva_fields_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/crva/taxonomy": {
         parameters: {
             query?: never;
@@ -58,6 +78,27 @@ export interface paths {
         patch: operations["update_crva_crva__crva_id__patch"];
         trace?: never;
     };
+    "/crva/{crva_id}/adaptive-factors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Adaptive Factors */
+        get: operations["get_adaptive_factors_crva__crva_id__adaptive_factors_get"];
+        /**
+         * Put Adaptive Factors
+         * @description Replace the D1 list. Levels and answers of a dropped factor stay saved.
+         */
+        put: operations["put_adaptive_factors_crva__crva_id__adaptive_factors_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/crva/{crva_id}/answers": {
         parameters: {
             query?: never;
@@ -88,6 +129,29 @@ export interface paths {
         put?: never;
         /** Upload Document */
         post: operations["upload_document_crva__crva_id__documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crva/{crva_id}/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Crva
+         * @description Freeze the CRVA as a new version; `draft` or `generated` becomes `generated`.
+         *
+         *     Synchronous. Allowed with missing or unconfirmed answers: the version lists
+         *     the unconfirmed keys, so Review can show them. `409` once submitted.
+         */
+        post: operations["generate_crva_crva__crva_id__generate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -215,6 +279,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/crva/{crva_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Crva
+         * @description Report the latest version to GCoM: only a `generated` CRVA becomes `submitted`.
+         *
+         *     The mock sends nothing to GCoM and makes up the reference. The real service
+         *     refuses with 409 while a Core answer is missing or not confirmed.
+         */
+        post: operations["submit_crva_crva__crva_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/crva/{crva_id}/suggestions": {
         parameters: {
             query?: never;
@@ -243,6 +330,46 @@ export interface paths {
         get: operations["get_terms_crva__crva_id__terms_get"];
         /** Save Terms */
         put: operations["save_terms_crva__crva_id__terms_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crva/{crva_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description The CRVA's generated versions, newest first; `[]` before the first Generate.
+         */
+        get: operations["list_versions_crva__crva_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crva/{crva_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Version
+         * @description One version with its frozen inputs. Unknown version is `404`.
+         */
+        get: operations["get_version_crva__crva_id__versions__version__get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -352,17 +479,58 @@ export interface components {
             version: string;
         };
         /**
+         * AdaptiveFactor
+         * @description Something that helps the city adapt or makes it harder (D1).
+         *
+         *     The client chooses `id` (a slug unique in the CRVA; a factor Clima proposes
+         *     comes with one). Its level is `d1.{id}.strength`, its text `d1.{id}.description`.
+         */
+        AdaptiveFactor: {
+            /**
+             * Categoryid
+             * @description A taxonomy factorCategories id.
+             */
+            categoryId: string;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "helps" | "holds";
+            /**
+             * Hazardids
+             * @description Optional: the hazards this factor affects.
+             * @default []
+             */
+            hazardIds: string[];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * Answer
-         * @description The city's answer to one key: kept as drafted by Clima or edited by the user.
+         * @description The city's answer to one key, with where it came from and whether it is confirmed.
+         *
+         *     `origin` is `aiDraft` (Clima drafted it), `city` (OEF city data filled it) or
+         *     `user` (the city wrote it). A draft or city value stays unconfirmed until the
+         *     user accepts or edits it. Generate accepts unconfirmed answers; Submit needs the Core answers confirmed.
+         * @example {
+         *       "confirmed": false,
+         *       "edited": false,
+         *       "origin": "aiDraft",
+         *       "value": "Riverton lies on the Lowmoor estuary, with low-lying land along the river."
+         *     }
          */
         Answer: {
+            /** Confirmed */
+            confirmed: boolean;
             /** Edited */
             edited: boolean;
             /**
              * Origin
              * @enum {string}
              */
-            origin: "aiDraft" | "user";
+            origin: "aiDraft" | "city" | "user";
             /** Sourcelink */
             sourceLink?: string | null;
             /** Value */
@@ -433,8 +601,11 @@ export interface components {
         Coverage: {
             /** Documentpages */
             documentPages: number;
-            /** Missingfields */
-            missingFields: string[];
+            /**
+             * Fields
+             * @description One row per expected field: `not_found_in_scope` (looked, not in the document) is not `not_searched` (not checked).
+             */
+            fields: components["schemas"]["FieldCoverage"][];
             /** Pagesread */
             pagesRead: number[];
             /** Requestedscope */
@@ -506,6 +677,12 @@ export interface components {
         /**
          * CrvaCreate
          * @description Body of POST /crva. The X-City-Id header wins over `cityId`.
+         * @example {
+         *       "aiConsent": true,
+         *       "cityId": "riverton",
+         *       "mode": "clima",
+         *       "title": "Riverton CRVA 2026"
+         *     }
          */
         CrvaCreate: {
             /** Aiconsent */
@@ -523,6 +700,9 @@ export interface components {
         /**
          * CrvaPatch
          * @description Body of PATCH /crva/{id}: only the fields sent change.
+         *
+         *     Any other field is a 422. `status` moves only through POST /crva/{id}/generate
+         *     and POST /crva/{id}/submit.
          */
         CrvaPatch: {
             /** Resumestep */
@@ -530,7 +710,120 @@ export interface components {
             /** Title */
             title?: string | null;
         };
-        /** Document */
+        /**
+         * CrvaVersion
+         * @description One generated version of a CRVA, as listed in its history.
+         */
+        CrvaVersion: {
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Reference
+             * @description GCoM reference once submitted.
+             */
+            reference: string | null;
+            /** Submittedat */
+            submittedAt: string | null;
+            /**
+             * Unconfirmed
+             * @description Answer keys still `confirmed: false` when the version was generated.
+             */
+            unconfirmed: string[];
+            /**
+             * Version
+             * @description 1 for the first Generate, then 2, 3 ...
+             */
+            version: number;
+        };
+        /**
+         * CrvaVersionBundle
+         * @description A version with the frozen inputs: later edits to the CRVA do not change it.
+         */
+        CrvaVersionBundle: {
+            /** Adaptivefactors */
+            adaptiveFactors: components["schemas"]["AdaptiveFactor"][];
+            /** Answers */
+            answers: {
+                [key: string]: components["schemas"]["Answer"];
+            };
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            crva: components["schemas"]["Crva"];
+            /** Keyrisks */
+            keyRisks: components["schemas"]["KeyRisk"][];
+            /** Levels */
+            levels: {
+                [key: string]: components["schemas"]["LevelSet"];
+            };
+            /** Priorityriskids */
+            priorityRiskIds: string[];
+            /**
+             * Reference
+             * @description GCoM reference once submitted.
+             */
+            reference: string | null;
+            /** Submittedat */
+            submittedAt: string | null;
+            terms: components["schemas"]["TermsSave"];
+            /**
+             * Unconfirmed
+             * @description Answer keys still `confirmed: false` when the version was generated.
+             */
+            unconfirmed: string[];
+            /**
+             * Version
+             * @description 1 for the first Generate, then 2, 3 ...
+             */
+            version: number;
+        };
+        /**
+         * Document
+         * @example {
+         *       "checks": [
+         *         {
+         *           "kind": "year",
+         *           "message": "Older than 10 years; it may be out of date.",
+         *           "ok": false
+         *         },
+         *         {
+         *           "kind": "area",
+         *           "message": "Covers the city.",
+         *           "ok": true
+         *         },
+         *         {
+         *           "kind": "licence",
+         *           "message": "Can be shared.",
+         *           "ok": true
+         *         }
+         *       ],
+         *       "details": {
+         *         "area": "riverton_city",
+         *         "covers": [
+         *           4,
+         *           5,
+         *           6
+         *         ],
+         *         "language": "en",
+         *         "licence": "public",
+         *         "publisher": "City of Riverton",
+         *         "title": "Climate Action Plan 2020",
+         *         "year": 2020
+         *       },
+         *       "documentId": "3f2b8c1e-5a7d-4e2b-9c1a-2d4e6f8a0b1c",
+         *       "file": "climate_action_plan_2020.pdf",
+         *       "latestRun": {
+         *         "runId": "7c9e1f3a-2b4d-4c6e-8a0b-1d3f5a7c9e2b",
+         *         "status": "running"
+         *       },
+         *       "version": 1
+         *     }
+         */
         Document: {
             /** Checks */
             checks: components["schemas"]["DocumentCheck"][];
@@ -610,6 +903,82 @@ export interface components {
         /**
          * ExtractionResult
          * @description The checked extraction result for one run.
+         * @example {
+         *       "adapter": {
+         *         "id": "crva.risk_fields",
+         *         "version": "0.1.0"
+         *       },
+         *       "contractVersion": "1",
+         *       "coverage": {
+         *         "documentPages": 96,
+         *         "fields": [
+         *           {
+         *             "fieldId": "A1.1",
+         *             "state": "found"
+         *           },
+         *           {
+         *             "fieldId": "A1.2a",
+         *             "state": "not_found_in_scope"
+         *           },
+         *           {
+         *             "fieldId": "C1.2a",
+         *             "state": "ambiguous"
+         *           },
+         *           {
+         *             "fieldId": "E1.1a",
+         *             "state": "not_searched"
+         *           }
+         *         ],
+         *         "pagesRead": [
+         *           8,
+         *           24
+         *         ],
+         *         "requestedScope": "full_document",
+         *         "state": "assessed_in_scope"
+         *       },
+         *       "evidence": [
+         *         {
+         *           "id": "ev_1",
+         *           "page": 8,
+         *           "printedPageLabel": "8",
+         *           "quote": "This plan covers the City of Riverton within its official administrative boundary."
+         *         }
+         *       ],
+         *       "issues": [
+         *         {
+         *           "code": "quote_not_on_page",
+         *           "fieldId": "C1.2a",
+         *           "id": "i1",
+         *           "page": 24,
+         *           "quote": "Water pumping stations lose power within minutes of a grid failure."
+         *         }
+         *       ],
+         *       "lineage": {
+         *         "extractionModel": "gpt-5.6-luna",
+         *         "ocrModel": "mistral-ocr-latest"
+         *       },
+         *       "observations": [
+         *         {
+         *           "claimEvidence": {
+         *             "value": "ev_1"
+         *           },
+         *           "fieldId": "A1.1",
+         *           "observationId": "obs_1",
+         *           "printed": {
+         *             "value": "The plan covers the City of Riverton within its official administrative boundary."
+         *           },
+         *           "verification": {
+         *             "status": "verified"
+         *           }
+         *         }
+         *       ],
+         *       "qualityStatus": "needs_review",
+         *       "runId": "7c9e1f3a-2b4d-4c6e-8a0b-1d3f5a7c9e2b",
+         *       "source": {
+         *         "documentId": "3f2b8c1e-5a7d-4e2b-9c1a-2d4e6f8a0b1c",
+         *         "version": 1
+         *       }
+         *     }
          */
         ExtractionResult: {
             adapter: components["schemas"]["AdapterRef"];
@@ -635,6 +1004,31 @@ export interface components {
         /**
          * ExtractionRun
          * @description Progress of one extraction run; counts and coverage fill in once completed.
+         * @example {
+         *       "adapter": {
+         *         "id": "crva.risk_fields",
+         *         "version": "0.1.0"
+         *       },
+         *       "counts": {
+         *         "candidates": 14,
+         *         "needsReview": 1,
+         *         "verified": 13
+         *       },
+         *       "coverage": {
+         *         "documentPages": 96,
+         *         "modelReportedReviewed": 96,
+         *         "pagesWithVerifiedEvidence": 11,
+         *         "requestedScope": "full_document"
+         *       },
+         *       "resultRef": "extraction-result:7c9e1f3a-2b4d-4c6e-8a0b-1d3f5a7c9e2b",
+         *       "reviewRequired": true,
+         *       "runId": "7c9e1f3a-2b4d-4c6e-8a0b-1d3f5a7c9e2b",
+         *       "source": {
+         *         "documentId": "3f2b8c1e-5a7d-4e2b-9c1a-2d4e6f8a0b1c",
+         *         "version": 1
+         *       },
+         *       "status": "completed"
+         *     }
          */
         ExtractionRun: {
             adapter: components["schemas"]["AdapterRef"];
@@ -654,6 +1048,19 @@ export interface components {
              * @enum {string}
              */
             status: "queued" | "running" | "completed" | "failed";
+        };
+        /**
+         * FieldCoverage
+         * @description Whether the run found one expected field (PR #3504 field coverage states).
+         */
+        FieldCoverage: {
+            /** Fieldid */
+            fieldId: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "found" | "not_found_in_scope" | "ambiguous" | "not_searched";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -693,17 +1100,73 @@ export interface components {
         };
         /**
          * KeyRisk
-         * @description A hazard met with a sector or group, with the expert's note.
+         * @description One hazard met with the sectors and groups it affects (E1).
+         *
+         *     A risk has exactly one hazard: two hazards on the same sector or group are
+         *     two key risks.
+         *
+         *     The client chooses `id` (a slug unique in the CRVA; a key risk Clima proposes
+         *     comes with one). E1 and E2 answer and level keys use it: `e1.{id}.today`.
+         * @example {
+         *       "basisCells": [
+         *         "c11.river_flood.people_in_poverty.impact",
+         *         "c21.medium.river_flood.people_in_poverty.impact"
+         *       ],
+         *       "cascading": true,
+         *       "groupIds": [
+         *         "people_in_poverty"
+         *       ],
+         *       "hazardId": "river_flood",
+         *       "id": "flooding_informal_settlements",
+         *       "linkedRiskIds": [],
+         *       "name": "River flooding of homes in informal settlements",
+         *       "sectorIds": []
+         *     }
          */
         KeyRisk: {
-            /** Expertnote */
+            /**
+             * Basiscells
+             * @description The C1/C2 impact level keys the risk is based on, for example c11.extreme_heat.older_people.impact.
+             * @default []
+             */
+            basisCells: string[];
+            /**
+             * Cascading
+             * @default false
+             */
+            cascading: boolean;
+            /**
+             * Expertnote
+             * @description Knowledge or expert judgement behind the risk.
+             */
             expertNote?: string | null;
-            /** Hazardid */
+            /**
+             * Groupids
+             * @description Taxonomy groupOptions ids (A2.5).
+             * @default []
+             */
+            groupIds: string[];
+            /**
+             * Hazardid
+             * @description Taxonomy hazard id.
+             */
             hazardId: string;
             /** Id */
             id: string;
-            /** Sectororgroupid */
-            sectorOrGroupId: string;
+            /**
+             * Linkedriskids
+             * @description Key risks this one can trigger, when cascading. The text is the answer e1.{id}.cascading_description.
+             * @default []
+             */
+            linkedRiskIds: string[];
+            /** Name */
+            name: string;
+            /**
+             * Sectorids
+             * @description Taxonomy sub-sector ids (A2.4).
+             * @default []
+             */
+            sectorIds: string[];
         };
         /** KeySector */
         KeySector: {
@@ -827,6 +1290,39 @@ export interface components {
         /**
          * SourceCoverage
          * @description The checklist, its count and the state of the validation run.
+         * @example {
+         *       "covered": 9,
+         *       "rows": [
+         *         {
+         *           "helper": "Noah Kim (Legal dpt.)",
+         *           "matchedDocs": [
+         *             "3f2b8c1e-5a7d-4e2b-9c1a-2d4e6f8a0b1c"
+         *           ],
+         *           "n": 4,
+         *           "name": "National climate framework: national adaptation plan, climate law, national risk method",
+         *           "notFoundIn": [],
+         *           "status": "covered",
+         *           "usualNames": [
+         *             "NDC",
+         *             "National Adaptation Plan (NAP)"
+         *           ]
+         *         },
+         *         {
+         *           "helper": "Statistics office",
+         *           "matchedDocs": [],
+         *           "n": 3,
+         *           "name": "Socio-economic data",
+         *           "notFoundIn": [],
+         *           "status": "pending",
+         *           "usualNames": [
+         *             "Census",
+         *             "Household survey"
+         *           ]
+         *         }
+         *       ],
+         *       "total": 13,
+         *       "validation": "completed"
+         *     }
          */
         SourceCoverage: {
             /** Covered */
@@ -866,6 +1362,49 @@ export interface components {
             toName: string;
         };
         /**
+         * StepField
+         * @description One answer or level the city gives in a step, as a key pattern.
+         *
+         *     `{hazard}`, `{group}`, `{subSector}`, `{scenario}`, `{area}`, `{keyRisk}` and
+         *     `{factor}` stand for a taxonomy id or a saved list item id.
+         */
+        StepField: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "field" | "list" | "level";
+            /** Label */
+            label: string;
+            /**
+             * Requirement
+             * @description Its level in the C40 CRVA Guideline Requirements. Null until the catalog follows that document.
+             */
+            requirement?: ("core" | "supporting" | "context") | null;
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "a1" | "a21" | "a22" | "a23" | "a24" | "a25" | "b11" | "b12" | "b21" | "b22" | "c11" | "c12" | "c13" | "c21" | "c22" | "c23" | "d1" | "e1" | "e2";
+        };
+        /**
+         * Submission
+         * @description What POST /crva/{id}/submit returns: the version reported to GCoM.
+         */
+        Submission: {
+            /** Reference */
+            reference: string;
+            /**
+             * Submittedat
+             * Format: date-time
+             */
+            submittedAt: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * SuggestionItem
          * @description One draft: a field, one element of a list, or the evidence note beside a level.
          */
@@ -886,6 +1425,47 @@ export interface components {
         /**
          * Suggestions
          * @description Every draft for one step.
+         * @example {
+         *       "items": [
+         *         {
+         *           "citation": {
+         *             "documentId": "3f2b8c1e-5a7d-4e2b-9c1a-2d4e6f8a0b1c",
+         *             "documentVersion": 1,
+         *             "evidenceId": "ev_1",
+         *             "kind": "document",
+         *             "label": "CAP 2020 · p. 30–35",
+         *             "page": 30,
+         *             "pageEnd": 35,
+         *             "quote": "Heatwaves, river floods and surface flooding after heavy rain are the main hazards facing the city."
+         *           },
+         *           "key": "b12.riverton_city.hazards",
+         *           "kind": "listItem",
+         *           "noEvidence": false,
+         *           "value": "extreme_heat"
+         *         },
+         *         {
+         *           "citation": {
+         *             "documentId": "3f2b8c1e-5a7d-4e2b-9c1a-2d4e6f8a0b1c",
+         *             "documentVersion": 1,
+         *             "evidenceId": "ev_1",
+         *             "kind": "document",
+         *             "label": "CAP 2020 · p. 30–35",
+         *             "page": 31,
+         *             "quote": "Heatwaves, river floods and surface flooding after heavy rain are the main hazards facing the city."
+         *           },
+         *           "key": "b12.extreme_heat.description",
+         *           "kind": "field",
+         *           "noEvidence": false,
+         *           "value": "Heatwaves every summer since 2013, longer and hotter each decade."
+         *         },
+         *         {
+         *           "key": "b12.drought.description",
+         *           "kind": "field",
+         *           "noEvidence": true
+         *         }
+         *       ],
+         *       "step": "b12"
+         *     }
          */
         Suggestions: {
             /** Items */
@@ -950,6 +1530,18 @@ export interface components {
         /**
          * TermMapping
          * @description A term found in the sources and the IPCC term it maps to.
+         * @example {
+         *       "choices": [
+         *         "hazard",
+         *         "risk"
+         *       ],
+         *       "kind": "riskConcept",
+         *       "status": "choose",
+         *       "term": "Amenaza",
+         *       "where": {
+         *         "page": 18
+         *       }
+         *     }
          */
         TermMapping: {
             /**
@@ -973,6 +1565,9 @@ export interface components {
         /**
          * TermsMapRequest
          * @description Body of POST /terms/map.
+         * @example {
+         *       "crvaId": "b1d2f3a4-5c6e-4f7a-8b9c-0d1e2f3a4b5c"
+         *     }
          */
         TermsMapRequest: {
             /** Crvaid */
@@ -991,6 +1586,64 @@ export interface components {
         /**
          * UploadAccepted
          * @description Body of the 202 returned by POST /crva/{id}/documents.
+         * @example {
+         *       "document": {
+         *         "checks": [
+         *           {
+         *             "kind": "year",
+         *             "message": "Older than 10 years; it may be out of date.",
+         *             "ok": false
+         *           },
+         *           {
+         *             "kind": "area",
+         *             "message": "Covers the city.",
+         *             "ok": true
+         *           },
+         *           {
+         *             "kind": "licence",
+         *             "message": "Can be shared.",
+         *             "ok": true
+         *           }
+         *         ],
+         *         "details": {
+         *           "area": "riverton_city",
+         *           "covers": [
+         *             4,
+         *             5,
+         *             6
+         *           ],
+         *           "language": "en",
+         *           "licence": "public",
+         *           "publisher": "City of Riverton",
+         *           "title": "Climate Action Plan 2020",
+         *           "year": 2020
+         *         },
+         *         "documentId": "3f2b8c1e-5a7d-4e2b-9c1a-2d4e6f8a0b1c",
+         *         "file": "climate_action_plan_2020.pdf",
+         *         "latestRun": {
+         *           "runId": "7c9e1f3a-2b4d-4c6e-8a0b-1d3f5a7c9e2b",
+         *           "status": "queued"
+         *         },
+         *         "version": 1
+         *       },
+         *       "jobs": [
+         *         {
+         *           "adapter": {
+         *             "id": "crva.risk_fields",
+         *             "version": "0.1.0"
+         *           },
+         *           "categories": [
+         *             "crva_risk_fields"
+         *           ],
+         *           "runId": "7c9e1f3a-2b4d-4c6e-8a0b-1d3f5a7c9e2b",
+         *           "status": "queued"
+         *         }
+         *       ],
+         *       "source": {
+         *         "documentId": "3f2b8c1e-5a7d-4e2b-9c1a-2d4e6f8a0b1c",
+         *         "version": 1
+         *       }
+         *     }
          */
         UploadAccepted: {
             document: components["schemas"]["Document"];
@@ -1090,6 +1743,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Crva"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_fields_crva_fields_get: {
+        parameters: {
+            query?: {
+                step?: ("a1" | "a21" | "a22" | "a23" | "a24" | "a25" | "b11" | "b12" | "b21" | "b22" | "c11" | "c12" | "c13" | "c21" | "c22" | "c23" | "d1" | "e1" | "e2") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepField"][];
                 };
             };
             /** @description Validation Error */
@@ -1214,6 +1898,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Crva"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_adaptive_factors_crva__crva_id__adaptive_factors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptiveFactor"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_adaptive_factors_crva__crva_id__adaptive_factors_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdaptiveFactor"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptiveFactor"][];
                 };
             };
             /** @description Validation Error */
@@ -1356,6 +2106,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_crva_crva__crva_id__generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrvaVersion"];
                 };
             };
             /** @description Validation Error */
@@ -1669,6 +2450,37 @@ export interface operations {
             };
         };
     };
+    submit_crva_crva__crva_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Submission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_suggestions_crva__crva_id__suggestions_get: {
         parameters: {
             query: {
@@ -1755,6 +2567,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TermsSave"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_crva__crva_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrvaVersion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_crva__crva_id__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crva_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrvaVersionBundle"];
                 };
             };
             /** @description Validation Error */
