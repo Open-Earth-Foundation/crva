@@ -60,8 +60,10 @@ docker run -p 3000:3000 -e CRVA_API_URL=http://host.docker.internal:8082 -e CRVA
 ```
 
 - CI (`.github/workflows/ci.yml`) runs the checks on pull requests and on `main`, and pushes `ghcr.io/open-earth-foundation/crva` from `main`.
-- `.github/workflows/deploy-dev.yml` deploys a tag to dev. It is manual and fails until the cluster secrets are added.
-- `k8s/dev/crva.yml` is a draft, not applied anywhere yet. The cluster, namespace, ingress host and where the mock runs in dev are open (CC-1397).
+- `.github/workflows/deploy-dev.yml` deploys a tag to the shared dev EKS cluster (namespace `default`). It is manual and uses the org-level EKS dev secrets.
+- `k8s/dev/crva.yml` runs `crva-dev` behind `crva-service-dev` (port 80), and points it at the CRVA mock, `crva-mock-service-dev`.
+- The host `crva.openearth.dev` is a rule in the cluster's shared ingress (`ingress` in `default`), maintained by DevOps.
+- The GHCR package `crva` must be public: the cluster has no pull secret for private images.
 
 ## Licence
 

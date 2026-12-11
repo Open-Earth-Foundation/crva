@@ -1,7 +1,7 @@
 name: Deploy to dev
 
-# Manual until the cluster is chosen (GCoM DS cluster, CC-1309, or the shared dev
-# cluster) and its secrets are added to this repository.
+# Deploys to the shared dev EKS cluster (namespace default) with the org-level EKS dev
+# secrets. Manual for now; it can follow the image push on main once dev is stable.
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +24,6 @@ jobs:
       - name: Check the cluster secrets are set
         run: test -n "$AWS_ACCESS_KEY_ID" && test -n "$EKS_DEV_NAME"
       - run: aws eks update-kubeconfig --name "$EKS_DEV_NAME" --region us-east-1
-      - run: kubectl apply -f k8s/dev/
-      - run: kubectl set image deployment/crva crva=ghcr.io/open-earth-foundation/crva:${{ inputs.tag }}
-      - run: kubectl rollout status deployment/crva --timeout=180s
+      - run: kubectl apply -f k8s/dev/ -n default
+      - run: kubectl set image deployment/crva-dev crva=ghcr.io/open-earth-foundation/crva:${{ inputs.tag }} -n default
+      - run: kubectl rollout status deployment/crva-dev -n default --timeout=180s

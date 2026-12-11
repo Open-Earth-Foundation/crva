@@ -1,29 +1,31 @@
-# Draft: not applied to any cluster yet. The namespace, the ingress host and where the
-# CRVA mock runs in dev are open (CC-1397).
+# CRVA frontend on the shared dev EKS cluster, next to the CRVA mock (crva-mock-service-dev).
+# The host (crva.openearth.dev -> crva-service-dev:80) is a rule in the cluster's shared ingress.
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: crva-config
+  name: crva-config-dev
+  namespace: default
 data:
-  # The CRVA mock (CC-1381) once it is deployed to dev.
-  CRVA_API_URL: http://crva-mock:8082
+  # The CRVA mock (CC-1381), from CityCatalyst/crva.
+  CRVA_API_URL: http://crva-mock-service-dev
   CRVA_DEV_CITY_ID: riverton
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: crva
+  name: crva-dev
+  namespace: default
   labels:
-    app: crva
+    app: crva-dev
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: crva
+      app: crva-dev
   template:
     metadata:
       labels:
-        app: crva
+        app: crva-dev
     spec:
       containers:
         - name: crva
@@ -33,7 +35,7 @@ spec:
             - containerPort: 3000
           envFrom:
             - configMapRef:
-                name: crva-config
+                name: crva-config-dev
           readinessProbe:
             httpGet:
               path: /api/health
@@ -52,11 +54,16 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: crva
+  name: crva-service-dev
+  namespace: default
+  labels:
+    app: crva-dev
 spec:
   selector:
-    app: crva
+    app: crva-dev
   ports:
     - protocol: TCP
-      port: 3000
+      port: 80
       targetPort: 3000
+      name: http
+  type: ClusterIP
