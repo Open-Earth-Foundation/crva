@@ -23,7 +23,7 @@ describe("CRVA hub", () => {
   it("shows the empty state when the city has no CRVA", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json([]));
     renderHub();
-    expect(await screen.findByText("No CRVA yet")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing started yet")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeInTheDocument();
   });
 
@@ -52,7 +52,7 @@ describe("CRVA hub", () => {
   it("calls this app's proxy for the city", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json([]));
     renderHub();
-    await screen.findByText("No CRVA yet");
+    await screen.findByText("Nothing started yet");
     const request = fetchMock.mock.calls[0][0] as Request;
     expect(new URL(request.url).pathname).toBe("/api/v1/city/city-1/crva/crva");
   });

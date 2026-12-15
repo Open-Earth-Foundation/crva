@@ -1,16 +1,91 @@
 "use client";
 
 import { AppShell } from "@open-earth-foundation/gds-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Dialog } from "./dialog";
+import styles from "./app-frame.module.css";
 
-/** The shell every CRVA page sits in: top bar and main area. */
-export function AppFrame({ children }: { children: ReactNode }) {
+export function AppFrame({
+  children,
+  home = "/",
+  onHome,
+}: {
+  children: ReactNode;
+  home?: string;
+  onHome?: () => void;
+}) {
   const { t } = useTranslation();
+  const [apps, setApps] = useState(false);
   return (
-    <AppShell.Root>
-      <AppShell.TopBar brand={t("brand")} />
-      <AppShell.Main>{children}</AppShell.Main>
+    <AppShell.Root className={styles.frame}>
+      <AppShell.TopBar
+        className={styles.bar}
+        brand={
+          <a
+            className={styles.brand}
+            href={home}
+            onClick={
+              onHome
+                ? (e) => {
+                    e.preventDefault();
+                    onHome();
+                  }
+                : undefined
+            }
+            aria-label="Risk assessment, part of Digital Service — home"
+          >
+            <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+              <rect width="30" height="30" fill="currentColor" />
+              <path
+                d="M15 8.5 21 11v4.5q0 4-6 6.5-6-2.5-6-6.5V11Z"
+                fill="none"
+                stroke="white"
+                strokeWidth="1.3"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>
+              {t("brand")}
+              <small>{t("brand-byline")}</small>
+            </span>
+          </a>
+        }
+        actions={
+          <>
+            <span className={styles.avatar} title="Elena Vidal · Riverton demo" aria-label="Elena Vidal">
+              EV
+            </span>
+            <button
+              type="button"
+              className={styles.launcher}
+              aria-label="Digital Service apps"
+              onClick={() => setApps(true)}
+            >
+              <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+                {Array.from({ length: 9 }, (_, i) => (
+                  <rect
+                    key={i}
+                    x={(i % 3) * 11}
+                    y={Math.floor(i / 3) * 11}
+                    width="8"
+                    height="8"
+                    fill="currentColor"
+                    rx="1"
+                  />
+                ))}
+              </svg>
+            </button>
+          </>
+        }
+      />
+      <AppShell.Main className={styles.main}>{children}</AppShell.Main>
+      {apps && (
+        <Dialog title="Digital Service apps" onClose={() => setApps(false)}>
+          <a href={home}>Risk assessment</a>
+          <p className="muted">Other services will be available from your city dashboard when connected.</p>
+        </Dialog>
+      )}
     </AppShell.Root>
   );
 }

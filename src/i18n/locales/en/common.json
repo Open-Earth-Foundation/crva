@@ -1,22 +1,98 @@
 {
-  "brand": "GCoM Digital Service",
-  "breadcrumb-city": "City",
+  "brand": "Risk assessment",
+  "brand-byline": "part of Digital Service",
+  "breadcrumb-city": "City dashboard",
   "breadcrumb-crva": "CRVA",
-  "hub-title": "Climate risk and vulnerability assessment",
-  "hub-subtitle": "Assess the climate risks your city faces today and by 2050.",
+  "hub-title": "Climate risk & vulnerability assessment",
+  "hub-subtitle": "Find out which climate hazards matter most for your city, who and what they affect, and which risks to act on first.",
+  "what-you-do": "What you’ll do",
+  "intro": [
+    {
+      "name": "Upload and validate your sources",
+      "details": "Upload what you have and check it against the essential sources."
+    },
+    {
+      "name": "Work through parts A–E",
+      "details": "From city context to priority risks. You set every level."
+    },
+    {
+      "name": "Review your answers",
+      "details": "Check every part, then generate your CRVA."
+    },
+    {
+      "name": "See your results and gaps",
+      "details": "A dashboard and a report, with what’s missing."
+    },
+    {
+      "name": "Report to GCoM",
+      "details": "Your answers fill GCoM’s questions. You submit."
+    }
+  ],
+  "your-assessments": "Your assessments",
+  "update-guidance": "The guideline recommends updating your CRVA every 5 years.",
   "start-new-crva": "Start a new CRVA",
-  "new-crva-title": "CRVA {{year}}",
-  "hub-empty-title": "No CRVA yet",
-  "hub-empty-text": "Start a new CRVA to assess your city's climate risks.",
+  "new-crva-title": "{{city}} CRVA {{year}}",
+  "hub-empty-title": "Nothing started yet",
   "loading": "Loading…",
-  "load-error": "We couldn't load your CRVAs",
-  "create-error": "We couldn't start a new CRVA",
+  "load-error": "We couldn’t load your CRVAs",
+  "create-error": "We couldn’t start a new CRVA. Please try again.",
   "try-again": "Try again",
   "status-draft": "In progress",
   "status-generated": "Results ready",
-  "status-submitted": "Submitted to GCoM",
+  "status-ready_to_report": "Ready to report",
   "mode-clima": "With Clima",
   "mode-manual": "Without AI",
   "no-city-title": "No city selected",
-  "no-city-text": "Set CRVA_DEV_CITY_ID, or open /cities/{cityId}/crva."
+  "no-city-text": "Set CRVA_DEV_CITY_ID, or open /cities/{cityId}/crva.",
+  "dashboard-integration": "This standalone assessment runs separately from the city dashboard. You can manage all your assessments here.",
+  "back-to-hub": "Back to the CRVA hub",
+  "delete-title": "Delete this CRVA?",
+  "delete-confirm": "Deleting {{title}} will remove this draft, its sources and answers. This cannot be undone.",
+  "delete-error": "This draft couldn’t be deleted. Refresh the list and try again.",
+  "delete-confirm-button": "Delete CRVA",
+  "delete": "Delete",
+  "continue": "Continue",
+  "open-results": "Open results",
+  "resume-at": "Next · {{step}}",
+  "generated-details": "View the dashboard, outstanding items and report",
+  "required-steps": "Required steps",
+  "done-count": "{{done}} of {{total}} done",
+  "about-assessment": "About this assessment",
+  "assessment-dates": "Created {{created}} · next update due {{next}}",
+  "manage-sources": "Manage sources",
+  "method-title": "How would you like to work on this CRVA?",
+  "method-intro": "Clima can help from the first step. It reads the documents you upload, checks them and matches them to the sources a CRVA needs. Without AI, you add each document’s details and match it yourself.",
+  "way-of-working": "Way of working",
+  "choice-clima": "Work with Clima, our AI assistant",
+  "choice-manual": "Work without AI",
+  "recommended": "Recommended",
+  "benefits-clima": [
+    "Ask Clima any questions you may have",
+    "Reads your documents and drafts answers, citing the page each one comes from",
+    "Matches each upload to the sources it covers and tells you what’s missing",
+    "Shows what your sources say next to every level you set",
+    "Converts your terms to IPCC terms for you to check"
+  ],
+  "benefits-manual": [
+    "You fill in every field yourself",
+    "No document reading, drafts, suggestions or chat",
+    "Uploads are still checked for year, area and licence",
+    "Levels, lists and risks work exactly the same"
+  ],
+  "note-clima": "Usually the fastest way to a complete CRVA. You review every draft.",
+  "note-manual": "This can make your CRVA take noticeably longer, especially the city context and impact steps.",
+  "commitments-title": "Our commitments when you use Clima",
+  "commitments": [
+    "Use sample PDFs only. This preview uses fictional Riverton data for suggestions and citations.",
+    "Check each draft against the sources you approved before confirming it.",
+    "Clima never sets a level, ranks a risk or decides for you. Every judgement is yours.",
+    "When there’s no supporting evidence, Clima says “No evidence found”."
+  ],
+  "handling": "How we handle your data",
+  "demo-data": "Documents go to the configured CRVA service. The development service keeps assessments in memory and discards them on restart. Clima’s responses are examples. No report or source request is sent outside the demo.",
+  "consent": "I agree that Clima reads the documents I upload for this CRVA, and I’m allowed to share them for this use.",
+  "cancel": "Cancel",
+  "starting": "Starting…",
+  "start-clima": "Start with Clima",
+  "start-manual": "Start without Clima"
 }
