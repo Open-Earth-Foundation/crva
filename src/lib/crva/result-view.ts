@@ -1,5 +1,6 @@
 import type { AssessmentForm, Screen, Version } from "./workflow";
 import type { Progress } from "./progress";
+import type { SourceVersionStatus } from "./source-version";
 
 export interface ResultProps {
   form: AssessmentForm;
@@ -7,6 +8,9 @@ export interface ResultProps {
   version: Version;
   selectVersion: (version: number) => void;
   current: boolean;
+  sourceStatus?: SourceVersionStatus;
+  onGenerate?: () => void;
+  generating?: boolean;
 }
 
 export interface ReportProps extends ResultProps {

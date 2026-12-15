@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET, POST } from "@/app/api/v1/city/[city]/crva/[...path]/route";
+import { SOURCE_INVENTORY_KEY } from "@/lib/crva/source-version";
 
 type Ctx = Parameters<typeof GET>[1];
 const ctx = (city: string, path: string[]) => ({ params: Promise.resolve({ city, path }) }) as Ctx;
@@ -64,5 +65,44 @@ describe("CRVA proxy", () => {
     const res = await GET(new NextRequest("http://app/x"), ctx("c", ["crva"]));
 
     expect(res.status).toBe(502);
+  });
+
+  it.each(["add", "remove", "edit", "legacy"])("blocks readiness after a source %s without forwarding the write", async (change) => {
+    const original = { documentId: "doc", file: "plan.pdf", version: 1, details: { title: "Plan", covers: [] } };
+    const current = change === "remove" ? [] : change === "add" ? [original, { ...original, documentId: "other" }] : [{ ...original, details: { ...original.details, title: "Changed title" } }];
+    const fetchMock = vi.fn(async (url: URL, init?: RequestInit) => {
+      expect(init?.method).not.toBe("POST");
+      if (url.pathname.endsWith("/documents")) return Response.json(current);
+      if (url.pathname.endsWith("/versions")) return Response.json([{ version: 1 }]);
+      return Response.json({ answers: change === "legacy" ? {} : { [SOURCE_INVENTORY_KEY]: { value: { documents: [original] } } } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(new NextRequest("http://app/api", { method: "POST" }), ctx("city", ["crva", "one", "ready-to-report"]));
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe("SOURCES_CHANGED");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("allows readiness when a newly generated snapshot matches the current sources", async () => {
+    const document = { documentId: "doc", file: "plan.pdf", version: 2, details: { title: "Updated", covers: [] } };
+    const fetchMock = vi.fn(async (url: URL, init?: RequestInit) => {
+      if (init?.method === "POST") return Response.json({ version: 2, readyAt: "2026-12-15T12:00:00Z" });
+      if (url.pathname.endsWith("/documents")) return Response.json([document]);
+      if (url.pathname.endsWith("/versions")) return Response.json([{ version: 2 }, { version: 1 }]);
+      expect(url.pathname).toMatch(/versions\/2$/);
+      return Response.json({ answers: { [SOURCE_INVENTORY_KEY]: { value: { documents: [document] } } } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(new NextRequest("http://app/api", { method: "POST" }), ctx("city", ["crva", "one", "ready-to-report"]));
+    expect(response.status).toBe(200);
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
+  it("fails closed when current source documents cannot be checked", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(new NextRequest("http://app/api", { method: "POST" }), ctx("city", ["crva", "one", "ready-to-report"]));
+    expect(response.status).toBe(502);
+    expect(fetchMock.mock.calls).toHaveLength(2);
   });
 });

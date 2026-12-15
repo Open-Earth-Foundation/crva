@@ -487,6 +487,7 @@
   }
 }
 @media print {
+  .report > :global([data-export-exclude]),
   .toolbar,
   .toc,
   .footer,

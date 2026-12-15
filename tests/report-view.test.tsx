@@ -152,6 +152,26 @@ afterEach(() => {
 });
 
 describe("Reporting screens", () => {
+  it("keeps stale report exports available but blocks readiness until explicit regeneration", () => {
+    const props = makeProps({ screen: "gcom", sourceStatus: "changed", onGenerate: vi.fn() });
+    render(<Report {...props} />);
+    expect(screen.getByText("Source documents changed — generate a new report")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Mark ready to report" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Generate new version" }));
+    expect(props.onGenerate).toHaveBeenCalledTimes(1);
+    expect(props.onReady).not.toHaveBeenCalled();
+  });
+  it("disables a readiness confirmation already open when sources change", () => {
+    const props = makeProps({ screen: "gcom", sourceStatus: "current" });
+    const view = render(<Report {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Mark ready to report" }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(screen.getByRole("button", { name: "Confirm ready to report" })).toBeEnabled();
+    view.rerender(<Report {...props} sourceStatus="changed" />);
+    expect(screen.getByRole("button", { name: "Confirm ready to report" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm ready to report" }));
+    expect(props.onReady).not.toHaveBeenCalled();
+  });
   it("renders the selected version with a complete report contents list and actual priorities", () => {
     const props = makeProps();
     render(<Report {...props} />);

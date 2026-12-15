@@ -1,0 +1,1564 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CRVA · Przegląd decyzji</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: var(--foreground, #102e54);
+        --soft: var(--muted-foreground, #4a6076);
+        --a: var(--primary, #006466);
+        --on: var(--primary-foreground, white);
+        --borderline: var(--border, #ccd8e1);
+        --bg: var(--card, #fff);
+        --pale: var(--secondary, #edf4f6);
+        --r: var(--radius, 9px);
+        --font: var(--font-sans, system-ui, Arial, sans-serif);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --ink: var(--foreground, #ecf5ff);
+          --soft: var(--muted-foreground, #b6cadd);
+          --a: var(--primary, #83dfd5);
+          --on: var(--primary-foreground, #002e36);
+          --borderline: var(--border, #415263);
+          --bg: var(--card, #192533);
+          --pale: var(--secondary, #243949);
+        }
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font: 15px/1.48 var(--font);
+      }
+      main {
+        max-width: 1070px;
+        margin: auto;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button,
+      select {
+        background: transparent;
+        border: 1px solid var(--borderline);
+        padding: 7px 11px;
+        border-radius: var(--r);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 570;
+        line-height: 1.35;
+      }
+      select {
+        background: var(--bg);
+        height: 40px;
+      }
+      button:hover {
+        background: var(--pale);
+      }
+      button[aria-pressed="true"],
+      button.on {
+        color: var(--on);
+        background: var(--a);
+        border-color: var(--a);
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--a);
+        outline-offset: 3px;
+      }
+      nav,
+      .row,
+      header,
+      footer,
+      .field,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      header,
+      footer,
+      .between {
+        justify-content: space-between;
+      }
+      header {
+        font-weight: 720;
+        font-size: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--borderline);
+      }
+      header span {
+        color: var(--soft);
+        font-weight: 480;
+      }
+      header button {
+        border: 0;
+        padding: 4px 7px;
+      }
+      nav {
+        gap: 5px;
+        margin: 12px 0;
+      }
+      nav button {
+        font-size: 12px;
+        padding: 6px 9px;
+      }
+      .choose {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 6px;
+      }
+      .choose button {
+        width: 40px;
+        font-size: 17px;
+        padding: 0;
+      }
+      .choose select {
+        width: 100%;
+        font-size: 14px;
+      }
+      h1 {
+        font-size: clamp(21px, 3.8vw, 30px);
+        letter-spacing: -0.03em;
+        line-height: 1.16;
+        margin: 5px 0 11px;
+        max-width: 36em;
+      }
+      p {
+        margin: 7px 0;
+      }
+      #kicker {
+        color: var(--a);
+        font-size: 12px;
+        font-weight: 730;
+        letter-spacing: 0.04em;
+        margin-top: 18px;
+      }
+      #summary {
+        max-width: 80ch;
+      }
+      #result {
+        padding: 10px 0 6px;
+        border-top: 1px solid var(--borderline);
+        margin-top: 14px;
+      }
+      #result b {
+        font-size: 13px;
+        color: var(--a);
+      }
+      #result p {
+        margin: 3px 0 7px;
+      }
+      .sub {
+        color: var(--soft);
+        font-size: 13px;
+      }
+      #switch {
+        gap: 5px;
+        margin: 14px 0 9px;
+      }
+      #switch button {
+        font-size: 12px;
+      }
+      #switch button:only-child {
+        margin-left: 0;
+      }
+      figure {
+        padding: 0;
+        margin: 0;
+      }
+      #stage {
+        min-width: 0;
+      }
+      figcaption {
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .shot {
+        border: 1px solid var(--borderline);
+        padding: 0;
+        width: 100%;
+        display: block;
+        position: relative;
+        overflow: hidden;
+        cursor: zoom-in;
+        background: #fff;
+        aspect-ratio: 1280/852;
+      }
+      .shot img {
+        width: 200%;
+        max-width: none;
+        display: block;
+      }
+      .shot.right img {
+        transform: translateX(-50%);
+      }
+      .shot.all {
+        aspect-ratio: 2560/852;
+      }
+      .shot.all img,
+      .shot.single img {
+        width: 100%;
+      }
+      .shot.single {
+        aspect-ratio: auto;
+      }
+      video {
+        width: 100%;
+        max-height: 640px;
+        display: block;
+        background: #101927;
+        border-radius: var(--r);
+      }
+      .focus {
+        border-top: 2px solid var(--a);
+        padding-top: 10px;
+        margin: 14px 0 12px;
+      }
+      .flex {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .flex > div,
+      .flex > label {
+        flex: 1;
+        min-width: 120px;
+      }
+      .calc {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.15fr;
+        align-items: center;
+        gap: 15px;
+      }
+      .calc label {
+        font-size: 13px;
+      }
+      .calc input {
+        width: 100%;
+        display: block;
+        accent-color: var(--a);
+        margin: 8px 0;
+      }
+      .calc output {
+        font-size: 22px;
+        font-weight: 750;
+        line-height: 1.1;
+      }
+      .calc output span {
+        font-size: 12px;
+        display: block;
+        color: var(--soft);
+        font-weight: 500;
+        line-height: 1.35;
+      }
+      .heat {
+        display: grid;
+        gap: 2px;
+        margin: 8px 0;
+      }
+      .heat i {
+        height: 8px;
+        border-radius: 2px;
+        background: var(--a);
+        opacity: 0.63;
+      }
+      .mock {
+        border: 1px solid var(--borderline);
+        padding: 16px;
+        border-radius: var(--r);
+      }
+      .mock h2 {
+        font-size: 18px;
+        margin: 0 0 5px;
+      }
+      .mock .row {
+        margin: 9px 0;
+      }
+      .mock input[type="search"] {
+        border: 1px solid var(--borderline);
+        border-radius: var(--r);
+        padding: 9px;
+        width: 100%;
+        background: var(--bg);
+      }
+      .mock input[type="checkbox"] {
+        accent-color: var(--a);
+      }
+      .mock label {
+        font-size: 14px;
+        cursor: pointer;
+      }
+      select.wide {
+        width: 100%;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .unit {
+        border-top: 1px solid var(--borderline);
+        padding: 10px 0;
+      }
+      .unit button {
+        margin: 3px 0;
+      }
+      .unit > strong {
+        display: block;
+        font-size: 15px;
+      }
+      .unit small {
+        min-height: 36px;
+        display: block;
+        color: var(--soft);
+      }
+      .pill {
+        font-weight: 650;
+        font-size: 12px;
+        color: var(--a);
+      }
+      .levels {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .levels button {
+        padding: 8px 11px;
+      }
+      .results {
+        max-height: 240px;
+        overflow: auto;
+      }
+      .results label {
+        padding: 9px 5px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border-bottom: 1px solid var(--borderline);
+      }
+      .results small {
+        margin-left: auto;
+        color: var(--soft);
+      }
+      .map {
+        width: 100%;
+        height: auto;
+        max-height: 285px;
+        display: block;
+        background: var(--pale);
+        border-radius: var(--r);
+      }
+      .map path {
+        fill: var(--bg);
+        stroke: var(--soft);
+        stroke-width: 1;
+        cursor: pointer;
+      }
+      .map .active {
+        fill: var(--a);
+      }
+      .map text {
+        font: 600 11px var(--font);
+        pointer-events: none;
+        fill: var(--ink);
+      }
+      .map .chosen {
+        fill: var(--on);
+      }
+      a {
+        color: var(--a);
+      }
+      footer {
+        font-size: 12px;
+        color: var(--soft);
+        margin-top: 16px;
+        padding: 12px 0;
+        border-top: 1px solid var(--borderline);
+      }
+      dialog {
+        width: min(97%, 1380px);
+        max-width: 97%;
+        max-height: 96%;
+        padding: 12px;
+        background: var(--bg);
+        color: var(--ink);
+        border: 1px solid var(--borderline);
+        border-radius: var(--r);
+      }
+      dialog::backdrop {
+        background: #041526b8;
+      }
+      .zoom {
+        overflow: auto;
+        max-height: 666px;
+        margin-top: 10px;
+      }
+      .zoom img {
+        width: 100%;
+        display: block;
+        cursor: zoom-in;
+      }
+      .zoom img.big {
+        width: auto;
+        max-width: none;
+        cursor: zoom-out;
+      }
+      #indexList {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        margin-top: 10px;
+        max-height: 660px;
+        overflow: auto;
+      }
+      #indexList button {
+        text-align: left;
+        display: flex;
+        gap: 7px;
+        padding: 9px;
+      }
+      #indexList span {
+        min-width: 25px;
+        color: var(--soft);
+      }
+      #indexList button[aria-pressed="true"] span {
+        color: inherit;
+      }
+      @media (max-width: 550px) {
+        .calc {
+          gap: 9px;
+        }
+        .calc output {
+          font-size: 18px;
+        }
+        .calc label {
+          font-size: 12px;
+        }
+        .grid2,
+        #indexList {
+          grid-template-columns: 1fr;
+        }
+        .choose select {
+          font-size: 13px;
+        }
+        .choose button {
+          width: 34px;
+        }
+        #switch button {
+          padding: 6px 9px;
+        }
+        #switch button:last-child {
+          margin: 0;
+        }
+        h1 {
+          font-size: 21px;
+        }
+        .mock {
+          padding: 12px;
+        }
+        header {
+          font-size: 13px;
+        }
+        .zoom {
+          max-height: 510px;
+        }
+        nav button {
+          font-size: 11px;
+          padding: 6px 7px;
+        }
+        .unit small {
+          min-height: 0;
+        }
+        .calc b {
+          display: block;
+        }
+        footer {
+          align-items: flex-start;
+        }
+      }
+      main {
+        width: calc(100% - 32px);
+        margin: 24px auto;
+      }
+      @media (max-width: 550px) {
+        main {
+          width: calc(100% - 22px);
+          margin: 10px auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>CRVA <span> / Riverton</span></div>
+        <div class="row"><button id="all">☰ Spis tematów</button><span id="pos"></span></div>
+      </header>
+      <nav id="shortcuts" aria-label="Najważniejsze tematy"></nav>
+      <div class="choose">
+        <select aria-label="Pytanie" id="list"></select
+        ><button id="prev" aria-label="Poprzednie pytanie">←</button
+        ><button id="next" aria-label="Następne pytanie">→</button>
+      </div>
+      <section aria-live="polite">
+        <div id="kicker"></div>
+        <h1 id="title"></h1>
+      </section>
+      <p id="summary"></p>
+      <div id="extra"></div>
+      <div id="switch" class="row" aria-label="Materiały"></div>
+      <div id="stage"></div>
+      <section id="result">
+        <b id="tag"></b>
+        <p id="outcome"></p>
+      </section>
+      <div class="row between">
+        <button id="advance"></button
+        ><a
+          id="link"
+          class="sub"
+          href="https://github.com/Open-Earth-Foundation/crva/pull/2"
+          target="_blank"
+          rel="noopener"
+          >Otwórz PR #2 ↗</a
+        >
+      </div>
+      <footer>
+        <span>Materiały z 15.12.2026 · Dane przykładowe · Nagrania z lokalnej aplikacji i Prototype Lab</span
+        ><button id="top">↑ Do góry</button>
+      </footer>
+    </main>
+    <dialog id="contents" aria-label="Spis tematów">
+      <div class="row between">
+        <strong>Wszystkie wybrane tematy</strong><button id="dismiss">Zamknij ×</button>
+      </div>
+      <div id="indexList"></div>
+    </dialog>
+    <dialog id="lightbox" aria-label="Powiększenie ekranu">
+      <div class="row between">
+        <strong id="zoomName"></strong>
+        <div class="row"><button id="fit">1:1</button><button id="close">Zamknij ×</button></div>
+      </div>
+      <div class="zoom"><img id="big" alt="" /></div>
+    </dialog>
+    <script>
+      const questions = [
+        [
+          1,
+          "Kiedy powstaje nowa ocena?",
+          "Pierwsze kliknięcie otwiera okno wyboru. W starszej wersji repozytorium Tati od razu powstawał wpis „Without AI”.",
+          "W PR-ze dopiero „Continue” tworzy ocenę. Sprawdziłem anulowanie i ponowne otwarcie. Lista ocen pozostała bez zmian.",
+          "start",
+          "Start i źródła",
+        ],
+        [
+          2,
+          "Wybór Climy jest zgodą",
+          "Przy otwarciu okna żadna opcja nie jest zaznaczona. Na karcie Climy widać, na co użytkownik się zgadza, wybierając ten tryb.",
+          "Kliknięcie karty wystarcza. Nie ma dodatkowego checkboxa. Można zmienić wybór, a „Continue” tworzy ocenę w wybranym trybie.",
+          "done",
+          "Start i źródła",
+        ],
+        [
+          4,
+          "Jeden PDF pozostaje jednym plikiem",
+          "W Labie po wybraniu Riverton-CRVA-2024.pdf pojawiają się trzy inne nazwy. W PR-ze w oknie został wyłącznie mój plik.",
+          "Przykłady dodaje się osobno. Sprawdziłem nazwę i liczbę plików. Przetwarzania zawartości nie zmieniałem.",
+          "done",
+          "Start i źródła",
+        ],
+        [
+          5,
+          "Rok wydania czy okres danych?",
+          "Raport wydano w 2024 r., a pomiary dotyczą lat 2015–2023. Pole „Year” jest jedno. Wskazówka mówi o roku danych.",
+          "Czy zapisujemy oddzielnie rok publikacji oraz zakres pomiarów? Przy jednym polu miasto straci informację o początku okresu.",
+          "ask",
+          "Start i źródła",
+        ],
+        [
+          6,
+          "Co potwierdza „Valid”?",
+          "Dokument ma poprawnie wypełnione dane. To jeszcze nie przesądza, czy da się w nim znaleźć zadeklarowaną krajową strategię.",
+          "Czy rozdzielamy „Metadane kompletne” i „Znaleziono potwierdzenie”? PR rozróżnia te wyniki. W demonstracji odpowiedzi pochodzą z przykładowego API.",
+          "ask",
+          "Start i źródła",
+        ],
+        [
+          7,
+          "Jak liczymy pokrycie źródeł?",
+          "Te same trzy dokumenty dają na liście 7 z 13 wymagań. W kolejnym widoku Lab pokazuje „13 approved sources in use”.",
+          "Proponuję osobno liczyć pliki oraz pokryte wymagania. W PR-ze 7/13 obejmuje dwie pozycje dostarczone dla miasta. Przełącz widok między listą i A1.",
+          "ask",
+          "Start i źródła",
+        ],
+        [
+          9,
+          "Czy otwarcie opcjonalnego kroku zobowiązuje do jego ukończenia?",
+          "A2.1 ma etykietę „Optional”, a mapa i opis mają „Required”. W obu wersjach na ekranie widać ten sam konflikt.",
+          "W PR-ze A2.1 można pominąć lub zostawić częściowo wypełnione. Proponuję doprecyzować, że te pola są potrzebne tylko do ukończenia samego A2.1. Zobacz wariant „Propozycja”.",
+          "ask",
+          "A2.1",
+        ],
+        [
+          12,
+          "Ile ocen dodaje wybór sektora?",
+          "W A2.4 wybieram usługi, które później stają się kolumnami C1.2 i C2.2. Przy trzech zagrożeniach jedna nowa usługa daje trzy dodatkowe pola na okres.",
+          "Czy już przy wyborze pokazać „+3 oceny dziś i +3 w 2050”? Liczy się liczba wybranych usług i zagrożeń w danym okresie.",
+          "ask",
+          "A2.4",
+        ],
+        [
+          13,
+          "Co zrobić z lokalną nazwą grupy?",
+          "Miasto może dodać np. „Pracownicy portu”. Grupa ma własną kolumnę w C, a w E1 trzeba ją powiązać ze wspólną klasyfikacją.",
+          "Czy prosić o przypisanie do kategorii już w A2.5? W PR-ze zachowujemy lokalną nazwę i pozwalamy powiązać ją w E1.",
+          "ask",
+          "A2.5",
+        ],
+        [
+          14,
+          "Z jakich lat pochodzi średnia 18,4°C?",
+          "Przy „Highest recorded” widać 43°C i rok 2023. Przy „Yearly average” widać 18,4°C bez osobnego okresu. Cytowanie wskazuje zakres źródła, ale nie mówi wprost, z ilu lat obliczono tę średnią.",
+          "Czy przy średniej pokazać okres obliczeń? Rok rekordu dotyczy innej wartości.",
+          "ask",
+          "B1.1",
+        ],
+        [
+          15,
+          "Co właściwie przygotowała Clima?",
+          "W Labie w B1.1 krok „Hazards today” ma ✓. Po wejściu do B1.2 karty mówią jednocześnie „Draft ready to review” i „Pick scales”.",
+          "Clima przygotowała opis. W PR-ze nadal człowiek wybiera prawdopodobieństwo, częstość i intensywność. Czy Clima ma proponować poziomy, kiedy źródło je podaje?",
+          "ask",
+          "B1.2",
+        ],
+        [
+          16,
+          "Czy miasto musi przygotować wszystkie trzy scenariusze?",
+          "B2.1 prosi o prognozy temperatury i opadów dla niskiego i wysokiego scenariusza. Pole „Medium” jest przy tym obowiązkowe i zablokowane. Wykonanie instrukcji oznacza więc wypełnienie trzech wariantów.",
+          "Dalej, w części C, do ukończenia oceny potrzebny jest tylko wariant średni. Samo B2.1 można pominąć. Czy niski i wysoki wariant są zaleceniem, czy warunkiem ukończenia B2.1?",
+          "ask",
+          "B2.1",
+        ],
+        [
+          17,
+          "Co z zagrożeniem, które pojawi się dopiero w 2050?",
+          "W Labie lista przyszłych zagrożeń jest wspólna z dzisiejszą. To utrudnia dodanie np. zagrożenia, którego miasto dotąd nie obserwowało.",
+          "PR używa dzisiejszej listy jako punktu wyjścia. Listę przyszłą można potem zmienić niezależnie. Potrzebne są nowe oceny i horyzont czasowy.",
+          "ask",
+          "B2.2",
+        ],
+        [
+          18,
+          "Czy 10 zagrożeń × 10 grup oznacza 100 ręcznych ocen?",
+          "Tak. W C1.1 bez Climy każda para wymaga poziomu i krótkiego uzasadnienia albo wyjaśnienia „Nie dotyczy”. Dochodzi jedno podsumowanie całej tabeli.",
+          "Dla tych samych grup i zagrożeń w 2050 roku dochodzi kolejne 100 ocen i podsumowanie. Opisy są wtedy opcjonalne, ale „Nie dotyczy” nadal trzeba uzasadnić. Tabele usług dochodzą osobno. Czy miasto powinno móc wypełniać podobne pola zbiorczo?",
+          "ask",
+          "C1.1",
+        ],
+        [
+          19,
+          "Którą usługę właśnie oceniam?",
+          "W Labie pierwsza i czwarta kolumna zaczynają się od „Critical & Social Infrastructure”. W PR-ze widać krótsze nazwy usług, np. „Energy infrastructure”. Przy wielu kolumnach trzeba przewijać tabelę.",
+          "Wariant A pozwala porównać kilka usług. Wariant B upraszcza pracę na wąskim ekranie. Ocena wybrana w jednym widoku jest widoczna w drugim.",
+          "idea",
+          "C1.2",
+        ],
+        [
+          20,
+          "Jak wczytać dzielnice i przypisać im zagrożenia?",
+          "Chcemy umożliwić wczytywanie dzielnic. Lab sugeruje kliknięcie pustej mapy, a PR pozwala ręcznie wpisać obszar. Obie mapy są makietami.",
+          "A pokazuje wybór z miejskiego rejestru na danych przykładowych. B pozwala wczytać własny plik GeoJSON i wybrać obszary na mapie. To dwie propozycje do oceny, działające lokalnie na tej stronie.",
+          "idea",
+          "C1.3",
+        ],
+        [
+          21,
+          "Czy trzeba zatwierdzać tekst przy każdej prognozie?",
+          "Przykład dla upału i osób starszych. Dziś bez Climy wybieram „High” i opisuję przyczynę. Dla 2050 mogę wybrać „High” i zostawić opis pusty. Ocena poziomu nadal jest wymagana.",
+          "Pytanie dotyczy wyłącznie opcjonalnego tekstu. Jeśli Clima go przygotuje, czy wolno ukończyć ocenę bez jego zatwierdzenia? W PR-ze tak. Obowiązkowe są poziomy dla scenariusza średniego i podsumowanie.",
+          "ask",
+          "C2.1",
+        ],
+        [
+          22,
+          "Gdzie widać, że to prognoza na 2050?",
+          "Rok jest widoczny. C1.2 ma w tytule „Impacts today”, a C2.2 „Impacts in 2050”. W nawigacji widać też „Today · sectors” i „2050 · sectors”.",
+          "Wycofuję zastrzeżenie o braku podpisu. Po przewinięciu długiej tabeli kontekst może zniknąć. W PR-ze edytor prognozy powtarza rok przy nazwie wybranej pary.",
+          "check",
+          "C2.2",
+        ],
+        [
+          23,
+          "Czy wariant wysoki dziedziczy listę dzielnic?",
+          "Cały krok C2.3 jest opcjonalny. W środku są dwa przyciski „Medium · required” i „High · recommended”. W Labie przełączenie wariantu pozostawia wspólną listę.",
+          "W PR-ze listy są niezależne. Na filmie dla Medium wpisuję Riverside, dla High South Bank i sprawdzam obie po odświeżeniu. Czy potrzebujemy przycisku „Skopiuj z Medium”?",
+          "ask",
+          "C2.3",
+        ],
+        [
+          24,
+          "Czy zawsze wymagamy minimum czterech czynników po każdej stronie?",
+          "Miasto dokumentuje cztery czynniki wspierające adaptację i tylko trzy bariery. Przy obecnej regule D1 pozostaje niekompletne.",
+          "Pytanie do zespołu — czy miasto może uzasadnić krótszą listę zamiast dopisywać czwartą barierę bez dowodów? Obecnie można zapisać szkic.",
+          "ask",
+          "D1",
+        ],
+        [
+          25,
+          "Jak z ryzyka wrócić do oceny, z której wynika?",
+          "Przykład z E1 dotyczy upału i osób starszych w 2050. W Labie „Based on” opisuje pochodzenie oceny. W PR-ze można otworzyć konkretną komórkę z części C.",
+          "Na filmie klikam odwołanie i przechodzę do właściwej grupy, okresu i zagrożenia. Po odświeżeniu wybrana komórka pozostaje zaznaczona.",
+          "check",
+          "E1",
+        ],
+        [
+          26,
+          "Ranking zaczyna się od zera",
+          "W prototypie pięć ryzyk ma już zaznaczenia i numery. W PR-ze na wejściu jest „0 of 5 selected”, również z Climą.",
+          "Decyzja wdrożona. Miasto samo wybiera i porządkuje ryzyka. Wpisanie przykładów wymaga osobnego działania.",
+          "done",
+          "E2",
+        ],
+        [
+          27,
+          "Cztery wybory zostają w szkicu",
+          "Po usunięciu piątego ryzyka zaznaczenia, kolejność i uzasadnienia powinny przetrwać odświeżenie.",
+          "Zapis działa także poniżej pięciu. Minimum pięciu dotyczy ukończenia rankingu. Nagranie pokazuje powrót do czterech po zmianie kolejności.",
+          "done",
+          "E2.1",
+        ],
+        [
+          28,
+          "Szkic można wygenerować z brakami",
+          "W FAQ prototypu warunkiem wygenerowania jest uzupełnienie obowiązkowych pól. Sam prototyp pozwala przejść dalej.",
+          "Pomoc w PR-ze pozwala wygenerować szkic z brakami. Poprawiłem też komunikaty E2 sugerujące blokadę przejścia do weryfikacji.",
+          "done",
+          "R1",
+        ],
+        [
+          29,
+          "Gdzie jest „100%” i co oznaczają pełne paski?",
+          "W Review → Review your CRVA → Progress by part nie ma liczby „100%”. To był mój skrót. W Labie widać pełne paski z podpisem „✓ All required done”.",
+          "W PR-ze przy pełnych paskach B–E widnieje odpowiednio „Review 21 drafts”, „Review 16 drafts”, „Review 7 drafts” i „Review 16 drafts”. Pasek mierzy wypełnienie. Czy akceptację pokazać osobnym wskaźnikiem?",
+          "ask",
+          "R2",
+        ],
+        [
+          30,
+          "Jakie wyniki zobaczy miasto bez odpowiedzi?",
+          "Po przejściu od źródeł do generowania Lab pokazuje 3 zagrożenia, 7 sektorów, 4 grupy i 5 priorytetów. Są to przykładowe liczby.",
+          "W tym samym przejściu PR pokazuje cztery zera, „Not ready yet” oraz 13 kroków do uzupełnienia. Liczniki pochodzą z oceny miasta.",
+          "check",
+          "R3",
+        ],
+        [
+          31,
+          "Zmiana dokumentu wymaga nowego raportu",
+          "Wersja 1 zachowuje stan dokumentów z dnia generowania. Po zmianie źródła trzeba ponownie wygenerować raport dla nowego zestawu.",
+          "Nowa wersja otrzymuje zmieniony dokument. Dawna pozostaje w historii z poprzednim tytułem. Zmiana źródeł nie uprawnia do przekazania starej wersji jako aktualnej.",
+          "done",
+          "F1",
+        ],
+        [
+          32,
+          "Co zmienia się po kliknięciu „2050”?",
+          "Wybrałem ryzyko nr 2 — zalanie domów w nieformalnych osiedlach. Dziś prawdopodobieństwo jest wysokie, a skutek niski. Dla 2050 prawdopodobieństwo pozostaje wysokie, za to skutek rośnie do wysokiego.",
+          "Numer 2 oznacza zdarzenie. Położenie punktu pokazuje ocenę dla wybranego okresu. Zmienia się położenie, a nazwa pozostaje. Tak działają już obie wersje. Nie zgłaszam tego jako błędu.",
+          "check",
+          "F2",
+        ],
+        [
+          33,
+          "Pobieranie wybranej wersji",
+          "Użytkownik może pobrać oglądaną wersję jako CSV, JSON, dokument Word lub ZIP. PDF zapisuje z okna wydruku przeglądarki.",
+          "Bez dodatkowego kroku zgody. ZIP zawiera HTML, CSV i JSON. Wcześniejsze wersje nadal można pobierać z historii.",
+          "done",
+          "F3",
+        ],
+        [
+          34,
+          "Czy recenzent dostał już raport?",
+          "W Labie pasek informuje „Not submitted yet”. Jednocześnie panel „Submission” pokazuje 19 Nov 2026, 13:42, wersję 2 i numer GCoM-RV-2026-0142.",
+          "W PR-ze „Generated” oznacza datę utworzenia. Status to „Not submitted”, a zamiast numeru potwierdzenia widnieje „Not available · no submission”.",
+          "check",
+          "F4",
+        ],
+        [
+          36,
+          "Użytkownik potwierdza wybraną wersję",
+          "W Labie przycisk wysłania od razu daje komunikat o wysyłce. W PR-ze miasto najpierw sprawdza odpowiedzi i numer wersji.",
+          "Potwierdzenie pozostaje wymagane. W tym demo kończy się oznaczeniem wersji jako gotowej do raportowania. Nie ma połączenia z wysyłką GCoM.",
+          "done",
+          "F6",
+        ],
+      ];
+      const media = {
+        p2: "https://github.com/user-attachments/assets/68d5eafd-b915-4332-83f5-c1ce25f55624",
+        p4: "https://github.com/user-attachments/assets/ae1f9aac-2884-4714-bcb7-1b769a6893ca",
+        p5: "https://github.com/user-attachments/assets/b39b7885-fd30-4383-97a9-551d6fe0b31e",
+        p6: "https://github.com/user-attachments/assets/12574465-cd3e-4571-b93d-4bf3fb3f18fc",
+        p7: "https://github.com/user-attachments/assets/48c7b3bd-212d-4587-a950-104c52cec5f1",
+        p9: "https://github.com/user-attachments/assets/9203098c-617b-4f5d-950b-8f44ba4bb5e5",
+        p12: "https://github.com/user-attachments/assets/0c0bf532-3518-4dd1-9d59-d4264cfdad13",
+        p13: "https://github.com/user-attachments/assets/c8dcb2d4-bff9-4265-ad2e-462ac1e44890",
+        p14: "https://github.com/user-attachments/assets/ac341c57-5ef7-404b-ae81-1687a266e0eb",
+        p15: "https://github.com/user-attachments/assets/bc518d96-d7dc-44f4-b4f0-d1e75dcfa042",
+        p16: "https://github.com/user-attachments/assets/64617211-3522-4930-b307-0f16b8289690",
+        p17: "https://github.com/user-attachments/assets/cc5e78b1-d5f1-4e89-a05d-b6527b6e7928",
+        p18: "https://github.com/user-attachments/assets/e9bdef97-4f39-40b1-9658-4596f1e7e402",
+        p19: "https://github.com/user-attachments/assets/348ff9bd-14a1-4b2c-9a70-a70458f72830",
+        p20: "https://github.com/user-attachments/assets/43615bbd-dce9-476f-8410-83631d928569",
+        p21: "https://github.com/user-attachments/assets/eb6eb409-b599-4d69-ad45-4a01fa58d9dc",
+        p22: "https://github.com/user-attachments/assets/8736d448-fe51-4e5b-81b1-84ef545ddc10",
+        p23: "https://github.com/user-attachments/assets/f652f52d-e9a4-4509-bc0a-867b00b9ffdc",
+        p24: "https://github.com/user-attachments/assets/e49c526f-9875-40e2-b390-42df09a7c472",
+        p25: "https://github.com/user-attachments/assets/1a5b43b5-4c13-415b-8289-78949fd22e4c",
+        p26: "https://github.com/user-attachments/assets/5120c1a2-d78b-4f20-abb7-c5efa5982066",
+        p27: "https://github.com/user-attachments/assets/176c659c-56f2-43be-984e-f7e01f8b490c",
+        p29: "https://github.com/user-attachments/assets/8dd7d46d-2812-4097-b01e-d8ef86552c4f",
+        p30: "https://github.com/user-attachments/assets/f5cfae5e-c0bb-425a-8f07-3e528eaa25cc",
+        p33: "https://github.com/user-attachments/assets/0de664dc-779a-4116-aea3-9198a9d44a72",
+        p34: "https://github.com/user-attachments/assets/325333d7-3034-4346-823e-3bce288a0c78",
+        p36: "https://github.com/user-attachments/assets/3aa4b2b4-bdba-4775-b22e-c74c6477ef01",
+        p8: "https://github.com/user-attachments/assets/157bbf97-5021-4a8f-93c3-e36e41fc607e",
+        comparison: "https://github.com/user-attachments/assets/2eccc7fe-9f25-42e4-921a-8ad8b1871bc0",
+        clima: "https://github.com/user-attachments/assets/ed8f1bbe-13e5-4b07-9c7c-0dec54aa8d23",
+        manual: "https://github.com/user-attachments/assets/c40687f0-9f65-4a66-a41e-ae25e8634c1d",
+        upload: "https://github.com/user-attachments/assets/ddac5737-fc87-45c5-b104-8a9d7501542c",
+        matrix: "https://github.com/user-attachments/assets/b1529f6d-662a-468d-81d9-b6f3f75de6fd",
+        guide: "https://github.com/user-attachments/assets/dc59c04b-d8bc-4510-8f5a-ad71a5e0c8e7",
+        review: "https://github.com/user-attachments/assets/de2fc60e-a2c1-4629-a112-9f5d5875325f",
+        versions: "https://github.com/user-attachments/assets/65b2b1da-ec14-4dae-8411-48e85675dcab",
+        p28: "https://github.com/user-attachments/assets/505e6939-1254-4798-bcb6-9c3c5c78559c",
+        choice: "https://github.com/user-attachments/assets/0b98d3c6-9a7c-42c7-8705-6e9ef3928263",
+        real: "https://github.com/user-attachments/assets/3d24fcfe-65ef-49b9-862f-164f9ad88153",
+        cell: "https://github.com/user-attachments/assets/68a1eefb-3fff-4516-bb85-ab42a7061851",
+        links: "https://github.com/user-attachments/assets/e2299755-de2a-4e46-af51-5d2173a0b369",
+        linked: "https://github.com/user-attachments/assets/fb593140-839b-4f1d-b3e3-003250ed8747",
+        changed: "https://github.com/user-attachments/assets/906f18ac-f88c-4e04-9028-5d5790c76f5d",
+        regenerated: "https://github.com/user-attachments/assets/8327c8a7-2e29-4703-815d-519db54f69c6",
+        today: "https://github.com/user-attachments/assets/6a9001e7-767f-414c-b1f0-9ab4f21d8166",
+        future: "https://github.com/user-attachments/assets/07cbe3b9-6242-4aad-bcbe-7f8738eaf1ec",
+        consent: "https://github.com/user-attachments/assets/d026fd9f-5939-4c3e-b52a-5dfffd85869a",
+        load: "https://github.com/user-attachments/assets/16e4d273-645f-4910-b0da-633819d3fee1",
+        district: "https://github.com/user-attachments/assets/6339e794-2170-493c-8558-03203f731f10",
+        renew: "https://github.com/user-attachments/assets/6aaef2ec-05b4-4ccd-bcba-b8d390a124a5",
+        risk: "https://github.com/user-attachments/assets/77768796-5b62-4e9a-afb2-ed589eac43f1",
+      };
+      const $ = (id) => document.getElementById(id);
+      const esc = (value) =>
+        String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      const tag = (name, text) => {
+        const node = document.createElement(name);
+        node.textContent = text;
+        return node;
+      };
+      function button(text, fn, selected) {
+        const b = tag("button", text);
+        b.onclick = fn;
+        if (selected !== undefined) b.setAttribute("aria-pressed", String(selected));
+        return b;
+      }
+      const headings = {
+        start: "Punkt wyjścia",
+        done: "Ustalone w PR-ze",
+        idea: "Dwa warianty do wypróbowania",
+        check: "Wyjaśnienie",
+        ask: "Pytanie do zespołu",
+      };
+      const shortcuts = [
+        [18, "18 · Liczba ocen"],
+        [19, "19 · Usługi"],
+        [20, "20 · Dzielnice"],
+        [24, "24 · Zasada 4 + 4"],
+        [29, "29 · Postęp"],
+        [32, "32 · Rok"],
+      ];
+      let current = 18,
+        choice = 0,
+        views = [],
+        active,
+        hazardCount = 10,
+        groupCount = 10;
+      const picture = (n, side, label) => [
+        label || (side === "right" ? "PR #2" : "Prototype Lab"),
+        "p" + n,
+        side,
+      ];
+      const film = (label, key, start = 0) => [label, key, "video", start];
+      const single = (label, key) => [label, key, "single"];
+      const both = (n) => [picture(n, "left"), picture(n, "right"), picture(n, "all", "Obok siebie")];
+      const proposals = [
+        ["Wariant A", "A", "mock"],
+        ["Wariant B", "B", "mock"],
+      ];
+      function materials(n) {
+        const start = film("▶ Wybór i PDF", "consent");
+        const byId = {
+          1: [single("Repo przed PR-em", "comparison"), single("PR · wybór metody", "choice"), start],
+          2: [picture(2, "left"), single("PR · po kliknięciu", "choice"), start],
+          4: [...both(4), film("▶ Lab", "upload"), start],
+          7: [
+            picture(7, "left", "Lab · lista"),
+            picture(8, "left", "Lab · A1"),
+            picture(7, "right", "PR · lista"),
+            picture(8, "right", "PR · A1"),
+          ],
+          9: [...both(9), ["Propozycja", "skip", "example"]],
+          12: [
+            picture(12, "left"),
+            picture(12, "right", "PR · wybór usług"),
+            picture(19, "right", "PR · tabela C1.2"),
+            film("▶ Przejście", "manual", 27),
+          ],
+          13: [...both(13), picture(25, "right", "PR · E1")],
+          15: [
+            picture(14, "left", "Lab · znacznik ✓"),
+            picture(15, "left", "Lab · brak ocen"),
+            picture(15, "right", "PR · oceny"),
+            film("▶ Skale", "clima", 21),
+          ],
+          16: [
+            picture(16, "left", "Lab · B2.1"),
+            picture(16, "right", "PR · B2.1"),
+            picture(21, "right", "PR · C2.1"),
+          ],
+          17: [...both(17), film("▶ Dziś i 2050", "manual", 39)],
+          18: [
+            film("▶ 100 komórek", "load"),
+            single("PR · 63 pola", "real"),
+            single("PR · edycja pary", "cell"),
+            picture(18, "left", "Lab · z Climą"),
+          ],
+          19: [picture(19, "left"), picture(19, "right"), ...proposals],
+          20: [picture(20, "left"), picture(20, "right"), ...proposals],
+          21: [
+            picture(18, "left", "Lab · dziś"),
+            picture(21, "left", "Lab · 2050"),
+            picture(18, "right", "PR · dziś"),
+            picture(21, "right", "PR · 2050"),
+          ],
+          22: [
+            picture(19, "left", "Lab · dziś"),
+            picture(22, "left", "Lab · 2050"),
+            picture(19, "right", "PR · dziś"),
+            picture(22, "right", "PR · 2050"),
+          ],
+          23: [...both(23), film("▶ Dwie listy", "district")],
+          25: [
+            picture(25, "left"),
+            single("PR · odwołanie", "links"),
+            single("PR · komórka C", "linked"),
+            film("▶ E1 → C2.1", "guide", 53),
+          ],
+          26: [...both(26), film("▶ Wybór", "clima", 54)],
+          27: [...both(27), film("▶ Zapis i powrót", "clima", 54)],
+          28: [picture(28, "right", "PR · szkic z brakami"), film("▶ Generowanie w Labie", "review")],
+          29: [...both(29), film("▶ Zatwierdzanie", "clima", 68)],
+          30: [...both(30), film("▶ Od źródeł do wyników", "versions", 10)],
+          31: [
+            single("PR · po zmianie", "changed"),
+            single("PR · nowy raport", "regenerated"),
+            film("▶ Ponowne generowanie", "renew"),
+          ],
+          32: [
+            single("PR · dziś", "today"),
+            single("PR · 2050", "future"),
+            film("▶ Ten sam punkt", "risk"),
+            film("▶ Lab", "matrix"),
+          ],
+          33: [...both(33), film("▶ Pobieranie", "versions", 56)],
+          36: [...both(36), film("▶ Potwierdzenie", "clima", 83)],
+        };
+        return byId[n] || both(n);
+      }
+      for (const [id, title, , , kind, code] of questions)
+        $("list").add(new Option("#" + id + " · " + code + " · " + title, String(id)));
+      function go(id, scroll = false) {
+        const idx = questions.findIndex((q) => q[0] === id);
+        if (idx < 0) return;
+        active = questions[idx];
+        current = id;
+        choice = 0;
+        const [, title, summary, answer, kind, code] = active;
+        $("list").value = id;
+        $("pos").textContent = idx + 1 + " / " + questions.length;
+        $("title").textContent = title;
+        $("summary").textContent = summary;
+        $("outcome").textContent = answer;
+        $("kicker").textContent = "#" + id + "   /   " + code + "   ·   " + headings[kind];
+        $("tag").textContent =
+          kind === "done"
+            ? "Jak działa PR"
+            : kind === "idea"
+              ? "Co można wypróbować"
+              : kind === "check" || kind === "start"
+                ? "Co widać na ekranie"
+                : "Do omówienia";
+        $("shortcuts").replaceChildren(...shortcuts.map(([n, t]) => button(t, () => go(n), id === n)));
+        $("prev").disabled = idx === 0;
+        $("next").disabled = idx === questions.length - 1;
+        $("prev").onclick = () => go(questions[idx - 1]?.[0]);
+        $("next").onclick = () => go(questions[idx + 1]?.[0]);
+        const following = questions[(idx + 1) % questions.length];
+        $("advance").textContent = "Dalej · #" + following[0] + " " + following[5] + " →";
+        $("advance").onclick = () => go(following[0], true);
+        $("extra").replaceChildren();
+        if (id === 18) calculator();
+        if (id === 16)
+          $("extra").innerHTML =
+            '<div class="focus grid2"><div><b>B2.1 · Prognozy klimatu</b><p class="sub">Niski + wysoki w instrukcji<br>Średni zaznaczony na stałe</p><strong>3 scenariusze według instrukcji</strong></div><div><b>C2.1 · Skutki dla mieszkańców</b><p class="sub">Średni wymagany<br>Wysoki zalecany w PR-ze</p><strong>1 wymagany do ukończenia</strong></div></div>';
+        if (id === 32)
+          $("extra").innerHTML =
+            '<div class="focus grid2"><div><b>Dziś · ryzyko 2</b><p>Skutek <strong>niski</strong> · prawdopodobieństwo wysokie</p></div><div><b>2050 · ryzyko 2</b><p>Skutek <strong>wysoki</strong> · prawdopodobieństwo wysokie</p></div></div>';
+        views = materials(id);
+        show(0);
+        if (["file:", "https:", "http:"].includes(location.protocol)) {
+          try {
+            history.replaceState(null, "", "#" + id);
+          } catch {}
+        }
+        if (scroll) document.querySelector("main").scrollIntoView();
+      }
+      function show(index) {
+        choice = index;
+        const [label, key, kind, start] = views[index];
+        $("switch").replaceChildren(
+          ...views.map(([name], i) =>
+            button(
+              name,
+              () => {
+                show(i);
+                if (!i)
+                  $("stage")
+                    .querySelector("video")
+                    ?.play()
+                    .catch(() => {});
+              },
+              choice === i,
+            ),
+          ),
+        );
+        const stage = $("stage");
+        stage.querySelector("video")?.pause();
+        stage.replaceChildren();
+        if (kind === "example") {
+          const m = mock(
+            "A2.1 · Location and geography",
+            "Optional · You can skip this section, even if you have already started it. Your answers will be saved.",
+          );
+          m.innerHTML +=
+            '<div class="grid2"><div class="unit"><strong>Location map</strong><small>Needed to complete this optional section</small></div><div class="unit"><strong>Location in the country</strong><small>Needed to complete this optional section</small></div></div><div class="row between"><span class="pill">Skip and continue to Population →</span></div>';
+          return;
+        }
+        if (kind === "mock") {
+          if (current === 19) services(key);
+          else districts(key);
+          return;
+        }
+        const fig = document.createElement("figure");
+        stage.append(fig);
+        if (kind === "video") {
+          const v = document.createElement("video");
+          v.src = media[key];
+          v.controls = true;
+          v.playsInline = true;
+          v.preload = "metadata";
+          v.setAttribute("aria-label", label);
+          if (start)
+            v.addEventListener(
+              "loadedmetadata",
+              () => {
+                v.currentTime = start;
+              },
+              { once: true },
+            );
+          if (key === "load") v.poster = media.real;
+          fig.append(v);
+          fig.append(
+            tag(
+              "figcaption",
+              key === "load"
+                ? "Nagranie z PR-a · 63 pola w słowniku demo, następnie 100 po rozszerzeniu danych tylko w teście. Edycja ostatniej komórki jest symulowana lokalnie."
+                : (start
+                    ? "Odtwarzanie od " +
+                      Math.floor(start / 60) +
+                      ":" +
+                      String(start % 60).padStart(2, "0") +
+                      " · "
+                    : "") + "Nagranie demonstracyjne · interfejs po angielsku",
+            ),
+          );
+          if (index !== 0) v.play().catch(() => {});
+          return;
+        }
+        const img = new Image();
+        img.alt = active[1] + " · " + label;
+        img.src = media[key];
+        const b = button("", () => zoom(img, key, kind));
+        b.className = "shot " + kind;
+        b.append(img);
+        b.setAttribute("aria-label", "Powiększ · " + img.alt);
+        fig.append(b);
+        fig.append(
+          tag(
+            "figcaption",
+            "Kliknij obraz, aby powiększyć. " +
+              (key === "comparison"
+                ? "Porównanie wcześniejszego repozytorium i pierwszej wersji PR-a."
+                : kind === "right"
+                  ? "Lokalna wersja PR #2."
+                  : kind === "left"
+                    ? "Prototype Lab · GDS 1.0.0-rc.0."
+                    : kind === "all"
+                      ? "Po lewej Prototype Lab, po prawej PR #2."
+                      : "Lokalne demo Riverton."),
+          ),
+        );
+      }
+      function zoom(img, key, kind) {
+        const el = $("big"),
+          d = $("lightbox"),
+          wrap = el.parentElement;
+        $("zoomName").textContent = views[choice][0];
+        el.alt = img.alt;
+        el.src = img.src;
+        function fit(big) {
+          el.classList.toggle("big", big);
+          $("fit").textContent = big ? "Dopasuj" : "1:1";
+          wrap.scrollTop = 0;
+          wrap.scrollLeft = big
+            ? Math.max(
+                0,
+                el.naturalWidth * (kind === "right" ? 0.75 : kind === "left" ? 0.25 : 0.5) -
+                  wrap.clientWidth / 2,
+              )
+            : 0;
+        }
+        $("fit").onclick = el.onclick = () => fit(!el.classList.contains("big"));
+        d.showModal();
+        el.decode()
+          .then(() => fit(kind === "right" || kind === "left"))
+          .catch(() => {});
+      }
+      function calculator() {
+        $("extra").innerHTML =
+          '<div class="focus"><div class="calc"><label>Zagrożenia <b id="hc"></b><input type="range" min="1" max="10" id="hz" aria-label="Liczba zagrożeń"></label><label>Grupy <b id="gc"></b><input type="range" min="1" max="10" id="gp" aria-label="Liczba grup"></label><output id="product"></output></div><div class="heat" aria-hidden="true"></div><div class="row between"><small class="sub" id="total"></small><div class="row"><button id="real">Demo 7 × 9</button><button id="ten">10 × 10</button></div></div></div>';
+        function update(h, g) {
+          hazardCount = h;
+          groupCount = g;
+          $("hz").value = h;
+          $("gp").value = g;
+          $("hc").textContent = h;
+          $("gc").textContent = g;
+          $("product").innerHTML = h * g + "<span>ocen na okres</span>";
+          $("total").textContent = "Dziś + 2050 · " + h * g * 2 + " ocen przy tych samych listach";
+          const grid = document.querySelector(".heat");
+          grid.style.gridTemplateColumns = "repeat(" + g + ",1fr)";
+          grid.innerHTML = "<i></i>".repeat(g * h);
+        }
+        $("hz").oninput = $("gp").oninput = () => update(+$("hz").value, +$("gp").value);
+        $("real").onclick = () => update(7, 9);
+        $("ten").onclick = () => update(10, 10);
+        update(hazardCount, groupCount);
+      }
+      const servicesList = [
+        ["Energia", "Infrastruktura krytyczna i społeczna"],
+        ["Transport", "Transport i łączność"],
+        ["Woda i kanalizacja", "Infrastruktura wodna"],
+        ["Opieka zdrowotna", "Infrastruktura krytyczna i społeczna"],
+      ];
+      const risks = ["Ekstremalny upał", "Powódź rzeczna", "Ulewa"];
+      const scale = ["Niski", "Średni", "Wysoki", "Nie dotyczy"];
+      const ratings = {};
+      let hazard = 0,
+        service = 0;
+      function select(items, initial, fn) {
+        const s = document.createElement("select");
+        items.forEach((v, i) => s.add(new Option(v, i)));
+        s.value = String(initial);
+        s.onchange = () => fn(+s.value);
+        return s;
+      }
+      function mock(title, note) {
+        const m = document.createElement("div");
+        m.className = "mock";
+        m.innerHTML =
+          '<span class="pill">PROPOZYCJA · poza aplikacją</span><h2>' +
+          esc(title) +
+          '</h2><p class="sub">' +
+          esc(note) +
+          "</p>";
+        $("stage").replaceChildren(m);
+        return m;
+      }
+      function services(key) {
+        const a = key === "A";
+        const m = mock(
+          a ? "A · Najpierw nazwa usługi" : "B · Jedna usługa naraz",
+          a
+            ? "Ta sama kategoria występuje dwa razy. Nazwa usługi odróżnia kolumny."
+            : "Wybierz usługę. Jej pełna kategoria pozostaje widoczna nad oceną.",
+        );
+        function rate(i) {
+          const pair = hazard + "-" + i;
+          const d = document.createElement("div");
+          d.className = "unit";
+          d.innerHTML =
+            "<strong>" + servicesList[i][0] + "</strong><small>" + servicesList[i][1] + "</small>";
+          const buttons = document.createElement("div");
+          buttons.className = "levels";
+          buttons.setAttribute("role", "group");
+          buttons.setAttribute("aria-label", servicesList[i][0]);
+          scale.forEach((s, j) =>
+            buttons.append(
+              button(
+                s,
+                () => {
+                  ratings[pair] = j;
+                  services(key);
+                },
+                j === ratings[pair],
+              ),
+            ),
+          );
+          d.append(buttons);
+          return d;
+        }
+        const hd = document.createElement("div");
+        hd.className = "row between";
+        const h = select(risks, hazard, (x) => {
+          hazard = x;
+          services(key);
+        });
+        h.setAttribute("aria-label", "Zagrożenie");
+        hd.append(
+          h,
+          tag(
+            "b",
+            servicesList.filter((v, i) => ratings[hazard + "-" + i] !== undefined).length + " / 4 ocenione",
+          ),
+        );
+        m.append(hd);
+        if (a) {
+          const grid = document.createElement("div");
+          grid.className = "grid2";
+          servicesList.forEach((s, i) => grid.append(rate(i)));
+          m.append(grid);
+        } else {
+          const s = select(
+            servicesList.map((v, i) => i + 1 + " / 4 · " + v[0]),
+            service,
+            (x) => {
+              service = x;
+              services(key);
+            },
+          );
+          s.className = "wide";
+          s.setAttribute("aria-label", "Usługa");
+          m.append(s, rate(service));
+          const nav = document.createElement("div");
+          nav.className = "row between";
+          const back = button("← Poprzednia", () => {
+            service--;
+            services(key);
+          });
+          back.disabled = service === 0;
+          const next = button("Następna usługa →", () => {
+            service++;
+            services(key);
+          });
+          next.disabled = service === 3;
+          nav.append(back, next);
+          m.append(nav);
+        }
+        m.append(
+          tag(
+            "p",
+            a
+              ? "Dobre do porównywania usług. Na telefonie karty układają się pionowo."
+              : "Mniej elementów na ekranie, więcej przejść między usługami.",
+          ),
+        );
+        m.lastChild.className = "sub";
+      }
+      const sample = ["Riverside", "Old Town", "East Park", "West Hill", "Market", "South Bank"];
+      let localNames = sample,
+        selectedA = new Set(["Riverside"]),
+        selectedB = new Set(["South Bank"]),
+        hazA = 1,
+        hazB = 1,
+        fileLabel = "Przykładowe granice Riverton";
+      function sampleShapes() {
+        return sample.map((name, i) => {
+          const x = (i % 3) * 120,
+            y = Math.floor(i / 3) * 86;
+          return {
+            name,
+            points: [
+              [
+                [x + 5, y + 7],
+                [x + 108, y],
+                [x + 119, y + 68],
+                [x + 13, y + 83],
+                [x + 5, y + 7],
+              ],
+            ],
+          };
+        });
+      }
+      let shapes = sampleShapes(),
+        searchText = "";
+      function fromGeoJson(data) {
+        if (!Array.isArray(data.features) || !data.features.length || data.features.length > 200)
+          throw Error("Wybierz od 1 do 200 obszarów w FeatureCollection.");
+        const output = data.features.map((f, i) => {
+          const g = f.geometry,
+            props = f.properties || {};
+          const name = String(
+            props.name || props.NAME || props.nazwa || props.NAZWA || props.district || "Obszar " + (i + 1),
+          ).slice(0, 75);
+          const pts =
+            g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : [];
+          if (
+            !pts.length ||
+            !pts.every(
+              (r) =>
+                Array.isArray(r) &&
+                r.length >= 3 &&
+                r.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])),
+            )
+          )
+            throw Error("Potrzebne są granice Polygon lub MultiPolygon.");
+          return { name, points: pts };
+        });
+        let x0 = Infinity,
+          x1 = -Infinity,
+          y0 = Infinity,
+          y1 = -Infinity;
+        for (const f of output)
+          for (const r of f.points)
+            for (const [x, y] of r) {
+              x0 = Math.min(x, x0);
+              x1 = Math.max(x, x1);
+              y0 = Math.min(y, y0);
+              y1 = Math.max(y, y1);
+            }
+        if (x0 === x1 || y0 === y1) throw Error("Nie udało się wyznaczyć granic.");
+        const k = Math.min(342 / (x1 - x0), 160 / (y1 - y0));
+        return output.map((f) => ({
+          name: f.name,
+          points: f.points.map((r) =>
+            r.map(([x, y]) => [180 + (x - (x1 + x0) / 2) * k, 87 - (y - (y1 + y0) / 2) * k]),
+          ),
+        }));
+      }
+      function districts(key) {
+        const a = key === "A",
+          sel = a ? selectedA : selectedB;
+        const m = mock(
+          a ? "A · Wczytaj dzielnice z rejestru miasta" : "B · Wczytaj własne granice",
+          a
+            ? "Symulacja miejskiego rejestru. Wyszukaj dzielnice i zaznacz te, których dotyczy wybrane zagrożenie."
+            : "Wybierz GeoJSON do 2 MB z obszarami Polygon lub MultiPolygon. Plik zostaje w przeglądarce. Możesz też kliknąć przykładową mapę.",
+        );
+        const bar = document.createElement("div");
+        bar.className = "row between";
+        const choice = select(risks, a ? hazA : hazB, (v) => {
+          if (a) hazA = v;
+          else hazB = v;
+          refresh();
+        });
+        choice.setAttribute("aria-label", "Zagrożenie");
+        bar.append(choice);
+        const message = tag("p", "");
+        message.className = "sub";
+        message.setAttribute("role", "status");
+        const search = document.createElement("input");
+        search.type = "search";
+        search.placeholder = "Szukaj dzielnicy…";
+        search.value = searchText;
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 360 174");
+        svg.setAttribute("class", "map");
+        const list = document.createElement("div");
+        list.className = "results";
+        const count = tag("strong", "");
+        const foot = document.createElement("div");
+        foot.className = "row between";
+        const apply = button("Dodaj do oceny →", () => {
+          message.textContent =
+            "Podgląd przypisania · " + risks[a ? hazA : hazB] + " → " + Array.from(sel).join(", ");
+        });
+        apply.className = "on";
+        foot.append(count, apply);
+        function toggle(name) {
+          if (sel.has(name)) sel.delete(name);
+          else sel.add(name);
+          refresh();
+        }
+        function refresh() {
+          message.textContent = a ? "Riverton · " + localNames.length + " dzielnic w rejestrze" : fileLabel;
+          list.replaceChildren();
+          let visible = (a ? localNames : shapes.map((f) => f.name)).filter(
+            (x) => !a || x.toLowerCase().includes(searchText.toLowerCase()),
+          );
+          visible.forEach((name, i) => {
+            const l = tag("label", "");
+            const c = document.createElement("input");
+            c.type = "checkbox";
+            c.checked = sel.has(name);
+            c.onchange = () => toggle(name);
+            l.append(c, document.createTextNode(name));
+            if (!a) l.append(tag("small", "Na mapie · " + (i + 1)));
+            list.append(l);
+          });
+          if (!visible.length) list.append(tag("p", "Brak wyników. Zmień wpisaną nazwę."));
+          if (!a) {
+            svg.replaceChildren();
+            shapes.forEach((f, i) => {
+              const shape = document.createElementNS(svg.namespaceURI, "path");
+              shape.setAttribute(
+                "d",
+                f.points
+                  .map((r) => "M" + r.map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2)).join("L") + "Z")
+                  .join(" "),
+              );
+              shape.setAttribute("fill-rule", "evenodd");
+              if (sel.has(f.name)) shape.setAttribute("class", "active");
+              shape.onclick = () => toggle(f.name);
+              const info = document.createElementNS(svg.namespaceURI, "title");
+              info.textContent = f.name;
+              shape.append(info);
+              svg.append(shape);
+              if (shapes.length <= 18) {
+                const center = f.points[0].slice(0, -1);
+                const t = document.createElementNS(svg.namespaceURI, "text");
+                t.setAttribute("x", center.reduce((a, p) => a + p[0], 0) / center.length);
+                t.setAttribute("y", center.reduce((a, p) => a + p[1], 0) / center.length + 4);
+                t.setAttribute("text-anchor", "middle");
+                if (sel.has(f.name)) t.setAttribute("class", "chosen");
+                t.textContent = shapes.length > 6 || f.name.length > 14 ? String(i + 1) : f.name;
+                svg.append(t);
+              }
+            });
+          }
+          count.textContent = "Wybrane dzielnice · " + sel.size;
+          apply.disabled = !sel.size;
+        }
+        if (a) {
+          search.oninput = () => {
+            searchText = search.value;
+            refresh();
+          };
+          bar.append(
+            button("Wczytaj rejestr Riverton", () => {
+              localNames = sample;
+              sel.clear();
+              searchText = "";
+              search.value = "";
+              refresh();
+              message.textContent = "Wczytano 6 przykładowych dzielnic. Wybierz obszary.";
+            }),
+          );
+          m.append(bar, search, list, foot, message);
+        } else {
+          const up = document.createElement("input");
+          up.type = "file";
+          up.accept = ".geojson,.json";
+          up.setAttribute("aria-label", "Plik GeoJSON");
+          up.hidden = true;
+          up.onchange = async () => {
+            const f = up.files[0];
+            if (!f) return;
+            try {
+              if (f.size > 2000000) throw Error("Limit demonstracji wynosi 2 MB.");
+              const data = fromGeoJson(JSON.parse(await f.text()));
+              if (new Set(data.map((d) => d.name)).size !== data.length)
+                throw Error("Nazwy dzielnic muszą być unikalne.");
+              shapes = data;
+              fileLabel = f.name + " · " + data.length + " obszarów";
+              sel.clear();
+              refresh();
+            } catch (e) {
+              message.textContent = "Błąd importu. " + e.message;
+            } finally {
+              up.value = "";
+            }
+          };
+          bar.append(
+            up,
+            button("Wybierz GeoJSON…", () => up.click()),
+            button("Przykład", () => {
+              shapes = sampleShapes();
+              fileLabel = "Przykładowe granice Riverton";
+              sel.clear();
+              refresh();
+            }),
+          );
+          m.append(bar, svg, list, foot, message);
+        }
+        refresh();
+      }
+      $("all").onclick = () => {
+        $("indexList").replaceChildren(
+          ...questions.map(([n, t]) => {
+            const b = button(
+              t,
+              () => {
+                $("contents").close();
+                go(n, true);
+              },
+              n === current,
+            );
+            b.prepend(tag("span", "#" + n));
+            return b;
+          }),
+        );
+        $("contents").showModal();
+      };
+      $("dismiss").onclick = () => $("contents").close();
+      $("close").onclick = () => $("lightbox").close();
+      $("list").onchange = (e) => go(+e.target.value);
+      $("top").onclick = () => document.querySelector("main").scrollIntoView();
+      document.addEventListener("keydown", (e) => {
+        if (
+          document.querySelector("dialog[open]") ||
+          e.target.matches("input,select,textarea,video") ||
+          e.ctrlKey ||
+          e.altKey ||
+          e.metaKey
+        )
+          return;
+        if (e.key === "ArrowRight") $("next").click();
+        if (e.key === "ArrowLeft") $("prev").click();
+      });
+      const initial = Number(location.hash.slice(1));
+      go(questions.some((q) => q[0] === initial) ? initial : 18);
+    </script>
+  </body>
+</html>

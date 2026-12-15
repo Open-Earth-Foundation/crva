@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { crvaClient } from "@/lib/crva/client";
 import { result } from "@/lib/crva/assessment-api";
-import { generateVersion, versionValues } from "@/lib/crva/version-data";
+import { currentSourceInventory, generateVersion, versionValues } from "@/lib/crva/version-data";
+import { sourceVersionStatus } from "@/lib/crva/source-version";
 import { progressFor } from "@/lib/crva/progress";
 import {
   isScreen,
@@ -77,6 +78,14 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   const version = versions.find((v) => v.version === location.version) ?? versions[0];
   const current = version === versions[0];
   const { inputs, methods, status, flush } = useAnswers(data, saved, isStep(screen) ? screen : undefined);
+  const inventory = useQuery({
+    queryKey: ["crva", data.cityId, crva.id, "current-source-inventory"],
+    queryFn: ({ signal }) => currentSourceInventory(api, crva.id, data, signal),
+    initialData: { documents: data.documents, coverage: data.coverage },
+    enabled: versions.length > 0,
+    staleTime: 0,
+    retry: 1,
+  });
 
   const snapshot = useQuery({
     queryKey: ["crva", data.cityId, crva.id, "version", version?.version],
@@ -144,6 +153,9 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   }
 
   const frozen = !editing && snapshot.data ? versionValues(snapshot.data, crva) : null;
+  const sourceStatus = snapshot.data
+    ? sourceVersionStatus(snapshot.data, inventory.data.documents)
+    : "unverified";
   const values = frozen ?? inputs;
   const form: AssessmentForm = {
     ...data,
@@ -165,7 +177,10 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     setError("");
     try {
       if (!(await flush())) return;
-      const generated = await generateVersion(api, crva.id, data);
+      const currentSources = await inventory.refetch();
+      if (currentSources.isError || !currentSources.data)
+        throw new Error("Could not verify source documents");
+      const generated = await generateVersion(api, crva.id, currentSources.data);
       setVersions((previous) => [generated, ...previous]);
       setCrva((previous) => ({ ...previous, status: "generated" }));
       navigate("dash", generated.version);
@@ -178,11 +193,25 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   }
 
   async function ready() {
-    if (busy.current || !progress.ready || !current || crva.status !== "generated") return;
+    if (
+      busy.current ||
+      !progress.ready ||
+      !current ||
+      crva.status !== "generated" ||
+      sourceStatus !== "current"
+    )
+      return;
     busy.current = true;
     setPending(true);
     setError("");
     try {
+      const currentSources = await inventory.refetch();
+      if (currentSources.isError || !currentSources.data)
+        throw new Error("Could not verify source documents");
+      if (!snapshot.data || sourceVersionStatus(snapshot.data, currentSources.data.documents) !== "current") {
+        setError("Source documents have changed. Generate a new version before marking it ready to report.");
+        return;
+      }
       const latest = await result(api.GET("/crva/{crva_id}/versions", { params: { path } }));
       if (latest[0]?.version !== version.version) {
         setError("A newer version is available. Refresh to review it before continuing.");
@@ -195,6 +224,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
       setCrva((previous) => ({ ...previous, status: "ready_to_report" }));
       navigate("submitted", marked.version);
     } catch {
+      void inventory.refetch();
       setError(
         "This version could not be marked ready to report. Reopen the dashboard and check for outstanding items.",
       );
@@ -204,7 +234,16 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     }
   }
 
-  const resultProps = { form, progress, version, current, selectVersion: (n: number) => navigate(screen, n) };
+  const resultProps = {
+    form,
+    progress,
+    version,
+    current,
+    sourceStatus,
+    onGenerate: createVersion,
+    generating: pending,
+    selectVersion: (n: number) => navigate(screen, n),
+  };
   const report = screen.startsWith("report");
   const guide = <Guide form={form} screen={screen} progress={progress} />;
   return (

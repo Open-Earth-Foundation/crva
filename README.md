@@ -27,13 +27,15 @@ uv run uvicorn app.main:app --port 8082
 
 ## Walk through the assessment
 
-Open the [interactive walkthrough](docs/crva-review.html) in a browser to compare each step with Prototype Lab, watch the recordings and review seven product questions in English or Polish. It loads the screenshots and videos from [PR #2](https://github.com/Open-Earth-Foundation/crva/pull/2). No local services are needed to view it.
+Open the [selected questions and interactive alternatives](docs/crva-questions.html) in Polish for the latest recordings and decisions. The service and district alternatives are review prototypes only. The GeoJSON example reads a local file in your browser and does not change the assessment.
+
+Open the [original interactive walkthrough](docs/crva-review.html) in a browser to compare each step with Prototype Lab, watch the recordings and review seven product questions in English or Polish. It loads the screenshots and videos from [PR #2](https://github.com/Open-Earth-Foundation/crva/pull/2). No local services are needed to view it.
 
 Open [Riverton](http://localhost:3000/cities/riverton/crva) and choose **Start a new CRVA**. Use fictional material. The mock stores uploaded files in memory and its suggested answers use sample Riverton evidence. Clima’s help panel uses local explanations. No live model or GIS service is connected.
 
-1. Choose manual entry, or opt into **Work with Clima**. Only the assisted mode requests suggestions. Upload a test PDF (up to 20 MB) or use the sample documents. Edit the details and declare coverage for each file. In assisted mode, validate coverage before continuing.
+1. Choose manual entry or select **Work with Clima** to consent. Neither method is preselected. Continue creates the assessment. Only the assisted mode requests suggestions. Upload a test PDF (up to 20 MB) or use the sample documents. Edit the details and declare coverage for each file. In assisted mode, validate coverage before continuing.
 2. Follow **Next** through the 13 required steps. The step navigation also opens six optional steps. Try the explicit **Autofill this screen** action for sample data. Confirm the terminology in A1. Sectors, groups and hazards determine the impact grids. In assisted mode the city sets ratings, reviews suggestions and orders its own priorities.
-3. **Review** shows missing steps and unconfirmed core answers. You can generate a draft with gaps. Edit the assessment and generate again to compare saved versions. The report offers official, reviewer and public previews, downloads and print to PDF.
+3. **Review** shows missing steps and unconfirmed core answers. You can generate a draft with gaps. After adding, editing or removing source documents, select **Generate new version** before marking the report ready. Earlier downloads keep their original data. The report offers official, reviewer and public previews, downloads and print to PDF.
 4. A complete current version can be marked **Ready to report** after confirmation. The mock locks that assessment. The handoff does not submit to GCoM, publish a report, send email or update HIAP.
 
 The detail URL uses `?step=` for navigation, `?impact=` for a linked impact cell and `?version=` for generated results.

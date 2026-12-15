@@ -16,8 +16,7 @@ export function MethodDialog({
   failed: boolean;
 }) {
   const { t } = useTranslation();
-  const [method, setMethod] = useState<Crva["mode"]>("clima");
-  const [consent, setConsent] = useState(false);
+  const [method, setMethod] = useState<Crva["mode"] | null>(null);
   const [details, setDetails] = useState(false);
   const commitments = (
     <ul>
@@ -51,15 +50,19 @@ export function MethodDialog({
                 name="method"
                 value={mode}
                 checked={method === mode}
-                onChange={() => {
-                  setMethod(mode);
-                  setConsent(false);
-                }}
+                onChange={() => setMethod(mode)}
                 disabled={pending}
               />
               {t(`choice-${mode}`)}
             </strong>
-            {mode === "clima" && <span className="tag">{t("recommended")}</span>}
+            <div className={styles.optionDetails}>
+              {mode === "clima" && (
+                <>
+                  <span className="tag">{t("recommended")}</span>
+                  <span className={styles.consent}>{t("consent")}</span>
+                </>
+              )}
+            </div>
             <ul>
               {Array.from({ length: mode === "clima" ? 5 : 4 }, (_, i) => (
                 <li key={i}>
@@ -79,32 +82,21 @@ export function MethodDialog({
           {t("handling")} →
         </button>
       </section>
-      {method === "clima" && (
-        <label className={styles.consent}>
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(event) => setConsent(event.target.checked)}
-            disabled={pending}
-          />
-          {t("consent")}
-        </label>
-      )}
       {failed && (
         <p role="alert" className="notice">
           {t("create-error")}
         </p>
       )}
-      <div className="actions">
+      <div className={`actions ${styles.methodActions}`}>
         <button className="secondary" disabled={pending} onClick={onClose}>
           {t("cancel")}
         </button>
         <button
           className="primary"
-          disabled={pending || (method === "clima" && !consent)}
-          onClick={() => onStart(method)}
+          disabled={pending || !method}
+          onClick={() => method && onStart(method)}
         >
-          {pending ? t("starting") : t(`start-${method}`)} →
+          {pending ? t("starting") : t("continue")} →
         </button>
       </div>
     </Dialog>

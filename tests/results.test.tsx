@@ -242,6 +242,21 @@ describe("dashboard result derivation", () => {
 });
 
 describe("dashboard interactions", () => {
+  it("requires a new report after source changes and exposes an explicit generation action", () => {
+    const form = makeForm(), generate = vi.fn();
+    const props = { form, progress: progress(true), version: currentVersion, current: true, selectVersion: vi.fn(), onGenerate: generate };
+    const view = render(<Dashboard {...props} sourceStatus="changed" />);
+    expect(screen.getByText("Source documents changed — generate a new report")).toBeVisible();
+    expect(screen.queryByText("✓ Ready to report")).not.toBeInTheDocument();
+    for (const button of screen.getAllByRole("button", { name: "Report to GCoM →" })) expect(button).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Review current answers" }));
+    expect(form.go).toHaveBeenCalledWith("review");
+    fireEvent.click(screen.getByRole("button", { name: "Generate new version" }));
+    expect(generate).toHaveBeenCalledTimes(1);
+    view.rerender(<Dashboard {...props} sourceStatus="current" version={{ ...currentVersion, version: 3 }} />);
+    expect(screen.queryByText("Source documents changed — generate a new report")).not.toBeInTheDocument();
+    expect(screen.getByText("✓ Ready to report")).toBeVisible();
+  });
   it("selects a matrix risk and switches today/2050 without changing any saved inputs", () => {
     const { form } = renderDashboard();
     fireEvent.click(screen.getByRole("button", { name: /Risk 2: Heat power cuts/ }));

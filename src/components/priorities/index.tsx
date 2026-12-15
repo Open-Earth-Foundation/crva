@@ -861,7 +861,7 @@ function PriorityRisks({ form }: Props) {
       </p>
       {chosen.length < 5 && (
         <div role="status" className="notice">
-          Select at least 5 risks to continue to the review.
+          Select at least 5 risks to complete the ranking. You can save fewer and generate a draft with gaps.
           {form.keyRisks.length < 5 && (
             <button className="link" onClick={() => form.go("e1")}>
               {" "}
@@ -872,7 +872,8 @@ function PriorityRisks({ form }: Props) {
       )}
       {chosen.length >= 5 && chosen.some((r) => !form.value(`e2.${r.id}.why_it_matters`, "").trim()) && (
         <p role="status" className="notice">
-          Add a short reason for every selected priority risk to continue.
+          Add a short reason for every selected priority risk to complete the ranking. You can generate a
+          draft with gaps.
         </p>
       )}
       <div className="sr-only" aria-live="polite">

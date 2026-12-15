@@ -134,6 +134,62 @@ describe("Drafts and city decisions", () => {
     expect(requests.every((r) => r.method === "PUT" && r.url.includes("/answers?"))).toBe(true);
   });
 
+  it("keeps Clima priority selections empty even when it proposes risk and ranking content", () => {
+    const suggestions: Suggestion[] = [
+      {
+        key: "e1.riverton_city.key_risks",
+        kind: "listItem",
+        value: { id: "one", name: "Sample risk" },
+        noEvidence: false,
+        citation: null,
+      },
+      {
+        key: "e2.riverton_city.priority_risks",
+        kind: "field",
+        value: ["one"],
+        noEvidence: false,
+        citation: null,
+      },
+    ];
+    const proposed = applySuggestions(empty, suggestions);
+    expect(proposed.keyRisks).toHaveLength(1);
+    expect(proposed.priorityRiskIds).toEqual([]);
+  });
+
+  it("restores four saved priorities over an older five-risk ranking, preserving order and reasons", async () => {
+    const keyRisks: Inputs["keyRisks"] = ["one", "two", "three", "four", "five"].map((id) => ({
+      id,
+      name: id,
+      hazardId: "heat",
+      groupIds: ["older_people"],
+      sectorIds: [],
+      basisCells: [],
+      cascading: false,
+      linkedRiskIds: [],
+    }));
+    const previous = { ...empty, keyRisks, priorityRiskIds: keyRisks.map((risk) => risk.id) };
+    const chosen = ["four", "two", "one", "three"];
+    const partial = withPriorities(
+      {
+        ...previous,
+        answers: { "e2.four.why_it_matters": userAnswer("Our city’s first priority.") },
+      },
+      chosen,
+    );
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}));
+    await persist(crvaClient("city"), "one", previous, partial);
+    const requests = fetch.mock.calls.map(([request]) => request as Request);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].url).toMatch(/answers\?step=e2$/);
+    const savedAnswers = await requests[0].json();
+    const reloaded = restoreDrafts({ ...previous, answers: savedAnswers });
+    expect(reloaded.priorityRiskIds).toEqual(chosen);
+    expect(reloaded.answers["e2.four.why_it_matters"].value).toBe("Our city’s first priority.");
+    expect(applySuggestions(reloaded, []).priorityRiskIds).toEqual(chosen);
+    const cleared = withPriorities(reloaded, []);
+    expect(restoreDrafts({ ...previous, answers: cleared.answers }).priorityRiskIds).toEqual([]);
+  });
+
   it("ignores optional evidence and removed matrix rows, but requires approval for active proposed answers", () => {
     const taxonomy = { hazards: [], groupOptions: [], keySectors: [] } as unknown as Taxonomy;
     const keys = [

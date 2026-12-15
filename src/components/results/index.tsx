@@ -39,6 +39,7 @@ import {
   RiskMatrix,
 } from "./charts";
 import styles from "./results.module.css";
+import { SourceUpdateNotice } from "./source-update-notice";
 
 const SECTIONS = [
   ["summary", "Summary"],
@@ -216,7 +217,9 @@ function RiskDetail({
   );
 }
 
-export function Dashboard({ form, progress, version, current, selectVersion }: ResultProps) {
+export function Dashboard(props: ResultProps) {
+  const { form, progress, version, current, selectVersion, sourceStatus } = props;
+  const staleSources = current && (sourceStatus === "changed" || sourceStatus === "unverified");
   const [dialog, setDialog] = useState<"contents" | "share" | "hiap" | null>(null);
   const [futureMatrix, setFutureMatrix] = useState(false);
   const [futureGroups, setFutureGroups] = useState(false);
@@ -279,6 +282,7 @@ export function Dashboard({ form, progress, version, current, selectVersion }: R
 
   return (
     <div className={styles.dashboard} id="results-summary">
+      <SourceUpdateNotice {...props} />
       <header className={styles.dashboardHead}>
         <div className={styles.titleRow}>
           <button
@@ -312,7 +316,7 @@ export function Dashboard({ form, progress, version, current, selectVersion }: R
           </button>
           <button
             className="primary"
-            disabled={!progress.ready && form.crva.status !== "ready_to_report"}
+            disabled={staleSources || (!progress.ready && form.crva.status !== "ready_to_report")}
             title={!progress.ready ? "Finish and confirm every required item before reporting" : undefined}
             onClick={() => form.go("gcom")}
           >
@@ -447,15 +451,15 @@ export function Dashboard({ form, progress, version, current, selectVersion }: R
         <div className={styles.readiness}>
           <article className={styles.card}>
             <span className={styles.kicker}>GCoM reporting</span>
-            <b>{progress.ready ? "✓ Ready to report" : "Not ready yet"}</b>
+            <b>{staleSources ? "Generate a new version" : progress.ready ? "✓ Ready to report" : "Not ready yet"}</b>
             <p className={styles.small}>
-              {progress.ready
+              {staleSources ? "Source documents changed or could not be verified against this version. Generate an updated report before preparing it for reporting." : progress.ready
                 ? "Core inputs are complete and confirmed. Review the GCoM mapping before marking this version ready."
                 : `${progress.missing.length} required steps and ${progress.unconfirmed.length} answer confirmations need attention. You can still export your results.`}
             </p>
             <button
               className="secondary"
-              disabled={readOnly && !progress.ready}
+              disabled={staleSources || (readOnly && !progress.ready)}
               onClick={() => form.go(progress.ready ? "gcom" : "review")}
             >
               {progress.ready ? "Report to GCoM →" : "See what’s missing →"}

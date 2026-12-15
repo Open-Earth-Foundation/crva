@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { StepHeading } from "@/components/assessment/fields";
 import { Dialog } from "@/components/dialog";
+import { SourceUpdateNotice } from "@/components/results/source-update-notice";
 import { climateReceptors } from "@/lib/crva/climate-model";
 import {
   downloadReportFile,
@@ -33,7 +34,8 @@ export function Report(props: ReportProps) {
     [consent, setConsent] = useState(false),
     [actionPlan, setActionPlan] = useState(false);
   const [copyError, setCopyError] = useState("");
-  const editable = current && form.crva.status !== "ready_to_report";
+  const staleSources = props.sourceStatus === "changed" || props.sourceStatus === "unverified";
+  const editable = current && form.crva.status !== "ready_to_report" && !staleSources;
   const ready = !!version.readyAt || (current && form.crva.status === "ready_to_report");
   const views = [
     { id: "report", label: "Officials · full report" },
@@ -219,6 +221,7 @@ export function Report(props: ReportProps) {
   return (
     <section className={styles.report} data-report-root>
       {!["gcom", "submitted"].includes(screen) && toolbar}
+      <SourceUpdateNotice {...props} />
       {!current && (
         <p className={styles.notice}>
           You’re viewing generated version {version.version}. It stays as it was when generated; current edits
@@ -443,7 +446,7 @@ export function Report(props: ReportProps) {
             <button
               className="primary"
               disabled={
-                !consent || pending || !current || !progress.ready || form.crva.status === "ready_to_report"
+                !consent || pending || !current || !progress.ready || staleSources || form.crva.status === "ready_to_report"
               }
               onClick={() => {
                 setConfirming(false);

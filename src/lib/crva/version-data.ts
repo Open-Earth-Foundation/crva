@@ -1,9 +1,28 @@
 import type { Crva, crvaClient } from "./client";
 import { progressKey, restoreDrafts, result, userAnswer } from "./assessment-api";
 import type { AssessmentData, VersionBundle } from "./workflow";
+import { SOURCE_INVENTORY_KEY } from "./source-version";
+import { calculateSourceCoverage } from "./sources";
 
 type Inventory = Pick<AssessmentData, "documents" | "coverage">;
-const inventoryKey = "a1.riverton_city.source_inventory";
+const inventoryKey = SOURCE_INVENTORY_KEY;
+
+export async function currentSourceInventory(
+  api: ReturnType<typeof crvaClient>,
+  id: string,
+  data: Pick<AssessmentData, "taxonomy" | "crva">,
+  signal?: AbortSignal,
+): Promise<Inventory> {
+  const options = { params: { path: { crva_id: id } }, signal };
+  const [documents, coverage] = await Promise.all([
+    result(api.GET("/crva/{crva_id}/documents", options)),
+    result(api.GET("/crva/{crva_id}/source-coverage", options)),
+  ]);
+  return {
+    documents,
+    coverage: calculateSourceCoverage(documents, coverage, data.taxonomy.essentialSources, data.crva.mode),
+  };
+}
 
 /** The version contract freezes answers, but omits the document catalogue.
  * Keep just the source metadata alongside the answers, never the PDF contents. */

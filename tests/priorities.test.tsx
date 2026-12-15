@@ -294,10 +294,24 @@ describe("key risks", () => {
 });
 
 describe("priority selection and ranking", () => {
+  it.each([false, true])("starts without a selected or numbered priority (Clima: %s)", (clima) => {
+    const latest = renderStep(makeForm({ clima }));
+    expect(screen.getByText("0 of 5 selected")).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox").every((checkbox) => !(checkbox as HTMLInputElement).checked)).toBe(
+      true,
+    );
+    expect(screen.queryByText(/^#\d+$/)).not.toBeInTheDocument();
+    expect(latest().priorityRiskIds).toEqual([]);
+  });
+
   it("starts with no priorities, saves the city’s selection and preserves reasons when unchecked", () => {
     const latest = renderStep(makeForm());
     expect(screen.getByText("0 of 5 selected")).toBeInTheDocument();
-    expect(screen.getByText("Select at least 5 risks to continue to the review.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Select at least 5 risks to complete the ranking. You can save fewer and generate a draft with gaps.",
+      ),
+    ).toBeInTheDocument();
     risks.forEach((r) => fireEvent.click(screen.getByRole("checkbox", { name: `Select ${r.name}` })));
     expect(prioritiesComplete(latest(), "e2")).toBe(false);
     risks.forEach((r) =>

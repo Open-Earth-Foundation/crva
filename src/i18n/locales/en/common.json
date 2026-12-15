@@ -90,9 +90,7 @@
   ],
   "handling": "How we handle your data",
   "demo-data": "Documents go to the configured CRVA service. The development service keeps assessments in memory and discards them on restart. Clima’s responses are examples. No report or source request is sent outside the demo.",
-  "consent": "I agree that Clima reads the documents I upload for this CRVA, and I’m allowed to share them for this use.",
+  "consent": "By choosing Clima, I consent to AI processing of the documents I upload for this CRVA and confirm I’m allowed to share them for this use.",
   "cancel": "Cancel",
-  "starting": "Starting…",
-  "start-clima": "Start with Clima",
-  "start-manual": "Start without Clima"
+  "starting": "Starting…"
 }
