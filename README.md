@@ -27,6 +27,8 @@ uv run uvicorn app.main:app --port 8082
 
 ## Walk through the assessment
 
+Open the [interactive walkthrough](docs/crva-review.html) in a browser to compare each step with Prototype Lab, watch the recordings and review seven product questions in English or Polish. It loads the screenshots and videos from [PR #2](https://github.com/Open-Earth-Foundation/crva/pull/2). No local services are needed to view it.
+
 Open [Riverton](http://localhost:3000/cities/riverton/crva) and choose **Start a new CRVA**. Use fictional material. The mock stores uploaded files in memory and its suggested answers use sample Riverton evidence. Clima’s help panel uses local explanations. No live model or GIS service is connected.
 
 1. Choose manual entry, or opt into **Work with Clima**. Only the assisted mode requests suggestions. Upload a test PDF (up to 20 MB) or use the sample documents. Edit the details and declare coverage for each file. In assisted mode, validate coverage before continuing.
