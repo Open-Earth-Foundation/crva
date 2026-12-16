@@ -15,6 +15,7 @@ import {
   matrixIsSet,
   type AffectedArea,
 } from "@/lib/crva/climate-model";
+import { DistrictPicker } from "./districts";
 import styles from "./climate.module.css";
 
 type Props = { form: AssessmentForm };
@@ -1041,18 +1042,15 @@ function AffectedAreas({ form }: Props) {
         </Card>
       )}
       <Card
-        title={future ? `Map · 2050, ${scenario} scenario` : "Map"}
+        title={future ? `District boundaries · 2050, ${scenario} scenario` : "District boundaries"}
         optional
-        action={
-          <small className="muted">
-            {future ? "Heat and flood layers in 2050" : "Heat, flood and vulnerable group layers"}
-          </small>
-        }
       >
-        <div className={`${styles.map} ${styles.tallMap}`}>
-          Map · click neighbourhoods to select them · layers:{" "}
-          {future ? "heat 2050 · floods 2050" : "heat · floods · vulnerable groups"}
-        </div>
+        <DistrictPicker
+          form={form}
+          areas={areas}
+          hazards={hazards}
+          onChange={(next) => form.set(name, next)}
+        />
       </Card>
       <Card
         title={future ? `Selected areas · ${scenario} scenario` : "Selected areas"}

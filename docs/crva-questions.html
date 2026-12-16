@@ -529,176 +529,6 @@
       #overview[hidden] {
         display: none;
       }
-      .areaDemo {
-        border: 1px solid var(--borderline);
-        border-radius: 14px;
-        background: var(--bg);
-        overflow: hidden;
-        margin-bottom: 12px;
-      }
-      .cityTitle,
-      .saveLine,
-      .geoSource {
-        display: flex;
-        gap: 10px;
-        justify-content: space-between;
-        align-items: center;
-        padding: 17px 20px;
-        flex-wrap: wrap;
-      }
-      #overview .cityTitle h2,
-      .cityTitle h2 {
-        margin: 3px 0;
-        font-size: 20px;
-        line-height: 1.2;
-        letter-spacing: -0.035em;
-      }
-      .cityTitle small {
-        color: var(--a);
-        font-size: 10px;
-        letter-spacing: 0.13em;
-        font-weight: 750;
-      }
-      .atlas {
-        display: grid;
-        grid-template-columns: minmax(0, 1.9fr) minmax(185px, 1fr);
-        border-top: 1px solid var(--borderline);
-      }
-      .fromCity {
-        grid-template-columns: 1.45fr 1fr;
-      }
-      .controls,
-      .chosenPanel {
-        padding: 18px;
-        min-width: 0;
-      }
-      .controls input[type="search"] {
-        width: 100%;
-        border: 1px solid var(--borderline);
-        background: var(--bg);
-        padding: 10px 12px;
-        border-radius: 8px;
-        font-size: 14px;
-      }
-      .places {
-        max-height: 290px;
-        overflow: auto;
-        margin-top: 8px;
-      }
-      .places label {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 9px 3px;
-        border-bottom: 1px solid var(--borderline);
-        cursor: pointer;
-        font-size: 14px;
-        overflow-wrap: anywhere;
-      }
-      .places label:last-child {
-        border-bottom: 0;
-      }
-      .places input {
-        margin: 0;
-        accent-color: var(--a);
-        height: 17px;
-        width: 17px;
-        flex-shrink: 0;
-      }
-      .places label:has(:checked) {
-        font-weight: 650;
-        color: var(--a);
-      }
-      .chosenPanel {
-        background: var(--pale);
-      }
-      .tokens {
-        margin: 12px 0;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .tokens button {
-        background: var(--bg);
-        border-radius: 20px;
-        font-size: 13px;
-      }
-      .areaDemo small,
-      .saveLine span,
-      .geoSource {
-        color: var(--soft);
-        font-size: 12px;
-      }
-      .saveLine {
-        border-top: 1px solid var(--borderline);
-        padding-block: 13px;
-      }
-      .saveLine span {
-        flex: 1;
-        overflow-wrap: anywhere;
-      }
-      .saveLine button {
-        padding: 10px 19px;
-      }
-      .geoSource {
-        border-top: 1px solid var(--borderline);
-        padding-block: 11px;
-      }
-      .geoSource span {
-        margin-right: auto;
-        overflow-wrap: anywhere;
-      }
-      .geoSource button {
-        font-size: 12px;
-      }
-      .mapBox {
-        display: grid;
-        align-content: center;
-        justify-items: center;
-        gap: 10px;
-        background: linear-gradient(30deg, #e8f1ef, #f4f8f6);
-        padding: 16px 6px;
-      }
-      .mapBox small {
-        color: #415e61;
-        text-align: center;
-      }
-      .geo {
-        width: 100%;
-        max-height: 340px;
-      }
-      .geo path {
-        fill: #fff;
-        stroke: #8caaa8;
-        stroke-width: 1;
-        cursor: pointer;
-      }
-      .geo path.active {
-        fill: var(--a);
-        stroke: #f3f9f8;
-      }
-      .geo path:hover {
-        stroke: #15355b;
-        stroke-width: 2;
-      }
-      .geo text {
-        font: 600 10px var(--font);
-        pointer-events: none;
-        fill: #173c42;
-      }
-      .geo text.chosen {
-        fill: var(--on);
-      }
-      .geo path.river {
-        fill: none;
-        stroke: #92cfe7;
-        stroke-width: 4;
-        pointer-events: none;
-      }
-      .over {
-        outline: 2px solid var(--a);
-        outline-offset: -3px;
-      }
       .factors {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -749,32 +579,8 @@
           grid-template-columns: 1fr;
           gap: 3px;
         }
-        .atlas,
-        .fromCity,
         .factors {
           grid-template-columns: 1fr;
-        }
-        .controls,
-        .chosenPanel,
-        .cityTitle,
-        .saveLine,
-        .geoSource {
-          padding: 13px;
-        }
-        .fromCity .chosenPanel {
-          grid-row: 1;
-        }
-        .areaDemo .controls strong {
-          font-size: 14px;
-        }
-        .places label {
-          padding: 8px 0;
-        }
-        .saveLine span {
-          flex-basis: 100%;
-        }
-        .cityTitle select {
-          width: 100%;
         }
       }
 
@@ -814,11 +620,8 @@
         padding: 3px 12px;
         border-left: 3px solid #d88a32;
       }
-      #modes {
-        margin: 10px 0;
-      }
-      #demo .areaDemo {
-        margin-bottom: 4px;
+      #geoFilm {
+        aspect-ratio: 1440/940;
       }
       #overview .explain {
         grid-template-columns: 149px 1fr;
@@ -901,14 +704,20 @@
           listę? Dziś może zapisać szkic, ale D1 pozostaje nieukończone.
         </p>
         <button class="more" data-detail="24">Zobacz wymóg w formularzu →</button>
-        <h2>#20 · Które dzielnice są narażone?</h2>
+        <h2>#20 · Dzielnice z pliku GeoJSON</h2>
         <p>
-          Wypróbuj dwie propozycje poza aplikacją. Wybierz dzielnice z rejestru miasta albo zaznacz je na
-          mapie. Możesz też wczytać własne granice z pliku GeoJSON do 2 MB.
+          W C1.3 i C2.3 wybierz „Upload GeoJSON” lub przeciągnij plik na pole mapy. Potem wybierz zagrożenie i
+          zaznacz dzielnice na mapie albo liście. Granice są wspólne. Przypisania zapisują się oddzielnie dla
+          dziś i każdego scenariusza 2050.
         </p>
-        <div class="row" id="modes"></div>
-        <div id="demo"></div>
-        <button class="more" data-detail="20">Porównaj z Prototype Lab i PR-em →</button>
+        <video
+          id="geoFilm"
+          aria-label="Wczytanie dzielnic, wybór i ponowne otwarcie mapy"
+          playsinline
+          controls
+          preload="metadata"
+        ></video>
+        <button class="more" data-detail="20">Zobacz stan przed importem i po nim →</button>
         <h2>Wyjaśnienia na przykładach</h2>
         <div id="brief"></div>
       </section>
@@ -1087,10 +896,10 @@
         ],
         [
           20,
-          "Jak wskazać dzielnice objęte powodzią?",
-          "Wariant A korzysta z rejestru Riverton. Wariant B pozwala wczytać własne granice i zaznaczyć obszary na mapie. Zmień zagrożenie i wróć do powodzi, żeby sprawdzić, co zostało wybrane.",
-          "W obu propozycjach zapamiętujemy wybór oddzielnie dla każdego zagrożenia w tej sesji. Rejestr i mapa Riverton są przykładowe. Możesz wczytać lokalny GeoJSON do 2 MB. To demonstracja poza aplikacją.",
-          "idea",
+          "Wariant B · Wczytanie granic dzielnic",
+          "Jeśli brakuje granic, wybierz plik GeoJSON do 2 MB z nazwanymi obszarami Polygon lub MultiPolygon w układzie WGS84. Możesz też nadal wpisać obszary ręcznie.",
+          "Na nagraniu wybieram Riverside na mapie i South Bank na liście. Po odświeżeniu oba wybory są zachowane. Podmiana pliku pozostawia wcześniejsze wpisy, a zgodne nazwy łączą je z mapą.",
+          "done",
           "C1.3",
         ],
         [
@@ -1113,7 +922,7 @@
           23,
           "Czy wariant wysoki dziedziczy listę dzielnic?",
           "Cały krok C2.3 jest opcjonalny. W środku są dwa przyciski „Medium · required” i „High · recommended”. W Labie przełączenie wariantu pozostawia wspólną listę.",
-          "W PR-ze listy są niezależne. Na filmie dla Medium wpisuję Riverside, dla High South Bank i sprawdzam obie po odświeżeniu. Czy potrzebujemy przycisku „Skopiuj z Medium”?",
+          "Po wczytaniu pliku obydwa scenariusze korzystają z tych samych granic. Dla Medium wybieram Riverside, a dla High osobno South Bank.",
           "ask",
           "C2.3",
         ],
@@ -1259,6 +1068,9 @@
         risk: "https://github.com/user-attachments/assets/77768796-5b62-4e9a-afb2-ed589eac43f1",
         wrap19: "https://github.com/user-attachments/assets/34d56edb-bae9-4ddb-9f01-a12dc777b331",
         wrap22: "https://github.com/user-attachments/assets/37e3d016-c4df-4f44-9ddd-9824e23b23bc",
+        geoPair: "https://github.com/user-attachments/assets/29de31a0-2c1e-4e60-8eb9-6c56a3d55e92",
+        geoMap: "https://github.com/user-attachments/assets/4421260d-127b-4e40-b67a-a175249755ab",
+        geoVideo: "https://github.com/user-attachments/assets/3514ffe8-4738-411b-ae53-229c233f8ad7",
       };
       const $ = (id) => document.getElementById(id);
       const esc = (value) =>
@@ -1392,10 +1204,10 @@
             picture(19, "left"),
           ],
           20: [
-            ["A · Rejestr miasta", "A", "mock"],
-            ["B · Mapa i plik", "B", "mock"],
+            single("Przed i po · bez danych", "geoPair"),
+            single("Po imporcie", "geoMap"),
+            film("▶ Wybór i zapis", "geoVideo"),
             picture(20, "left"),
-            picture(20, "right"),
           ],
           21: [
             picture(18, "left", "Lab · dziś"),
@@ -1409,7 +1221,11 @@
             picture(19, "right", "PR · dziś (wcześniej)"),
             picture(22, "right", "PR · 2050 (wcześniej)"),
           ],
-          23: [...both(23), film("▶ Dwie listy", "district")],
+          23: [
+            film("▶ Mapa i scenariusze", "geoVideo", 10),
+            picture(23, "left"),
+            film("▶ Wpisy ręczne · wcześniej", "district"),
+          ],
           25: [
             picture(25, "left"),
             single("PR · odwołanie", "links"),
@@ -1444,7 +1260,7 @@
         $("overview").hidden = true;
         $("details").hidden = false;
         home.hidden = false;
-        $("demo").replaceChildren();
+        $("geoFilm").pause();
         active = questions[idx];
         current = id;
         choice = 0;
@@ -1522,10 +1338,7 @@
             '<div class="grid2"><div class="unit"><strong>Location map</strong><small>Needed to complete this optional section</small></div><div class="unit"><strong>Location in the country</strong><small>Needed to complete this optional section</small></div></div><div class="row between"><span class="pill">Skip and continue to Population →</span></div>';
           return;
         }
-        if (kind === "mock") {
-          districts(key);
-          return;
-        }
+
         const fig = document.createElement("figure");
         stage.append(fig);
         if (kind === "video") {
@@ -1632,14 +1445,6 @@
         $("ten").onclick = () => update(10, 10);
         update(hazardCount, groupCount);
       }
-      const risks = ["Ekstremalny upał", "Powódź rzeczna", "Ulewa"];
-      function select(items, initial, fn) {
-        const s = document.createElement("select");
-        items.forEach((v, i) => s.add(new Option(v, i)));
-        s.value = String(initial);
-        s.onchange = () => fn(+s.value);
-        return s;
-      }
       function mock(title, note) {
         const m = document.createElement("div");
         m.className = "mock";
@@ -1653,263 +1458,6 @@
         return m;
       }
 
-      const sample = ["West Hill", "Old Town", "East Park", "Riverside", "Market", "South Bank"];
-      let fileLabel = "Riverton.geojson",
-        hazA = 1,
-        hazB = 1;
-      const sets = {
-        A: [new Set(), new Set(["Riverside", "South Bank"]), new Set()],
-        B: [new Set(), new Set(["Riverside", "South Bank"]), new Set()],
-      };
-      function sampleShapes() {
-        const polygons = [
-          "32,49 68,19 114,22 129,44 112,74 91,86 47,76 26,85",
-          "114,22 151,8 205,17 218,36 203,62 216,84 176,97 134,80 112,74 129,44",
-          "205,17 240,23 263,16 291,37 326,42 341,68 312,94 267,83 246,90 216,84 203,62 218,36",
-          "26,85 47,76 91,86 112,74 134,80 123,117 130,141 93,156 52,142 48,122 14,110",
-          "134,80 176,97 216,84 246,90 230,123 200,153 158,164 130,141 123,117",
-          "246,90 267,83 312,94 331,119 297,148 259,158 239,145 200,153 230,123",
-        ];
-        return sample.map((name, i) => ({
-          name,
-          points: [polygons[i].split(" ").map((pair) => pair.split(",").map(Number))],
-        }));
-      }
-      let shapes = sampleShapes(),
-        custom = false;
-      function fromGeoJson(data) {
-        if (
-          data?.type !== "FeatureCollection" ||
-          !Array.isArray(data.features) ||
-          !data.features.length ||
-          data.features.length > 200
-        )
-          throw Error("Wybierz od 1 do 200 obszarów w FeatureCollection.");
-        const output = data.features.map((f, i) => {
-          const g = f.geometry,
-            props = f.properties || {};
-          const name = String(
-            props.name || props.NAME || props.nazwa || props.NAZWA || props.district || "Obszar " + (i + 1),
-          ).slice(0, 75);
-          const pts =
-            g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : [];
-          if (
-            !pts.length ||
-            !pts.every(
-              (r) =>
-                Array.isArray(r) &&
-                r.length >= 4 &&
-                r[0][0] === r.at(-1)[0] &&
-                r[0][1] === r.at(-1)[1] &&
-                r.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])),
-            )
-          )
-            throw Error("Potrzebne są granice Polygon lub MultiPolygon.");
-          return { name, points: pts };
-        });
-        let x0 = Infinity,
-          x1 = -Infinity,
-          y0 = Infinity,
-          y1 = -Infinity;
-        for (const f of output)
-          for (const r of f.points)
-            for (const [x, y] of r) {
-              x0 = Math.min(x, x0);
-              x1 = Math.max(x, x1);
-              y0 = Math.min(y, y0);
-              y1 = Math.max(y, y1);
-            }
-        if (x0 === x1 || y0 === y1) throw Error("Nie udało się wyznaczyć granic.");
-        const k = Math.min(342 / (x1 - x0), 160 / (y1 - y0));
-        return output.map((f) => ({
-          name: f.name,
-          points: f.points.map((r) =>
-            r.map(([x, y]) => [180 + (x - (x1 + x0) / 2) * k, 87 - (y - (y1 + y0) / 2) * k]),
-          ),
-        }));
-      }
-
-      function districts(key, target = $("stage")) {
-        const a = key === "A",
-          root = tag("div", "");
-        root.className = "areaDemo";
-        target.replaceChildren(root);
-        root.innerHTML =
-          '<div class="cityTitle"><div><small>RIVERTON &nbsp; / &nbsp; C1.3</small><h2>Najbardziej narażone dzielnice</h2></div></div><div class="atlas"><div class="controls"></div></div><div class="saveLine"></div>';
-        const find = (x) => root.querySelector(x),
-          panel = find(".controls"),
-          atlas = find(".atlas"),
-          foot = find(".saveLine");
-        const currentSet = () => sets[key][a ? hazA : hazB];
-        const choice = select(risks, a ? hazA : hazB, (v) => {
-          if (a) hazA = v;
-          else hazB = v;
-          refresh();
-        });
-        choice.setAttribute("aria-label", "Zagrożenie");
-        find(".cityTitle").append(choice);
-        const message = tag("span", "");
-        message.setAttribute("role", "status");
-        const search = document.createElement("input");
-        search.type = "search";
-        search.placeholder = "Szukaj w rejestrze miasta";
-        search.setAttribute("aria-label", "Szukaj dzielnicy");
-        const list = tag("div", ""),
-          chips = tag("div", "");
-        list.className = "places";
-        chips.className = "tokens";
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("viewBox", "0 0 360 174");
-        svg.setAttribute("class", "geo");
-        const apply = button("Pokaż przypisanie", () => {
-          message.textContent =
-            "Podgląd · " + choice.selectedOptions[0].text + " · " + [...currentSet()].join(", ");
-        });
-        apply.className = "on";
-        foot.append(message, apply);
-        function toggle(name) {
-          const sel = currentSet();
-          if (sel.has(name)) sel.delete(name);
-          else sel.add(name);
-          refresh();
-        }
-        const label = tag("strong", "");
-        const source = tag("div", "");
-        source.className = "geoSource";
-        if (a) {
-          atlas.classList.add("fromCity");
-          panel.append(search, list);
-          search.oninput = refresh;
-          const side = tag("div", "");
-          side.className = "chosenPanel";
-          side.append(label, chips, tag("small", "Wybór dotyczy tylko tego zagrożenia."));
-          atlas.append(side);
-        } else {
-          const up = document.createElement("input");
-          up.type = "file";
-          up.accept = ".geojson,.json";
-          up.setAttribute("aria-label", "Plik GeoJSON");
-          up.hidden = true;
-          const filename = tag("span", "");
-          source.append(
-            up,
-            filename,
-            button("Wczytaj GeoJSON", () => up.click()),
-            button("Przywróć przykład", () => {
-              custom = false;
-              shapes = sampleShapes();
-              fileLabel = "Riverton.geojson";
-              sets.B.forEach((s) => s.clear());
-              refresh();
-            }),
-          );
-          atlas.before(source);
-          async function loadFile(f) {
-            if (!f) return;
-            try {
-              if (f.size > 2000000) throw Error("Maksymalny rozmiar to 2 MB.");
-              const data = fromGeoJson(JSON.parse(await f.text()));
-              if (new Set(data.map((d) => d.name)).size !== data.length)
-                throw Error("Nazwy dzielnic muszą być unikalne.");
-              shapes = data;
-              fileLabel = f.name;
-              custom = true;
-              sets.B.forEach((s) => s.clear());
-              refresh();
-            } catch (e) {
-              message.textContent =
-                "Błąd importu. Wybierz poprawny plik GeoJSON do 2 MB z granicami dzielnic.";
-            } finally {
-              up.value = "";
-            }
-          }
-          up.onchange = () => loadFile(up.files[0]);
-          atlas.ondragover = (e) => {
-            e.preventDefault();
-            atlas.classList.add("over");
-          };
-          atlas.ondragleave = () => atlas.classList.remove("over");
-          atlas.ondrop = (e) => {
-            e.preventDefault();
-            atlas.classList.remove("over");
-            loadFile(e.dataTransfer.files[0]);
-          };
-          const map = tag("div", "");
-          map.className = "mapBox";
-          map.append(svg, tag("small", "Kliknij obszar lub przeciągnij tu plik GeoJSON."));
-          atlas.prepend(map);
-          panel.append(label, list);
-        }
-        function refresh() {
-          const sel = currentSet();
-          label.textContent = "Wybrane (" + sel.size + ")";
-          message.textContent = a ? "Rejestr miasta · 6 dzielnic" : "Plik zostaje na tym urządzeniu";
-          apply.disabled = !sel.size;
-          list.replaceChildren();
-          chips.replaceChildren();
-          const visible = (a ? sample : shapes.map((f) => f.name)).filter((x) =>
-            x.toLowerCase().includes(search.value.trim().toLowerCase()),
-          );
-          visible.forEach((name) => {
-            const l = tag("label", "");
-            const c = document.createElement("input");
-            c.type = "checkbox";
-            c.checked = sel.has(name);
-            c.onchange = () => toggle(name);
-            l.append(c, document.createTextNode(name));
-            list.append(l);
-          });
-          if (!visible.length) list.append(tag("p", "Brak wyników. Zmień wpisaną nazwę."));
-          if (a) {
-            sel.forEach((name) => chips.append(button(name + "   ×", () => toggle(name))));
-            if (!sel.size) chips.append(tag("p", "Zaznacz dzielnice na liście."));
-            return;
-          }
-          source.querySelector("span").textContent = fileLabel + " · " + shapes.length + " dzielnic";
-          svg.replaceChildren();
-          const labels = [];
-          shapes.forEach((f, i) => {
-            const path = document.createElementNS(svg.namespaceURI, "path");
-            path.setAttribute(
-              "d",
-              f.points
-                .map((r) => "M" + r.map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2)).join("L") + "Z")
-                .join(" "),
-            );
-            path.setAttribute("fill-rule", "evenodd");
-            if (sel.has(f.name)) path.setAttribute("class", "active");
-            path.onclick = () => toggle(f.name);
-            const info = document.createElementNS(svg.namespaceURI, "title");
-            info.textContent = f.name;
-            path.append(info);
-            svg.append(path);
-            if (!custom) {
-              const t = document.createElementNS(svg.namespaceURI, "text");
-              const [x, y] = [
-                [78, 54],
-                [167, 53],
-                [268, 59],
-                [78, 115],
-                [177, 124],
-                [276, 122],
-              ][i];
-              t.setAttribute("x", x);
-              t.setAttribute("y", y);
-              t.setAttribute("text-anchor", "middle");
-              if (sel.has(f.name)) t.setAttribute("class", "chosen");
-              t.textContent = f.name;
-              labels.push(t);
-            }
-          });
-          if (!custom) {
-            const water = document.createElementNS(svg.namespaceURI, "path");
-            water.setAttribute("d", "M6 92 Q44 67 83 83 T151 86 Q180 102 207 88 T254 89 Q293 74 357 113");
-            water.setAttribute("class", "river");
-            svg.append(water, ...labels);
-          }
-        }
-        refresh();
-      }
       $("all").onclick = () => {
         $("indexList").replaceChildren(
           ...questions.map(([n, t]) => {
@@ -1944,15 +1492,6 @@
         if (e.key === "ArrowRight") $("next").click();
         if (e.key === "ArrowLeft") $("prev").click();
       });
-      let mode = "B";
-      function showMode(k) {
-        mode = k;
-        $("modes").replaceChildren(
-          button("A · Rejestr miasta", () => showMode("A"), k === "A"),
-          button("B · Mapa i plik", () => showMode("B"), k === "B"),
-        );
-        districts(k, $("demo"));
-      }
       function summaryPage(scroll) {
         current = 0;
         home.hidden = true;
@@ -1963,7 +1502,8 @@
         $("extra").replaceChildren();
         $("wrapImage").src = media.wrap19;
         $("pos").textContent = questions.length + " tematów";
-        showMode(mode);
+        $("geoFilm").poster = media.geoMap;
+        $("geoFilm").src = media.geoVideo;
         if (scroll) {
           document.querySelector("main").scrollIntoView();
           try {

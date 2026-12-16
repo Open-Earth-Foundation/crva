@@ -1,3 +1,4 @@
+import { districtMapKey } from "./climate-model";
 import type { Crva, crvaClient } from "./client";
 import { progressKey, restoreDrafts, result, userAnswer } from "./assessment-api";
 import type { AssessmentData, VersionBundle } from "./workflow";
@@ -61,6 +62,7 @@ export function versionValues(bundle: VersionBundle, crva: Crva) {
   const answers = Object.fromEntries(
     Object.entries(restored.answers).filter(
       ([key]) =>
+        key !== districtMapKey &&
         key !== inventoryKey &&
         key !== progressKey &&
         !key.endsWith(".assessment_history") &&

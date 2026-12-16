@@ -27,7 +27,9 @@ uv run uvicorn app.main:app --port 8082
 
 ## Walk through the assessment
 
-Open the [selected questions and interactive alternatives](docs/crva-questions.html) in Polish for the latest recordings and decisions. The impact grid displays full service names. Both district import options are review prototypes. The GeoJSON example reads a local file in your browser and does not change the assessment.
+Open the [selected questions and interactive alternatives](docs/crva-questions.html) in Polish for the latest recordings and decisions. The impact grid displays full service names. In C1.3 or C2.3, try **Upload GeoJSON** with the [six fictional Riverton districts](docs/Riverton-districts.geojson). Select a hazard and click districts or check their names. The map is shared across the assessment. Assignments are separate for today and each 2050 scenario. Manual entry remains available.
+
+Use a WGS84 GeoJSON FeatureCollection up to 2 MB with 1–200 uniquely named Polygon or MultiPolygon features and up to 50,000 positions. Use the property `name` for district names. The browser converts boundaries to drawing paths. The mock saves these paths, names and the file name as assessment metadata, including in its raw version snapshots. The app excludes this metadata from report downloads. Replacing boundaries keeps existing area entries and matches them by name.
 
 Open the [original interactive walkthrough](docs/crva-review.html) in a browser to compare each step with Prototype Lab, watch the recordings and review seven product questions in English or Polish. It loads the screenshots and videos from [PR #2](https://github.com/Open-Earth-Foundation/crva/pull/2). No local services are needed to view it.
 

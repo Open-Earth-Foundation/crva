@@ -77,8 +77,8 @@ function tips({ form, progress, screen }: Props) {
       ? `Your list has ${hazards.length} hazards. Start with ${hazards[0].label} and look at the scale next to each question.`
       : "Add a hazard to begin. Choose one that has affected your city or is likely to do so.",
     b22: "Check which hazards still apply. Add a new hazard if the future projections show a change.",
-    c13: "Use neighbourhood or district names that local teams recognise. Link each area to the relevant hazards.",
-    c23: "Consider where future development could increase or reduce exposure to the hazards you selected.",
+    c13: "Upload named district boundaries as GeoJSON or type area names below the map. Select a hazard and choose affected districts. The same map is available in 2050.",
+    c23: "Use the same boundaries as today or add a GeoJSON file. Select the affected districts separately for each scenario and hazard.",
     d1: "Check both lists. The assessment needs four enabling factors and four factors that make adaptation harder.",
     e1: "Open the impact links to check the underlying ratings before choosing today’s risk level and the level for 2050.",
     e2: "Write down why each selected risk matters locally. Move risks up or down to set the order for the report.",

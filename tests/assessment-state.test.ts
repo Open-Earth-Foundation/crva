@@ -251,7 +251,11 @@ describe("Historical source metadata", () => {
     const snapshot = versionValues(
       {
         ...bundle,
-        answers: { ...(await save.json()), "e1.heat.assessment_history": userAnswer([{ risk: "obsolete" }]) },
+        answers: {
+          ...(await save.json()),
+          "c13.riverton_city.district_map": userAnswer({ districts: [] }),
+          "e1.heat.assessment_history": userAnswer([{ risk: "obsolete" }]),
+        },
       },
       { ...city, title: "Changed title", status: "generated" },
     );

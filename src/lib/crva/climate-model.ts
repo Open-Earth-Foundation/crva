@@ -4,6 +4,7 @@ export type ClimateItem = { id: string; label: string };
 export type SelectedSector = { keySector: string; subSectors: string[] };
 export type AffectedArea = { name: string; hazards: string[]; reason: string; source?: string };
 export const AREA = "riverton_city";
+export const districtMapKey = `c13.${AREA}.district_map`;
 
 export function climateHazards(form: AssessmentState, future = false): ClimateItem[] {
   const today = form.value<string[]>(`b12.${AREA}.hazards`, []);

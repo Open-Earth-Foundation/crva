@@ -246,9 +246,6 @@
   color: var(--muted);
   font-size: 14px;
 }
-.tallMap {
-  min-height: 256px;
-}
 .scale {
   display: flex;
   width: fit-content;
