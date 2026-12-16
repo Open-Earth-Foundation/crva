@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Draft, LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
 import { Dialog } from "@/components/dialog";
 import type { AssessmentForm } from "@/lib/crva/workflow";
@@ -748,22 +748,6 @@ function impactSelection(key: string | undefined, step: string) {
   return today && today[1] === step ? { scenario: "medium", hazard: today[2], receptor: today[3] } : null;
 }
 
-function impactColumnLabel(id: string, label: string) {
-  return (
-    (
-      {
-        older_people: "Older people",
-        informal_workers: "Informal workers",
-        energy: "Energy infrastructure",
-        transport: "Transport infrastructure",
-        water_sanitation: "Water & sanitation",
-        communications: "Communications",
-        residential: "Residential buildings",
-      } as Record<string, string>
-    )[id] ?? label
-  );
-}
-
 function Impacts({ form }: Props) {
   const step = form.step;
   const future = step.startsWith("c2");
@@ -848,14 +832,14 @@ function Impacts({ form }: Props) {
             >
               <table
                 className={styles.matrix}
-                style={receptors.length > 4 ? { minWidth: 120 + receptors.length * 140 } : undefined}
+                style={{ "--impact-columns": receptors.length } as CSSProperties}
               >
                 <thead>
                   <tr>
-                    <th>Hazard ╲ {sectors ? "Sector" : "Group"}</th>
+                    <th scope="col">Hazard ╲ {sectors ? "Sector" : "Group"}</th>
                     {receptors.map((r) => (
-                      <th key={r.id} title={r.label} aria-label={r.label}>
-                        {impactColumnLabel(r.id, r.label)}
+                      <th scope="col" key={r.id} title={r.label}>
+                        {r.label}
                       </th>
                     ))}
                   </tr>
@@ -863,7 +847,9 @@ function Impacts({ form }: Props) {
                 <tbody>
                   {hazards.map((h) => (
                     <tr key={h.id}>
-                      <th scope="row">{h.label}</th>
+                      <th scope="row">
+                        <span className={styles.matrixHazardName}>{h.label}</span>
+                      </th>
                       {receptors.map((r) => {
                         const cellBase = impactBase(step, h.id, r.id, scenario);
                         const level = form.levels[`${cellBase}.impact`];

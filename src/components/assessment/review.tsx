@@ -19,11 +19,10 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
   return (
     <>
       <StepHeading title="Review your CRVA" lead="Check your answers, then generate the CRVA." />
-      <section className={`field-card ${styles.progressCard}`}>
-        <h2>Progress by part</h2>
+      <section className={`field-card ${styles.progressCard}`} aria-labelledby="review-progress-heading">
+        <h2 id="review-progress-heading">Progress by part</h2>
         {progress.progress.map((part) => {
           const firstMissing = progress.missing.find((s) => s[0] === part.id.toLowerCase());
-          const unconfirmed = draftKeys(part.id).length;
           return (
             <div key={part.id} className={styles.reviewRow}>
               <span>
@@ -41,12 +40,7 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
                     {part.done}/{part.total} done · Required items missing
                   </span>
                 )}
-                {unconfirmed > 0 && (
-                  <button className="link" onClick={() => setConfirmPart(part.id)}>
-                    Review {unconfirmed} draft{unconfirmed === 1 ? "" : "s"}
-                  </button>
-                )}
-                {!firstMissing && !unconfirmed && <span>✓ All required done</span>}
+                {!firstMissing && <span>✓ All required done</span>}
               </div>
               <button
                 type="button"
@@ -108,6 +102,34 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
           </details>
         </section>
       </div>
+      {progress.unconfirmed.length > 0 && (
+        <section className="field-card" aria-labelledby="review-confirmations-heading">
+          <h2 id="review-confirmations-heading">Answers to confirm</h2>
+          <p className="muted">Review these proposed answers before preparing your CRVA for reporting.</p>
+          <ul className={styles.draftReview}>
+            {progress.progress
+              .filter((part) => draftKeys(part.id).length > 0)
+              .map((part) => {
+                const count = draftKeys(part.id).length;
+                return (
+                  <li key={part.id}>
+                    <span>
+                      {part.id} · {part.title}
+                    </span>
+                    <button
+                      type="button"
+                      className="secondary"
+                      aria-label={`Review ${count} draft${count === 1 ? "" : "s"} for ${part.title}`}
+                      onClick={() => setConfirmPart(part.id)}
+                    >
+                      Review {count} draft{count === 1 ? "" : "s"}
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+        </section>
+      )}
       {!progress.ready && (
         <p className="notice">
           You can generate and export a draft with gaps. Complete the required items and confirm the remaining

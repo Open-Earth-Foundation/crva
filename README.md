@@ -27,7 +27,7 @@ uv run uvicorn app.main:app --port 8082
 
 ## Walk through the assessment
 
-Open the [selected questions and interactive alternatives](docs/crva-questions.html) in Polish for the latest recordings and decisions. The service and district alternatives are review prototypes only. The GeoJSON example reads a local file in your browser and does not change the assessment.
+Open the [selected questions and interactive alternatives](docs/crva-questions.html) in Polish for the latest recordings and decisions. The impact grid displays full service names. Both district import options are review prototypes. The GeoJSON example reads a local file in your browser and does not change the assessment.
 
 Open the [original interactive walkthrough](docs/crva-review.html) in a browser to compare each step with Prototype Lab, watch the recordings and review seven product questions in English or Polish. It loads the screenshots and videos from [PR #2](https://github.com/Open-Earth-Foundation/crva/pull/2). No local services are needed to view it.
 

@@ -496,6 +496,353 @@
           align-items: flex-start;
         }
       }
+
+      #overview {
+        margin: 12px 0 18px;
+      }
+      #overview h2 {
+        font-size: 21px;
+        letter-spacing: -0.03em;
+        margin: 10px 0;
+      }
+      #overview .explain {
+        display: grid;
+        grid-template-columns: 104px 1fr;
+        gap: 12px;
+        text-align: left;
+        width: 100%;
+        border: 0;
+        border-top: 1px solid var(--borderline);
+        border-radius: 0;
+        padding: 11px 0;
+        line-height: 1.45;
+        font-size: 14px;
+        font-weight: 400;
+      }
+      .explain strong {
+        color: var(--a);
+        font-size: 13px;
+      }
+      .explain b {
+        font-weight: 680;
+      }
+      #overview[hidden] {
+        display: none;
+      }
+      .areaDemo {
+        border: 1px solid var(--borderline);
+        border-radius: 14px;
+        background: var(--bg);
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+      .cityTitle,
+      .saveLine,
+      .geoSource {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        align-items: center;
+        padding: 17px 20px;
+        flex-wrap: wrap;
+      }
+      #overview .cityTitle h2,
+      .cityTitle h2 {
+        margin: 3px 0;
+        font-size: 20px;
+        line-height: 1.2;
+        letter-spacing: -0.035em;
+      }
+      .cityTitle small {
+        color: var(--a);
+        font-size: 10px;
+        letter-spacing: 0.13em;
+        font-weight: 750;
+      }
+      .atlas {
+        display: grid;
+        grid-template-columns: minmax(0, 1.9fr) minmax(185px, 1fr);
+        border-top: 1px solid var(--borderline);
+      }
+      .fromCity {
+        grid-template-columns: 1.45fr 1fr;
+      }
+      .controls,
+      .chosenPanel {
+        padding: 18px;
+        min-width: 0;
+      }
+      .controls input[type="search"] {
+        width: 100%;
+        border: 1px solid var(--borderline);
+        background: var(--bg);
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .places {
+        max-height: 290px;
+        overflow: auto;
+        margin-top: 8px;
+      }
+      .places label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 3px;
+        border-bottom: 1px solid var(--borderline);
+        cursor: pointer;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .places label:last-child {
+        border-bottom: 0;
+      }
+      .places input {
+        margin: 0;
+        accent-color: var(--a);
+        height: 17px;
+        width: 17px;
+        flex-shrink: 0;
+      }
+      .places label:has(:checked) {
+        font-weight: 650;
+        color: var(--a);
+      }
+      .chosenPanel {
+        background: var(--pale);
+      }
+      .tokens {
+        margin: 12px 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tokens button {
+        background: var(--bg);
+        border-radius: 20px;
+        font-size: 13px;
+      }
+      .areaDemo small,
+      .saveLine span,
+      .geoSource {
+        color: var(--soft);
+        font-size: 12px;
+      }
+      .saveLine {
+        border-top: 1px solid var(--borderline);
+        padding-block: 13px;
+      }
+      .saveLine span {
+        flex: 1;
+        overflow-wrap: anywhere;
+      }
+      .saveLine button {
+        padding: 10px 19px;
+      }
+      .geoSource {
+        border-top: 1px solid var(--borderline);
+        padding-block: 11px;
+      }
+      .geoSource span {
+        margin-right: auto;
+        overflow-wrap: anywhere;
+      }
+      .geoSource button {
+        font-size: 12px;
+      }
+      .mapBox {
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 10px;
+        background: linear-gradient(30deg, #e8f1ef, #f4f8f6);
+        padding: 16px 6px;
+      }
+      .mapBox small {
+        color: #415e61;
+        text-align: center;
+      }
+      .geo {
+        width: 100%;
+        max-height: 340px;
+      }
+      .geo path {
+        fill: #fff;
+        stroke: #8caaa8;
+        stroke-width: 1;
+        cursor: pointer;
+      }
+      .geo path.active {
+        fill: var(--a);
+        stroke: #f3f9f8;
+      }
+      .geo path:hover {
+        stroke: #15355b;
+        stroke-width: 2;
+      }
+      .geo text {
+        font: 600 10px var(--font);
+        pointer-events: none;
+        fill: #173c42;
+      }
+      .geo text.chosen {
+        fill: var(--on);
+      }
+      .geo path.river {
+        fill: none;
+        stroke: #92cfe7;
+        stroke-width: 4;
+        pointer-events: none;
+      }
+      .over {
+        outline: 2px solid var(--a);
+        outline-offset: -3px;
+      }
+      .factors {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin: 12px 0;
+      }
+      .factors article {
+        background: var(--pale);
+        border-radius: 10px;
+        padding: 14px;
+        font-size: 14px;
+      }
+      .factors ol {
+        margin: 10px 0 0;
+        padding-left: 22px;
+      }
+      .factors li {
+        padding: 3px;
+      }
+      .gap {
+        border: 1px dashed #c67831;
+        background: #fff2df;
+        color: #833d00;
+        border-radius: 5px;
+        font-weight: 650;
+      }
+      .factors strong {
+        font-size: 16px;
+      }
+      .factors small {
+        color: var(--soft);
+      }
+      #result {
+        margin: 8px 0;
+        border-top: 0;
+        border-left: 3px solid var(--a);
+        padding: 5px 13px;
+      }
+      #result p {
+        margin-bottom: 0;
+      }
+      .oldName {
+        font-weight: 500;
+        line-height: 1.2;
+      }
+      @media (max-width: 590px) {
+        #overview .explain {
+          grid-template-columns: 1fr;
+          gap: 3px;
+        }
+        .atlas,
+        .fromCity,
+        .factors {
+          grid-template-columns: 1fr;
+        }
+        .controls,
+        .chosenPanel,
+        .cityTitle,
+        .saveLine,
+        .geoSource {
+          padding: 13px;
+        }
+        .fromCity .chosenPanel {
+          grid-row: 1;
+        }
+        .areaDemo .controls strong {
+          font-size: 14px;
+        }
+        .places label {
+          padding: 8px 0;
+        }
+        .saveLine span {
+          flex-basis: 100%;
+        }
+        .cityTitle select {
+          width: 100%;
+        }
+      }
+
+      .pairLink {
+        padding: 0;
+        display: block;
+        width: 100%;
+        border: 0;
+        cursor: zoom-in;
+        overflow: hidden;
+      }
+      .pairLink img {
+        width: 100%;
+        display: block;
+      }
+      #overview .more {
+        color: var(--a);
+        border: 0;
+        padding: 4px 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      #overview h2 {
+        margin: 19px 0 6px;
+        line-height: 1.25;
+      }
+      #overview h2:first-child {
+        margin-top: 12px;
+      }
+      #overview p {
+        font-size: 14px;
+        line-height: 1.46;
+        margin-bottom: 10px;
+      }
+      #overview .ask {
+        margin: 0 0 4px;
+        padding: 3px 12px;
+        border-left: 3px solid #d88a32;
+      }
+      #modes {
+        margin: 10px 0;
+      }
+      #demo .areaDemo {
+        margin-bottom: 4px;
+      }
+      #overview .explain {
+        grid-template-columns: 149px 1fr;
+      }
+      .explain span::after {
+        content: " ↗";
+        color: var(--a);
+      }
+      #overview .explain:hover {
+        background: var(--pale);
+      }
+      #brief {
+        margin: 8px 0 0;
+      }
+      #details[hidden],
+      #overview[hidden],
+      button[hidden] {
+        display: none;
+      }
+      @media (max-width: 550px) {
+        #overview .explain {
+          grid-template-columns: 1fr;
+        }
+      }
       main {
         width: calc(100% - 32px);
         margin: 24px auto;
@@ -512,39 +859,94 @@
     <main>
       <header>
         <div>CRVA <span> / Riverton</span></div>
-        <div class="row"><button id="all">☰ Spis tematów</button><span id="pos"></span></div>
+        <div class="row"><button id="all">Wszystkie tematy ↓</button><span id="pos"></span></div>
       </header>
-      <nav id="shortcuts" aria-label="Najważniejsze tematy"></nav>
-      <div class="choose">
-        <select aria-label="Pytanie" id="list"></select
-        ><button id="prev" aria-label="Poprzednie pytanie">←</button
-        ><button id="next" aria-label="Następne pytanie">→</button>
-      </div>
-      <section aria-live="polite">
-        <div id="kicker"></div>
-        <h1 id="title"></h1>
+      <section id="overview">
+        <h2>#19 · Pełne nazwy usług</h2>
+        <p>
+          „Extreme Heat” zajmuje teraz dwa wiersze. Kolumna jest o 16 px węższa. Obok widać pełną nazwę
+          „Energy Infrastructure &amp; Systems”.
+        </p>
+        <button class="pairLink" id="to19" aria-label="Powiększ porównanie i zobacz rok 2050">
+          <img id="wrapImage" alt="Porównanie starej i nowej tabeli z zawiniętym Extreme Heat" />
+        </button>
+        <button class="more" data-detail="19">Porównaj dziś i 2050 →</button>
+        <h2>#24 · Brakuje jednej bariery. Czy to ma blokować D1?</h2>
+        <p>
+          Przykładowe miasto udokumentowało siedem czynników. D1 wymaga co najmniej czterech po każdej
+          stronie. Nawet piąty atut miasta nie zastąpi brakującej bariery.
+        </p>
+        <div class="factors">
+          <article>
+            <strong>Co pomaga · 4 z 4 ✓</strong>
+            <ol>
+              <li>Zespół ds. klimatu</li>
+              <li>Budżet na adaptację</li>
+              <li>Mapa ryzyka powodzi</li>
+              <li>Umowa z uczelnią</li>
+            </ol>
+          </article>
+          <article>
+            <strong>Co przeszkadza · 3 z 4</strong>
+            <ol>
+              <li>Brak danych o seniorach</li>
+              <li>Za mało pracowników w terenie</li>
+              <li>Wolne procedury zakupowe</li>
+              <li class="gap">Brak czwartej bariery</li>
+            </ol>
+          </article>
+        </div>
+        <p class="ask">
+          <b>Do decyzji</b> · Czy miasto może wpisać „Nie znaleźliśmy kolejnej bariery” i uzasadnić krótszą
+          listę? Dziś może zapisać szkic, ale D1 pozostaje nieukończone.
+        </p>
+        <button class="more" data-detail="24">Zobacz wymóg w formularzu →</button>
+        <h2>#20 · Które dzielnice są narażone?</h2>
+        <p>
+          Wypróbuj dwie propozycje poza aplikacją. Wybierz dzielnice z rejestru miasta albo zaznacz je na
+          mapie. Możesz też wczytać własne granice z pliku GeoJSON do 2 MB.
+        </p>
+        <div class="row" id="modes"></div>
+        <div id="demo"></div>
+        <button class="more" data-detail="20">Porównaj z Prototype Lab i PR-em →</button>
+        <h2>Wyjaśnienia na przykładach</h2>
+        <div id="brief"></div>
       </section>
-      <p id="summary"></p>
-      <div id="extra"></div>
-      <div id="switch" class="row" aria-label="Materiały"></div>
-      <div id="stage"></div>
-      <section id="result">
-        <b id="tag"></b>
-        <p id="outcome"></p>
-      </section>
-      <div class="row between">
-        <button id="advance"></button
-        ><a
-          id="link"
-          class="sub"
-          href="https://github.com/Open-Earth-Foundation/crva/pull/2"
-          target="_blank"
-          rel="noopener"
-          >Otwórz PR #2 ↗</a
-        >
+      <div id="details" hidden>
+        <nav id="shortcuts" aria-label="Najważniejsze tematy"></nav>
+        <div class="choose">
+          <select aria-label="Pytanie" id="list"></select
+          ><button id="prev" aria-label="Poprzednie pytanie">←</button
+          ><button id="next" aria-label="Następne pytanie">→</button>
+        </div>
+        <section aria-live="polite">
+          <div id="kicker"></div>
+          <h1 id="title"></h1>
+        </section>
+        <p id="summary"></p>
+        <div id="extra"></div>
+        <section id="result">
+          <b id="tag"></b>
+          <p id="outcome"></p>
+        </section>
+        <div id="switch" class="row" aria-label="Materiały"></div>
+        <div id="stage"></div>
+
+        <div class="row between">
+          <button id="advance"></button
+          ><a
+            id="link"
+            class="sub"
+            href="https://github.com/Open-Earth-Foundation/crva/pull/2"
+            target="_blank"
+            rel="noopener"
+            >Otwórz PR #2 ↗</a
+          >
+        </div>
       </div>
       <footer>
-        <span>Materiały z 15.12.2026 · Dane przykładowe · Nagrania z lokalnej aplikacji i Prototype Lab</span
+        <span
+          >Materiały z 15–16.12.2026 · Dane przykładowe · Nagrania z lokalnej aplikacji i Prototype Lab</span
         ><button id="top">↑ Do góry</button>
       </footer>
     </main>
@@ -653,9 +1055,9 @@
         ],
         [
           16,
-          "Czy miasto musi przygotować wszystkie trzy scenariusze?",
-          "B2.1 prosi o prognozy temperatury i opadów dla niskiego i wysokiego scenariusza. Pole „Medium” jest przy tym obowiązkowe i zablokowane. Wykonanie instrukcji oznacza więc wypełnienie trzech wariantów.",
-          "Dalej, w części C, do ukończenia oceny potrzebny jest tylko wariant średni. Samo B2.1 można pominąć. Czy niski i wysoki wariant są zaleceniem, czy warunkiem ukończenia B2.1?",
+          "Czy w B2.1 trzeba wypełnić jeden scenariusz, czy trzy?",
+          "Miasto ma tylko prognozę dla scenariusza średniego. W B2.1 nie może odznaczyć „Medium”, a instrukcja prosi jeszcze o „Low” i „High”. Stąd wrażenie, że brakuje mu dwóch zestawów danych.",
+          "Samo B2.1 można pominąć. W części C do ukończenia oceny przyszłych skutków wystarczy „Medium”. Pytanie do zespołu dotyczy instrukcji w B2.1. Czy miasto, które ma tylko „Medium”, może uznać ten krok za ukończony?",
           "ask",
           "B2.1",
         ],
@@ -677,25 +1079,25 @@
         ],
         [
           19,
-          "Którą usługę właśnie oceniam?",
-          "W Labie pierwsza i czwarta kolumna zaczynają się od „Critical & Social Infrastructure”. W PR-ze widać krótsze nazwy usług, np. „Energy infrastructure”. Przy wielu kolumnach trzeba przewijać tabelę.",
-          "Wariant A pozwala porównać kilka usług. Wariant B upraszcza pracę na wąskim ekranie. Ocena wybrana w jednym widoku jest widoczna w drugim.",
-          "idea",
+          "Pełne nazwy, węższa kolumna zagrożeń",
+          "W C1.2 i C2.2 nazwa „Extreme Heat” zajmuje dwa wiersze. Kolumna zagrożeń ma teraz 104 zamiast 120 pikseli. Nagłówki usług pokazują pełne nazwy ze słownika.",
+          "Przy dużej liczbie usług nadal można przewijać tabelę w poziomie. Nazwy zagrożeń pozostają widoczne po lewej stronie.",
+          "done",
           "C1.2",
         ],
         [
           20,
-          "Jak wczytać dzielnice i przypisać im zagrożenia?",
-          "Chcemy umożliwić wczytywanie dzielnic. Lab sugeruje kliknięcie pustej mapy, a PR pozwala ręcznie wpisać obszar. Obie mapy są makietami.",
-          "A pokazuje wybór z miejskiego rejestru na danych przykładowych. B pozwala wczytać własny plik GeoJSON i wybrać obszary na mapie. To dwie propozycje do oceny, działające lokalnie na tej stronie.",
+          "Jak wskazać dzielnice objęte powodzią?",
+          "Wariant A korzysta z rejestru Riverton. Wariant B pozwala wczytać własne granice i zaznaczyć obszary na mapie. Zmień zagrożenie i wróć do powodzi, żeby sprawdzić, co zostało wybrane.",
+          "W obu propozycjach zapamiętujemy wybór oddzielnie dla każdego zagrożenia w tej sesji. Rejestr i mapa Riverton są przykładowe. Możesz wczytać lokalny GeoJSON do 2 MB. To demonstracja poza aplikacją.",
           "idea",
           "C1.3",
         ],
         [
           21,
-          "Czy trzeba zatwierdzać tekst przy każdej prognozie?",
-          "Przykład dla upału i osób starszych. Dziś bez Climy wybieram „High” i opisuję przyczynę. Dla 2050 mogę wybrać „High” i zostawić opis pusty. Ocena poziomu nadal jest wymagana.",
-          "Pytanie dotyczy wyłącznie opcjonalnego tekstu. Jeśli Clima go przygotuje, czy wolno ukończyć ocenę bez jego zatwierdzenia? W PR-ze tak. Obowiązkowe są poziomy dla scenariusza średniego i podsumowanie.",
+          "Czy prognoza na 2050 może zostać bez opisu?",
+          "Upał i osoby starsze. Dziś wpisuję „High” i wyjaśniam, że mieszkańcy nie mają dostępu do chłodnych pomieszczeń. W 2050 też wybieram „High”, ale drugiego opisu mogę nie wpisywać.",
+          "Jeśli Clima zaproponuje ten opcjonalny tekst, PR pozwala przejść dalej bez jego potwierdzenia. Czy taki tekst powinien w ogóle trafić do raportu bez sprawdzenia? Oceny poziomu i podsumowanie pozostają obowiązkowe dla Medium.",
           "ask",
           "C2.1",
         ],
@@ -717,9 +1119,9 @@
         ],
         [
           24,
-          "Czy zawsze wymagamy minimum czterech czynników po każdej stronie?",
-          "Miasto dokumentuje cztery czynniki wspierające adaptację i tylko trzy bariery. Przy obecnej regule D1 pozostaje niekompletne.",
-          "Pytanie do zespołu — czy miasto może uzasadnić krótszą listę zamiast dopisywać czwartą barierę bez dowodów? Obecnie można zapisać szkic.",
+          "Co wpisać, gdy miasto zna tylko trzy bariery?",
+          "Formularz sprawdza każdą listę osobno. Przyjmijmy, że wszystkie siedem czynników ma opis i ocenę siły. Nadal brakuje jednej pozycji po prawej.",
+          "Czy pozwalamy zakończyć D1 z trzema barierami i uzasadnieniem, że nie znaleziono czwartej? Teraz miasto może zapisać szkic, ale D1 zostaje nieukończone. Nie zmieniałem tej reguły.",
           "ask",
           "D1",
         ],
@@ -754,14 +1156,6 @@
           "Pomoc w PR-ze pozwala wygenerować szkic z brakami. Poprawiłem też komunikaty E2 sugerujące blokadę przejścia do weryfikacji.",
           "done",
           "R1",
-        ],
-        [
-          29,
-          "Gdzie jest „100%” i co oznaczają pełne paski?",
-          "W Review → Review your CRVA → Progress by part nie ma liczby „100%”. To był mój skrót. W Labie widać pełne paski z podpisem „✓ All required done”.",
-          "W PR-ze przy pełnych paskach B–E widnieje odpowiednio „Review 21 drafts”, „Review 16 drafts”, „Review 7 drafts” i „Review 16 drafts”. Pasek mierzy wypełnienie. Czy akceptację pokazać osobnym wskaźnikiem?",
-          "ask",
-          "R2",
         ],
         [
           30,
@@ -835,7 +1229,6 @@
         p25: "https://github.com/user-attachments/assets/1a5b43b5-4c13-415b-8289-78949fd22e4c",
         p26: "https://github.com/user-attachments/assets/5120c1a2-d78b-4f20-abb7-c5efa5982066",
         p27: "https://github.com/user-attachments/assets/176c659c-56f2-43be-984e-f7e01f8b490c",
-        p29: "https://github.com/user-attachments/assets/8dd7d46d-2812-4097-b01e-d8ef86552c4f",
         p30: "https://github.com/user-attachments/assets/f5cfae5e-c0bb-425a-8f07-3e528eaa25cc",
         p33: "https://github.com/user-attachments/assets/0de664dc-779a-4116-aea3-9198a9d44a72",
         p34: "https://github.com/user-attachments/assets/325333d7-3034-4346-823e-3bce288a0c78",
@@ -864,6 +1257,8 @@
         district: "https://github.com/user-attachments/assets/6339e794-2170-493c-8558-03203f731f10",
         renew: "https://github.com/user-attachments/assets/6aaef2ec-05b4-4ccd-bcba-b8d390a124a5",
         risk: "https://github.com/user-attachments/assets/77768796-5b62-4e9a-afb2-ed589eac43f1",
+        wrap19: "https://github.com/user-attachments/assets/34d56edb-bae9-4ddb-9f01-a12dc777b331",
+        wrap22: "https://github.com/user-attachments/assets/37e3d016-c4df-4f44-9ddd-9824e23b23bc",
       };
       const $ = (id) => document.getElementById(id);
       const esc = (value) =>
@@ -891,14 +1286,54 @@
         ask: "Pytanie do zespołu",
       };
       const shortcuts = [
-        [18, "18 · Liczba ocen"],
-        [19, "19 · Usługi"],
+        [24, "24 · Brak czwartej bariery"],
+        [19, "19 · Pełne nazwy"],
         [20, "20 · Dzielnice"],
-        [24, "24 · Zasada 4 + 4"],
-        [29, "29 · Postęp"],
-        [32, "32 · Rok"],
+        [16, "16 · Scenariusze"],
+        [18, "18 · Liczba ocen"],
+        [21, "21 · Opisy"],
+        [22, "22 · Rok"],
       ];
-      let current = 18,
+      for (const [id, title, copy] of [
+        [
+          16,
+          "Ile scenariuszy?",
+          "Miasto ma tylko prognozę Medium. B2.1 prosi też o Low i High, więc wygląda, jakby brakowało dwóch prognoz. B2.1 można pominąć. W części C wystarcza Medium.",
+        ],
+        [
+          18,
+          "10 × 10",
+          "Bez Climy to 100 ocen i uzasadnień dzisiaj, a przy tych samych listach kolejnych 100 ocen na 2050. Usługi dochodzą osobno.",
+        ],
+        [
+          21,
+          "Co wolno pominąć?",
+          "Dla upału i seniorów wpisuję „High”. Dziś muszę dodać powód. W 2050 mogę pominąć opis przy tej ocenie. Nadal trzeba podsumować tabelę i uzasadnić „Nie dotyczy”.",
+        ],
+        [
+          22,
+          "Gdzie jest rok?",
+          "W tytułach są „Impacts today” i „Impacts in 2050”. Wcześniejsza uwaga o braku podpisu była błędna.",
+        ],
+        [
+          25,
+          "Skąd ryzyko?",
+          "W E1 można kliknąć odwołanie do oceny i wrócić prosto do przecięcia konkretnego zagrożenia i grupy mieszkańców w części C.",
+        ],
+      ]) {
+        const b = button("", () => go(id, true));
+        b.className = "explain";
+        b.append(tag("strong", "#" + id + " · " + title), tag("span", copy));
+        $("brief").append(b);
+      }
+      $("overview").after(
+        button("← Wróć do podsumowania", () => {
+          summaryPage(true);
+        }),
+      );
+      const home = $("overview").nextElementSibling;
+      home.style.marginTop = "10px";
+      let current = 0,
         choice = 0,
         views = [],
         active,
@@ -912,10 +1347,7 @@
       const film = (label, key, start = 0) => [label, key, "video", start];
       const single = (label, key) => [label, key, "single"];
       const both = (n) => [picture(n, "left"), picture(n, "right"), picture(n, "all", "Obok siebie")];
-      const proposals = [
-        ["Wariant A", "A", "mock"],
-        ["Wariant B", "B", "mock"],
-      ];
+
       function materials(n) {
         const start = film("▶ Wybór i PDF", "consent");
         const byId = {
@@ -932,7 +1364,7 @@
           12: [
             picture(12, "left"),
             picture(12, "right", "PR · wybór usług"),
-            picture(19, "right", "PR · tabela C1.2"),
+            single("PR · tabela C1.2", "wrap19"),
             film("▶ Przejście", "manual", 27),
           ],
           13: [...both(13), picture(25, "right", "PR · E1")],
@@ -954,8 +1386,17 @@
             single("PR · edycja pary", "cell"),
             picture(18, "left", "Lab · z Climą"),
           ],
-          19: [picture(19, "left"), picture(19, "right"), ...proposals],
-          20: [picture(20, "left"), picture(20, "right"), ...proposals],
+          19: [
+            single("Przed i po · C1.2", "wrap19"),
+            single("Przed i po · C2.2", "wrap22"),
+            picture(19, "left"),
+          ],
+          20: [
+            ["A · Rejestr miasta", "A", "mock"],
+            ["B · Mapa i plik", "B", "mock"],
+            picture(20, "left"),
+            picture(20, "right"),
+          ],
           21: [
             picture(18, "left", "Lab · dziś"),
             picture(21, "left", "Lab · 2050"),
@@ -965,8 +1406,8 @@
           22: [
             picture(19, "left", "Lab · dziś"),
             picture(22, "left", "Lab · 2050"),
-            picture(19, "right", "PR · dziś"),
-            picture(22, "right", "PR · 2050"),
+            picture(19, "right", "PR · dziś (wcześniej)"),
+            picture(22, "right", "PR · 2050 (wcześniej)"),
           ],
           23: [...both(23), film("▶ Dwie listy", "district")],
           25: [
@@ -978,7 +1419,6 @@
           26: [...both(26), film("▶ Wybór", "clima", 54)],
           27: [...both(27), film("▶ Zapis i powrót", "clima", 54)],
           28: [picture(28, "right", "PR · szkic z brakami"), film("▶ Generowanie w Labie", "review")],
-          29: [...both(29), film("▶ Zatwierdzanie", "clima", 68)],
           30: [...both(30), film("▶ Od źródeł do wyników", "versions", 10)],
           31: [
             single("PR · po zmianie", "changed"),
@@ -1001,6 +1441,10 @@
       function go(id, scroll = false) {
         const idx = questions.findIndex((q) => q[0] === id);
         if (idx < 0) return;
+        $("overview").hidden = true;
+        $("details").hidden = false;
+        home.hidden = false;
+        $("demo").replaceChildren();
         active = questions[idx];
         current = id;
         choice = 0;
@@ -1029,6 +1473,9 @@
         $("advance").onclick = () => go(following[0], true);
         $("extra").replaceChildren();
         if (id === 18) calculator();
+        if (id === 24)
+          $("extra").innerHTML =
+            '<div class="factors"><article><strong>Co pomaga · 4 z 4 ✓</strong><ol><li>Zespół ds. klimatu</li><li>Budżet na adaptację</li><li>Mapa ryzyka powodzi</li><li>Umowa z uczelnią</li></ol></article><article><strong>Co przeszkadza · 3 z 4</strong><ol><li>Brak danych o seniorach</li><li>Za mało pracowników w terenie</li><li>Wolne procedury zakupowe</li><li class="gap">Brak czwartej bariery</li></ol></article></div>';
         if (id === 16)
           $("extra").innerHTML =
             '<div class="focus grid2"><div><b>B2.1 · Prognozy klimatu</b><p class="sub">Niski + wysoki w instrukcji<br>Średni zaznaczony na stałe</p><strong>3 scenariusze według instrukcji</strong></div><div><b>C2.1 · Skutki dla mieszkańców</b><p class="sub">Średni wymagany<br>Wysoki zalecany w PR-ze</p><strong>1 wymagany do ukończenia</strong></div></div>';
@@ -1076,8 +1523,7 @@
           return;
         }
         if (kind === "mock") {
-          if (current === 19) services(key);
-          else districts(key);
+          districts(key);
           return;
         }
         const fig = document.createElement("figure");
@@ -1162,7 +1608,7 @@
         $("fit").onclick = el.onclick = () => fit(!el.classList.contains("big"));
         d.showModal();
         el.decode()
-          .then(() => fit(kind === "right" || kind === "left"))
+          .then(() => fit(kind === "right" || kind === "left" || key.startsWith("wrap")))
           .catch(() => {});
       }
       function calculator() {
@@ -1186,17 +1632,7 @@
         $("ten").onclick = () => update(10, 10);
         update(hazardCount, groupCount);
       }
-      const servicesList = [
-        ["Energia", "Infrastruktura krytyczna i społeczna"],
-        ["Transport", "Transport i łączność"],
-        ["Woda i kanalizacja", "Infrastruktura wodna"],
-        ["Opieka zdrowotna", "Infrastruktura krytyczna i społeczna"],
-      ];
       const risks = ["Ekstremalny upał", "Powódź rzeczna", "Ulewa"];
-      const scale = ["Niski", "Średni", "Wysoki", "Nie dotyczy"];
-      const ratings = {};
-      let hazard = 0,
-        service = 0;
       function select(items, initial, fn) {
         const s = document.createElement("select");
         items.forEach((v, i) => s.add(new Option(v, i)));
@@ -1216,125 +1652,38 @@
         $("stage").replaceChildren(m);
         return m;
       }
-      function services(key) {
-        const a = key === "A";
-        const m = mock(
-          a ? "A · Najpierw nazwa usługi" : "B · Jedna usługa naraz",
-          a
-            ? "Ta sama kategoria występuje dwa razy. Nazwa usługi odróżnia kolumny."
-            : "Wybierz usługę. Jej pełna kategoria pozostaje widoczna nad oceną.",
-        );
-        function rate(i) {
-          const pair = hazard + "-" + i;
-          const d = document.createElement("div");
-          d.className = "unit";
-          d.innerHTML =
-            "<strong>" + servicesList[i][0] + "</strong><small>" + servicesList[i][1] + "</small>";
-          const buttons = document.createElement("div");
-          buttons.className = "levels";
-          buttons.setAttribute("role", "group");
-          buttons.setAttribute("aria-label", servicesList[i][0]);
-          scale.forEach((s, j) =>
-            buttons.append(
-              button(
-                s,
-                () => {
-                  ratings[pair] = j;
-                  services(key);
-                },
-                j === ratings[pair],
-              ),
-            ),
-          );
-          d.append(buttons);
-          return d;
-        }
-        const hd = document.createElement("div");
-        hd.className = "row between";
-        const h = select(risks, hazard, (x) => {
-          hazard = x;
-          services(key);
-        });
-        h.setAttribute("aria-label", "Zagrożenie");
-        hd.append(
-          h,
-          tag(
-            "b",
-            servicesList.filter((v, i) => ratings[hazard + "-" + i] !== undefined).length + " / 4 ocenione",
-          ),
-        );
-        m.append(hd);
-        if (a) {
-          const grid = document.createElement("div");
-          grid.className = "grid2";
-          servicesList.forEach((s, i) => grid.append(rate(i)));
-          m.append(grid);
-        } else {
-          const s = select(
-            servicesList.map((v, i) => i + 1 + " / 4 · " + v[0]),
-            service,
-            (x) => {
-              service = x;
-              services(key);
-            },
-          );
-          s.className = "wide";
-          s.setAttribute("aria-label", "Usługa");
-          m.append(s, rate(service));
-          const nav = document.createElement("div");
-          nav.className = "row between";
-          const back = button("← Poprzednia", () => {
-            service--;
-            services(key);
-          });
-          back.disabled = service === 0;
-          const next = button("Następna usługa →", () => {
-            service++;
-            services(key);
-          });
-          next.disabled = service === 3;
-          nav.append(back, next);
-          m.append(nav);
-        }
-        m.append(
-          tag(
-            "p",
-            a
-              ? "Dobre do porównywania usług. Na telefonie karty układają się pionowo."
-              : "Mniej elementów na ekranie, więcej przejść między usługami.",
-          ),
-        );
-        m.lastChild.className = "sub";
-      }
-      const sample = ["Riverside", "Old Town", "East Park", "West Hill", "Market", "South Bank"];
-      let localNames = sample,
-        selectedA = new Set(["Riverside"]),
-        selectedB = new Set(["South Bank"]),
+
+      const sample = ["West Hill", "Old Town", "East Park", "Riverside", "Market", "South Bank"];
+      let fileLabel = "Riverton.geojson",
         hazA = 1,
-        hazB = 1,
-        fileLabel = "Przykładowe granice Riverton";
+        hazB = 1;
+      const sets = {
+        A: [new Set(), new Set(["Riverside", "South Bank"]), new Set()],
+        B: [new Set(), new Set(["Riverside", "South Bank"]), new Set()],
+      };
       function sampleShapes() {
-        return sample.map((name, i) => {
-          const x = (i % 3) * 120,
-            y = Math.floor(i / 3) * 86;
-          return {
-            name,
-            points: [
-              [
-                [x + 5, y + 7],
-                [x + 108, y],
-                [x + 119, y + 68],
-                [x + 13, y + 83],
-                [x + 5, y + 7],
-              ],
-            ],
-          };
-        });
+        const polygons = [
+          "32,49 68,19 114,22 129,44 112,74 91,86 47,76 26,85",
+          "114,22 151,8 205,17 218,36 203,62 216,84 176,97 134,80 112,74 129,44",
+          "205,17 240,23 263,16 291,37 326,42 341,68 312,94 267,83 246,90 216,84 203,62 218,36",
+          "26,85 47,76 91,86 112,74 134,80 123,117 130,141 93,156 52,142 48,122 14,110",
+          "134,80 176,97 216,84 246,90 230,123 200,153 158,164 130,141 123,117",
+          "246,90 267,83 312,94 331,119 297,148 259,158 239,145 200,153 230,123",
+        ];
+        return sample.map((name, i) => ({
+          name,
+          points: [polygons[i].split(" ").map((pair) => pair.split(",").map(Number))],
+        }));
       }
       let shapes = sampleShapes(),
-        searchText = "";
+        custom = false;
       function fromGeoJson(data) {
-        if (!Array.isArray(data.features) || !data.features.length || data.features.length > 200)
+        if (
+          data?.type !== "FeatureCollection" ||
+          !Array.isArray(data.features) ||
+          !data.features.length ||
+          data.features.length > 200
+        )
           throw Error("Wybierz od 1 do 200 obszarów w FeatureCollection.");
         const output = data.features.map((f, i) => {
           const g = f.geometry,
@@ -1349,7 +1698,9 @@
             !pts.every(
               (r) =>
                 Array.isArray(r) &&
-                r.length >= 3 &&
+                r.length >= 4 &&
+                r[0][0] === r.at(-1)[0] &&
+                r[0][1] === r.at(-1)[1] &&
                 r.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])),
             )
           )
@@ -1377,150 +1728,185 @@
           ),
         }));
       }
-      function districts(key) {
+
+      function districts(key, target = $("stage")) {
         const a = key === "A",
-          sel = a ? selectedA : selectedB;
-        const m = mock(
-          a ? "A · Wczytaj dzielnice z rejestru miasta" : "B · Wczytaj własne granice",
-          a
-            ? "Symulacja miejskiego rejestru. Wyszukaj dzielnice i zaznacz te, których dotyczy wybrane zagrożenie."
-            : "Wybierz GeoJSON do 2 MB z obszarami Polygon lub MultiPolygon. Plik zostaje w przeglądarce. Możesz też kliknąć przykładową mapę.",
-        );
-        const bar = document.createElement("div");
-        bar.className = "row between";
+          root = tag("div", "");
+        root.className = "areaDemo";
+        target.replaceChildren(root);
+        root.innerHTML =
+          '<div class="cityTitle"><div><small>RIVERTON &nbsp; / &nbsp; C1.3</small><h2>Najbardziej narażone dzielnice</h2></div></div><div class="atlas"><div class="controls"></div></div><div class="saveLine"></div>';
+        const find = (x) => root.querySelector(x),
+          panel = find(".controls"),
+          atlas = find(".atlas"),
+          foot = find(".saveLine");
+        const currentSet = () => sets[key][a ? hazA : hazB];
         const choice = select(risks, a ? hazA : hazB, (v) => {
           if (a) hazA = v;
           else hazB = v;
           refresh();
         });
         choice.setAttribute("aria-label", "Zagrożenie");
-        bar.append(choice);
-        const message = tag("p", "");
-        message.className = "sub";
+        find(".cityTitle").append(choice);
+        const message = tag("span", "");
         message.setAttribute("role", "status");
         const search = document.createElement("input");
         search.type = "search";
-        search.placeholder = "Szukaj dzielnicy…";
-        search.value = searchText;
+        search.placeholder = "Szukaj w rejestrze miasta";
+        search.setAttribute("aria-label", "Szukaj dzielnicy");
+        const list = tag("div", ""),
+          chips = tag("div", "");
+        list.className = "places";
+        chips.className = "tokens";
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("viewBox", "0 0 360 174");
-        svg.setAttribute("class", "map");
-        const list = document.createElement("div");
-        list.className = "results";
-        const count = tag("strong", "");
-        const foot = document.createElement("div");
-        foot.className = "row between";
-        const apply = button("Dodaj do oceny →", () => {
+        svg.setAttribute("class", "geo");
+        const apply = button("Pokaż przypisanie", () => {
           message.textContent =
-            "Podgląd przypisania · " + risks[a ? hazA : hazB] + " → " + Array.from(sel).join(", ");
+            "Podgląd · " + choice.selectedOptions[0].text + " · " + [...currentSet()].join(", ");
         });
         apply.className = "on";
-        foot.append(count, apply);
+        foot.append(message, apply);
         function toggle(name) {
+          const sel = currentSet();
           if (sel.has(name)) sel.delete(name);
           else sel.add(name);
           refresh();
         }
-        function refresh() {
-          message.textContent = a ? "Riverton · " + localNames.length + " dzielnic w rejestrze" : fileLabel;
-          list.replaceChildren();
-          let visible = (a ? localNames : shapes.map((f) => f.name)).filter(
-            (x) => !a || x.toLowerCase().includes(searchText.toLowerCase()),
-          );
-          visible.forEach((name, i) => {
-            const l = tag("label", "");
-            const c = document.createElement("input");
-            c.type = "checkbox";
-            c.checked = sel.has(name);
-            c.onchange = () => toggle(name);
-            l.append(c, document.createTextNode(name));
-            if (!a) l.append(tag("small", "Na mapie · " + (i + 1)));
-            list.append(l);
-          });
-          if (!visible.length) list.append(tag("p", "Brak wyników. Zmień wpisaną nazwę."));
-          if (!a) {
-            svg.replaceChildren();
-            shapes.forEach((f, i) => {
-              const shape = document.createElementNS(svg.namespaceURI, "path");
-              shape.setAttribute(
-                "d",
-                f.points
-                  .map((r) => "M" + r.map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2)).join("L") + "Z")
-                  .join(" "),
-              );
-              shape.setAttribute("fill-rule", "evenodd");
-              if (sel.has(f.name)) shape.setAttribute("class", "active");
-              shape.onclick = () => toggle(f.name);
-              const info = document.createElementNS(svg.namespaceURI, "title");
-              info.textContent = f.name;
-              shape.append(info);
-              svg.append(shape);
-              if (shapes.length <= 18) {
-                const center = f.points[0].slice(0, -1);
-                const t = document.createElementNS(svg.namespaceURI, "text");
-                t.setAttribute("x", center.reduce((a, p) => a + p[0], 0) / center.length);
-                t.setAttribute("y", center.reduce((a, p) => a + p[1], 0) / center.length + 4);
-                t.setAttribute("text-anchor", "middle");
-                if (sel.has(f.name)) t.setAttribute("class", "chosen");
-                t.textContent = shapes.length > 6 || f.name.length > 14 ? String(i + 1) : f.name;
-                svg.append(t);
-              }
-            });
-          }
-          count.textContent = "Wybrane dzielnice · " + sel.size;
-          apply.disabled = !sel.size;
-        }
+        const label = tag("strong", "");
+        const source = tag("div", "");
+        source.className = "geoSource";
         if (a) {
-          search.oninput = () => {
-            searchText = search.value;
-            refresh();
-          };
-          bar.append(
-            button("Wczytaj rejestr Riverton", () => {
-              localNames = sample;
-              sel.clear();
-              searchText = "";
-              search.value = "";
-              refresh();
-              message.textContent = "Wczytano 6 przykładowych dzielnic. Wybierz obszary.";
-            }),
-          );
-          m.append(bar, search, list, foot, message);
+          atlas.classList.add("fromCity");
+          panel.append(search, list);
+          search.oninput = refresh;
+          const side = tag("div", "");
+          side.className = "chosenPanel";
+          side.append(label, chips, tag("small", "Wybór dotyczy tylko tego zagrożenia."));
+          atlas.append(side);
         } else {
           const up = document.createElement("input");
           up.type = "file";
           up.accept = ".geojson,.json";
           up.setAttribute("aria-label", "Plik GeoJSON");
           up.hidden = true;
-          up.onchange = async () => {
-            const f = up.files[0];
+          const filename = tag("span", "");
+          source.append(
+            up,
+            filename,
+            button("Wczytaj GeoJSON", () => up.click()),
+            button("Przywróć przykład", () => {
+              custom = false;
+              shapes = sampleShapes();
+              fileLabel = "Riverton.geojson";
+              sets.B.forEach((s) => s.clear());
+              refresh();
+            }),
+          );
+          atlas.before(source);
+          async function loadFile(f) {
             if (!f) return;
             try {
-              if (f.size > 2000000) throw Error("Limit demonstracji wynosi 2 MB.");
+              if (f.size > 2000000) throw Error("Maksymalny rozmiar to 2 MB.");
               const data = fromGeoJson(JSON.parse(await f.text()));
               if (new Set(data.map((d) => d.name)).size !== data.length)
                 throw Error("Nazwy dzielnic muszą być unikalne.");
               shapes = data;
-              fileLabel = f.name + " · " + data.length + " obszarów";
-              sel.clear();
+              fileLabel = f.name;
+              custom = true;
+              sets.B.forEach((s) => s.clear());
               refresh();
             } catch (e) {
-              message.textContent = "Błąd importu. " + e.message;
+              message.textContent =
+                "Błąd importu. Wybierz poprawny plik GeoJSON do 2 MB z granicami dzielnic.";
             } finally {
               up.value = "";
             }
+          }
+          up.onchange = () => loadFile(up.files[0]);
+          atlas.ondragover = (e) => {
+            e.preventDefault();
+            atlas.classList.add("over");
           };
-          bar.append(
-            up,
-            button("Wybierz GeoJSON…", () => up.click()),
-            button("Przykład", () => {
-              shapes = sampleShapes();
-              fileLabel = "Przykładowe granice Riverton";
-              sel.clear();
-              refresh();
-            }),
+          atlas.ondragleave = () => atlas.classList.remove("over");
+          atlas.ondrop = (e) => {
+            e.preventDefault();
+            atlas.classList.remove("over");
+            loadFile(e.dataTransfer.files[0]);
+          };
+          const map = tag("div", "");
+          map.className = "mapBox";
+          map.append(svg, tag("small", "Kliknij obszar lub przeciągnij tu plik GeoJSON."));
+          atlas.prepend(map);
+          panel.append(label, list);
+        }
+        function refresh() {
+          const sel = currentSet();
+          label.textContent = "Wybrane (" + sel.size + ")";
+          message.textContent = a ? "Rejestr miasta · 6 dzielnic" : "Plik zostaje na tym urządzeniu";
+          apply.disabled = !sel.size;
+          list.replaceChildren();
+          chips.replaceChildren();
+          const visible = (a ? sample : shapes.map((f) => f.name)).filter((x) =>
+            x.toLowerCase().includes(search.value.trim().toLowerCase()),
           );
-          m.append(bar, svg, list, foot, message);
+          visible.forEach((name) => {
+            const l = tag("label", "");
+            const c = document.createElement("input");
+            c.type = "checkbox";
+            c.checked = sel.has(name);
+            c.onchange = () => toggle(name);
+            l.append(c, document.createTextNode(name));
+            list.append(l);
+          });
+          if (!visible.length) list.append(tag("p", "Brak wyników. Zmień wpisaną nazwę."));
+          if (a) {
+            sel.forEach((name) => chips.append(button(name + "   ×", () => toggle(name))));
+            if (!sel.size) chips.append(tag("p", "Zaznacz dzielnice na liście."));
+            return;
+          }
+          source.querySelector("span").textContent = fileLabel + " · " + shapes.length + " dzielnic";
+          svg.replaceChildren();
+          const labels = [];
+          shapes.forEach((f, i) => {
+            const path = document.createElementNS(svg.namespaceURI, "path");
+            path.setAttribute(
+              "d",
+              f.points
+                .map((r) => "M" + r.map(([x, y]) => x.toFixed(2) + "," + y.toFixed(2)).join("L") + "Z")
+                .join(" "),
+            );
+            path.setAttribute("fill-rule", "evenodd");
+            if (sel.has(f.name)) path.setAttribute("class", "active");
+            path.onclick = () => toggle(f.name);
+            const info = document.createElementNS(svg.namespaceURI, "title");
+            info.textContent = f.name;
+            path.append(info);
+            svg.append(path);
+            if (!custom) {
+              const t = document.createElementNS(svg.namespaceURI, "text");
+              const [x, y] = [
+                [78, 54],
+                [167, 53],
+                [268, 59],
+                [78, 115],
+                [177, 124],
+                [276, 122],
+              ][i];
+              t.setAttribute("x", x);
+              t.setAttribute("y", y);
+              t.setAttribute("text-anchor", "middle");
+              if (sel.has(f.name)) t.setAttribute("class", "chosen");
+              t.textContent = f.name;
+              labels.push(t);
+            }
+          });
+          if (!custom) {
+            const water = document.createElementNS(svg.namespaceURI, "path");
+            water.setAttribute("d", "M6 92 Q44 67 83 83 T151 86 Q180 102 207 88 T254 89 Q293 74 357 113");
+            water.setAttribute("class", "river");
+            svg.append(water, ...labels);
+          }
         }
         refresh();
       }
@@ -1547,6 +1933,7 @@
       $("top").onclick = () => document.querySelector("main").scrollIntoView();
       document.addEventListener("keydown", (e) => {
         if (
+          !current ||
           document.querySelector("dialog[open]") ||
           e.target.matches("input,select,textarea,video") ||
           e.ctrlKey ||
@@ -1557,8 +1944,43 @@
         if (e.key === "ArrowRight") $("next").click();
         if (e.key === "ArrowLeft") $("prev").click();
       });
+      let mode = "B";
+      function showMode(k) {
+        mode = k;
+        $("modes").replaceChildren(
+          button("A · Rejestr miasta", () => showMode("A"), k === "A"),
+          button("B · Mapa i plik", () => showMode("B"), k === "B"),
+        );
+        districts(k, $("demo"));
+      }
+      function summaryPage(scroll) {
+        current = 0;
+        home.hidden = true;
+        $("details").hidden = true;
+        $("overview").hidden = false;
+        $("stage").querySelector("video")?.pause();
+        $("stage").replaceChildren();
+        $("extra").replaceChildren();
+        $("wrapImage").src = media.wrap19;
+        $("pos").textContent = questions.length + " tematów";
+        showMode(mode);
+        if (scroll) {
+          document.querySelector("main").scrollIntoView();
+          try {
+            history.replaceState(null, "", "#start");
+          } catch {}
+        }
+      }
+      $("to19").onclick = () => {
+        go(19, true);
+        $("stage").querySelector(".shot").click();
+      };
+      document
+        .querySelectorAll("[data-detail]")
+        .forEach((b) => (b.onclick = () => go(+b.dataset.detail, true)));
       const initial = Number(location.hash.slice(1));
-      go(questions.some((q) => q[0] === initial) ? initial : 18);
+      if (questions.some((q) => q[0] === initial)) go(initial);
+      else summaryPage(false);
     </script>
   </body>
 </html>
