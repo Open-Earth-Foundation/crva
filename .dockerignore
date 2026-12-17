@@ -1,6 +1,7 @@
 **
 !frontend/
 !frontend/**
+frontend/tests/
 !backend/
 !backend/app/
 !backend/app/**
