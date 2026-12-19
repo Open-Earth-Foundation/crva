@@ -12,9 +12,6 @@ import { AppFrame } from "./app-frame";
 import { Dialog } from "./dialog";
 import { MethodDialog } from "./method-dialog";
 import styles from "./crva-hub.module.css";
-import { i18n } from "@/i18n";
-
-const translate = i18n.getFixedT(null, "hub");
 
 function hubPath(city: string) {
   return `/cities/${encodeURIComponent(city)}/crva`;
@@ -31,22 +28,15 @@ export function CrvaHub({ cityId }: { cityId: string }) {
   const queryKey = ["crvas", cityId];
   const [dialog, setDialog] = useState<"method" | "city" | Crva | null>(null);
   const city = cityId.replaceAll(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const intro = t("intro", { returnObjects: true }) as { name: string; details: string }[];
   const crvas = useQuery({
     queryKey,
-    queryFn: async () => {
-      const { data, error } = await api.GET("/crva");
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => result(api.GET("/crva")),
   });
   const create = useMutation({
-    mutationFn: async (mode: Crva["mode"]) => {
-      const { data, error } = await api.POST("/crva", {
-        body: { cityId, mode, aiConsent: mode === "clima", title: t("new-crva-title", { city, year: new Date().getFullYear() }) },
-      });
-      if (error) throw error;
-      return data;
-    },
+    mutationFn: (mode: Crva["mode"]) => result(api.POST("/crva", {
+      body: { cityId, mode, aiConsent: mode === "clima", title: t("new-crva-title", { city, year: new Date().getFullYear() }) },
+    })),
     onSuccess: (crva) => { window.location.assign(assessmentPath(cityId, crva.id)); },
   });
   const remove = useMutation({
@@ -67,7 +57,7 @@ export function CrvaHub({ cityId }: { cityId: string }) {
   return (
     <AppFrame home={hubPath(cityId)}>
       <div className={styles.hub}>
-        <nav aria-label={translate("breadcrumb")}>
+        <nav aria-label={t("breadcrumb")}>
           <button className="link" onClick={() => setDialog("city")}>
             ← {t("breadcrumb-city")}
           </button>{" "}
@@ -77,10 +67,10 @@ export function CrvaHub({ cityId }: { cityId: string }) {
         <section className={styles.section}>
           <h2>{t("what-you-do")}</h2>
           <ol className={styles.overview}>
-            {[0, 1, 2, 3, 4].map((i) => (
+            {intro.map(({ name, details }, i) => (
               <li className="field-card" key={i}>
-                <div className={styles.stage}><span>{i + 1}</span><strong>{t(`intro.${i}.name`)}</strong></div>
-                <p className="muted">{t(`intro.${i}.details`)}</p>
+                <div className={styles.stage}><span>{i + 1}</span><strong>{name}</strong></div>
+                <p className="muted">{details}</p>
               </li>
             ))}
           </ol>

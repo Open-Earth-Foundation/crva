@@ -1,7 +1,5 @@
 """Coverage routes: validate uploaded documents against the 13 essential sources."""
 
-from copy import deepcopy
-
 from fastapi import APIRouter, Depends
 
 from app.contract.coverage import SourceCoverage, SourceRequest, ValidationAccepted
@@ -39,10 +37,10 @@ def build_coverage(crva_id: str) -> dict:
     state = coverage_state(crva_id)
     validation = validation_status(state)
     file_ids = {d["file"]: d["document_id"] for d in store.documents.values() if d["crva_id"] == crva_id}
-    results = {r["n"]: r for r in load_fixture("coverage")}
+    results = {r["n"]: r for r in load_fixture("sources")["coverage"]}
     rows = []
     for source in load_fixture("taxonomy")["essentialSources"]:
-        result = deepcopy(results[source["n"]])
+        result = results[source["n"]]
         if source["n"] in state["requested"]:
             status = "requested"
         elif validation == "completed" or result["status"] == "provided":
@@ -51,13 +49,10 @@ def build_coverage(crva_id: str) -> dict:
             status = "pending"
         rows.append(
             {
-                "n": source["n"],
-                "name": source["name"],
-                "usual_names": source["usualNames"],
-                "helper": source["helper"],
+                **source,
                 "status": status,
-                "matched_docs": [file_ids.get(f, f) for f in result["matchedDocs"]],
-                "not_found_in": [file_ids.get(f, f) for f in result["notFoundIn"]],
+                "matchedDocs": [file_ids.get(f, f) for f in result["matchedDocs"]],
+                "notFoundIn": [file_ids.get(f, f) for f in result["notFoundIn"]],
             }
         )
     covered = sum(r["status"] in ("covered", "provided") for r in rows)

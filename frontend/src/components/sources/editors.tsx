@@ -29,6 +29,17 @@ export function DetailsEditor({ file, fileName, initial, taxonomy, clima, busy, 
   function field<K extends keyof SourceDetails>(key: K, value: SourceDetails[K]) {
     setDetails((previous) => ({ ...previous, [key]: value }));
   }
+  function select(key: "area" | "language" | "licence", label: string, options: { id: string; label: string }[]) {
+    return (
+      <label className={styles.field}>
+        {label}
+        <select required disabled={busy} value={details[key] ?? ""} onChange={event => field(key, event.target.value)}>
+          <option value="">{t("choose")}</option>
+          {options.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+      </label>
+    );
+  }
   return (
     <Dialog title={t("edit-the-sources-details")} onClose={onClose} wide className={styles.dialog}>
       <div className={styles.demo}>
@@ -79,35 +90,17 @@ export function DetailsEditor({ file, fileName, initial, taxonomy, clima, busy, 
         </div>
         <div className={styles.formGrid}>
           <div>
-            <label className={styles.field}>
-              {t("area-the-data-covers")}
-              <select required value={details.area ?? ""} disabled={busy} onChange={(event) => field("area", event.target.value)}>
-                <option value="">{t("choose")}</option>
-                {taxonomy.areas.map((area) => (<option key={area.id} value={area.id}>{area.label}</option>))}
-              </select>
-            </label>
+            {select("area", t("area-the-data-covers"), taxonomy.areas)}
             <p className={`${styles.hint} ${area?.scope === "wider" ? styles.warningText : ""}`}>
               {area?.scope === "wider"
                 ? t("limited-use-it-covers-more-than-the-city")
                 : t("city-metro-area-province-country-another-city")}
             </p>
           </div>
-          <label className={styles.field}>
-            {t("language")}
-            <select required value={details.language ?? ""} disabled={busy} onChange={(event) => field("language", event.target.value)}>
-              <option value="">{t("choose")}</option>
-              {taxonomy.languages.map((language) => (<option key={language.id} value={language.id}>{language.label}</option>))}
-            </select>
-          </label>
+          {select("language", t("language"), taxonomy.languages)}
         </div>
         <div>
-          <label className={styles.field}>
-            {t("licence-can-this-be-shared")}
-            <select required value={details.licence ?? ""} disabled={busy} onChange={(event) => field("licence", event.target.value)}>
-              <option value="">{t("choose")}</option>
-              {taxonomy.licences.map((licence) => (<option key={licence.id} value={licence.id}>{licence.label}</option>))}
-            </select>
-          </label>
+          {select("licence", t("licence-can-this-be-shared"), taxonomy.licences)}
           {licence?.shareable === false && (
             <p className={`${styles.hint} ${styles.warningText}`}>{t("you-can-use-it-in-this-assessment-but")}</p>
           )}
@@ -121,19 +114,15 @@ export function DetailsEditor({ file, fileName, initial, taxonomy, clima, busy, 
                 <b>{group.title}</b>
                 {group.numbers.map((number) => {
                   const source = taxonomy.essentialSources.find((source) => source.n === number);
+                  if (!source) return null;
+                  const covers = details.covers;
                   return (
-                    source && (
-                      <label className={styles.checkbox} key={number}>
-                        <input type="checkbox" checked={details.covers.includes(number)} onChange={(event) =>
-                            field(
-                              "covers",
-                              event.target.checked
-                                ? [...details.covers, number].sort((a, b) => a - b)
-                                : details.covers.filter((value) => value !== number),
-                            ) } />
-                        {shortSource(source.name)}
-                      </label>
-                    )
+                    <label className={styles.checkbox} key={number}>
+                      <input type="checkbox" checked={covers.includes(number)} onChange={event => field("covers",
+                        event.target.checked ? [...covers, number].sort((a, b) => a - b) : covers.filter(n => n !== number)
+                      )} />
+                      {shortSource(source.name)}
+                    </label>
                   );
                 })}
               </div>
@@ -173,16 +162,13 @@ export function RequestEditor({ source, crva, busy, error, onClose, onSave }: {
           <div><dt>{t("subject")}</dt><dd>{shortSource(source.name)} {t("for-the-riverton-climate-risk-assessment")}</dd></div>
         </dl>
         <div className={styles.formGrid}>
-          <label className={styles.field}>
-            {t("to-name")}
-            <input required value={request.toName} disabled={busy}
-              onChange={(event) => setRequest((previous) => ({ ...previous, toName: event.target.value }))} />
-          </label>
-          <label className={styles.field}>
-            {t("to-email")}
-            <input type="email" required value={request.toEmail} disabled={busy}
-              onChange={(event) => setRequest((previous) => ({ ...previous, toEmail: event.target.value }))} />
-          </label>
+          {(["toName", "toEmail"] as const).map(key => (
+            <label key={key} className={styles.field}>
+              {key === "toName" ? t("to-name") : t("to-email")}
+              <input type={key === "toName" ? "text" : "email"} required value={request[key]} disabled={busy}
+                onChange={event => setRequest({ ...request, [key]: event.target.value })} />
+            </label>
+          ))}
         </div>
         <label className={styles.field}>
           <span className={styles.sr}>{t("message")}</span>

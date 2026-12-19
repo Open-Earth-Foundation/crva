@@ -4,14 +4,7 @@ import { i18n } from "@/i18n";
 
 const t = i18n.getFixedT(null, "assessment");
 
-export const questions = [
-  [t("how-do-i-pick-a-level"), t("use-the-scale-beside-the-question-compare-the")],
-  [t("what-counts-as-an-approved-source"), t("your-city-boundary-and-census-are-provided-check")],
-  [t("can-i-leave-a-field-empty"), t("you-can-generate-and-export-a-draft-with")],
-  [t("what-is-the-crva-common-taxonomy"), t("a-shared-list-of-hazards-sectors-and-groups")],
-  [t("how-many-factors-or-risks-do-i-need"), t("include-at-least-four-factors-that-help-and")],
-  [t("who-can-see-my-answers"), t("this-preview-uses-a-development-service-use-fictional")],
-];
+export const questions = t("faq", { returnObjects: true }) as [string, string][];
 
 export function Help() {
   const [search, setSearch] = useState("");

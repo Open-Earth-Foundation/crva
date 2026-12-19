@@ -1,6 +1,6 @@
 import { climateHazards, climateReceptors, impactBase } from "./climate-model";
 import { CONTEXT_AREA, entered } from "./context-model";
-import { RESULT_LEVELS, redactPrivateSourceNames } from "./report-model";
+import { RESULT_LEVELS, redactPrivateSourceNames, canShare } from "./report-model";
 import type { AssessmentForm, Level, Risk, Step } from "./workflow";
 
 export { RESULT_LEVELS };
@@ -144,11 +144,7 @@ export { climateAllHazards as dashboardHazards } from "./climate-model";
 export function dashboardExport(form: AssessmentForm, version: number) {
   return redactPrivateSourceNames(form, {
     title: form.crva.title, version, mode: form.crva.mode,
-    sources: form.documents
-      .filter(
-        (document) => form.taxonomy.licences.find((licence) => licence.id === document.details.licence)?.shareable,
-      )
-      .map((document) => ({ file: document.file, details: document.details })),
+    sources: form.documents.filter(doc => canShare(form, doc)).map(({ file, details }) => ({ file, details })),
     coverage: form.coverage, answers: form.answers, levels: form.levels, keyRisks: form.keyRisks,
     priorityRiskIds: form.priorityRiskIds, adaptiveFactors: form.adaptiveFactors, terms: form.terms,
   });

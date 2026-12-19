@@ -10,7 +10,7 @@ import { sourcesApi } from "@/api/sources-api";
 import { createDemoSourceFile, providedSourceDownload } from "@/lib/crva/sources-demo";
 import {
   calculateSourceCoverage, MAX_SOURCE_DOCUMENTS, sourceDetailsComplete, sourceFileIssue, sourceWarnings,
-  type SourceCoverage, type SourceDetails, type SourceDocument, type SourceRequest,
+  type SourceCoverage, type SourceDetails, type SourceDocument,
 } from "@domain/sources";
 import { assessmentMode, type Taxonomy } from "@domain/workflow";
 
@@ -105,7 +105,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     retry: false,
     refetchInterval: (query) => (!pollExpired && query.state.data?.validation === "running" ? 1100 : false),
   });
-  const documents = useMemo(() => documentsQuery.data ?? [], [documentsQuery.data]);
+  const documents = documentsQuery.data ?? [];
   const coverage = calculateSourceCoverage(documents, coverageQuery.data, taxonomy.essentialSources, assessmentMode(crva));
   const running = validating || coverageQuery.data?.validation === "running";
   const validationPending = clima && (needsValidation || coverageQuery.data?.validation !== "completed");
@@ -158,11 +158,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     if (!busy && !documentsQuery.isPending) selectFiles(Array.from(event.dataTransfer.files));
   }
 
-  async function refreshCoverage() {
-    await queryClient.invalidateQueries({ queryKey: coverageKey });
-  }
-
-  function markChanged() {
+  function updateDocuments(update: (previous: SourceDocument[]) => SourceDocument[]) {
+    queryClient.setQueryData<SourceDocument[]>(documentKey, (previous = []) => update(previous));
     saveStatus("dirty");
     validationRequested.current = false;
     documentPollingStarted.current = Date.now();
@@ -172,16 +169,19 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     queryClient.setQueryData<SourceCoverage>(coverageKey, (previous) => previous ? { ...previous, validation: "idle" } : previous);
   }
 
-  async function saveChange(change: () => Promise<void>, notice: string) {
+  async function saveChange(change: () => Promise<unknown>, notice: string | null) {
     setBusy(true);
     setError(null);
     try {
       await change();
-      await refreshCoverage();
-      setModal(null);
-      setNotice(notice);
+      await queryClient.invalidateQueries({ queryKey: coverageKey });
+      if (notice !== null) {
+        setModal(null);
+        setNotice(notice);
+      }
     } catch (issue) {
       setError(errorText(issue));
+      if (notice === null) setValidating(false);
     } finally {
       setBusy(false);
     }
@@ -191,9 +191,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     return saveChange(async () => {
       for (const source of pending) {
         const document = await api.upload(source.file, source.details);
-        queryClient.setQueryData<SourceDocument[]>(documentKey, (previous) => [document, ...(previous ?? [])]);
+        updateDocuments(previous => [document, ...previous]);
         setPending((previous) => previous.filter((item) => item.id !== source.id));
-        markChanged();
       }
     }, t("sources-added-your-checklist-has-been-updated"));
   }
@@ -207,10 +206,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     if (modal?.kind !== "edit") return;
     return saveChange(async () => {
       const updated = await api.update(modal.document.documentId, details);
-      queryClient.setQueryData<SourceDocument[]>(documentKey, (previous) =>
-        previous?.map((document) => (document.documentId === updated.documentId ? updated : document)),
-      );
-      markChanged();
+      updateDocuments(previous => previous.map(doc => doc.documentId === updated.documentId ? updated : doc));
     }, t("source-details-saved"));
   }
 
@@ -218,34 +214,19 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     if (modal?.kind !== "remove") return;
     return saveChange(async () => {
       await api.remove(modal.document.documentId);
-      queryClient.setQueryData<SourceDocument[]>(documentKey, (previous) =>
-        previous?.filter((document) => document.documentId !== modal.document.documentId),
-      );
-      markChanged();
+      updateDocuments(previous => previous.filter(doc => doc.documentId !== modal.document.documentId));
     }, t("document-removed-your-checklist-has-been-updated"));
   }
 
-  async function validate() {
-    setBusy(true);
-    setError(null);
+  function validate() {
     setPollExpired(false);
-    try {
+    return saveChange(async () => {
       await api.validate();
       saveStatus("validating");
       validationRequested.current = true;
       setValidating(true);
       queryClient.setQueryData<SourceCoverage>(coverageKey, (previous) => previous ? { ...previous, validation: "running" } : previous);
-      await refreshCoverage();
-    } catch (issue) {
-      setError(errorText(issue));
-      setValidating(false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function requestSource(request: SourceRequest) {
-    return saveChange(async () => { await api.request(request); }, t("request-saved-for-this-demo-no-email-was"));
+    }, null); // Validation shows its notice only after polling completes.
   }
 
   function download(number: number) {
@@ -254,14 +235,20 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     setNotice(t("demo-source-downloaded"));
   }
 
-  const validCount = documents.filter((document) => sourceWarnings(document).length === 0).length;
-  const hasMissing = coverage.rows.some((row) => row.status === "notFound");
-  const hasUnverified = documents.some((document) =>
-    document.details.covers.some((number) => {
-      const row = coverage.rows.find((item) => item.n === number);
-      return (!row?.matchedDocs.includes(document.documentId) && !row?.notFoundIn.includes(document.documentId));
-    }),
-  );
+  const checked = documents.map(document => ({ document, warnings: sourceWarnings(document) }));
+  const validCount = checked.filter(item => !item.warnings.length).length;
+  const rows = new Map(coverage.rows.map(row => [row.n, row]));
+  function coverageMessage() {
+    if (!clima) return "";
+    if (running) return t("demo-coverage-check-running");
+    if (validationPending) return t("to-validate", { documentsCount: documents.length });
+    if (coverage.rows.some(row => row.status === "notFound")) return t("some-declarations-have-no-demo-match-review-them");
+    const unverified = documents.some(({ documentId, details }) => details.covers.some(number => {
+      const row = rows.get(number);
+      return !row?.matchedDocs.includes(documentId) && !row?.notFoundIn.includes(documentId);
+    }));
+    return unverified ? t("some-declarations-are-unverified-review-them-or-continue") : t("declared-sources-matched-in-the-demo-data");
+  }
 
   return (
     <div className={styles.page}>
@@ -333,17 +320,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
             <>
               <p className={styles.small} aria-live="polite">
                 {validCount} {t("of")} {documents.length} {t("document")}{documents.length === 1 ? "" : "s"} {t("valid")}
-                {clima
-                  ? running
-                    ? t("demo-coverage-check-running")
-                    : validationPending
-                      ? t("to-validate", { documentsCount: documents.length })
-                      : hasMissing
-                        ? t("some-declarations-have-no-demo-match-review-them")
-                        : hasUnverified
-                          ? t("some-declarations-are-unverified-review-them-or-continue")
-                          : t("declared-sources-matched-in-the-demo-data")
-                  : ""}
+                {coverageMessage()}
               </p>
               <p className={styles.tableHint} id="sources-document-table-hint">{t("swipe-or-scroll-sideways-for-coverage-and-document")}</p>
               <div className={styles.tableScroll} role="region" aria-label={t("your-documents-table")}
@@ -358,7 +335,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
                     </tr>
                   </thead>
                   <tbody>
-                    {documents.map((document) => (
+                    {checked.map(({ document, warnings }) => (
                       <tr key={document.documentId}>
                         <td>
                           <div className={styles.documentTitle}>
@@ -370,8 +347,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
                           </div>
                         </td>
                         <td>
-                          {sourceWarnings(document).length ? (
-                            sourceWarnings(document).map((warning) => (<Tag key={warning} status="warn">{warning}</Tag>))
+                          {warnings.length ? (
+                            warnings.map((warning) => (<Tag key={warning} status="warn">{warning}</Tag>))
                           ) : (<Tag status="ok">{t("valid-2")}</Tag>)}
                         </td>
                         <td>
@@ -379,7 +356,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
                             {running ? (<span className={styles.small}><span className={styles.spinner} /> {t("checking-sources")}</span>) : (
                               <>
                                 {document.details.covers.map((number) => {
-                                  const row = coverage.rows.find((item) => item.n === number);
+                                  const row = rows.get(number);
                                   const missing = row?.notFoundIn.includes(document.documentId);
                                   const matched = row?.matchedDocs.includes(document.documentId);
                                   return (
@@ -532,7 +509,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
         </Dialog>
       )}
       {modal?.kind === "request" && (
-        <RequestEditor source={modal.source} crva={crva} busy={busy} error={error} onClose={close} onSave={requestSource} />
+        <RequestEditor source={modal.source} crva={crva} busy={busy} error={error} onClose={close} onSave={request => saveChange(() => api.request(request), t("request-saved-for-this-demo-no-email-was"))} />
       )}
     </div>
   );

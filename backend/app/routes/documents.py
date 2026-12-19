@@ -28,44 +28,31 @@ router = APIRouter(tags=["documents"], dependencies=[Depends(require_bearer), De
 def compute_checks(details: dict) -> list[dict]:
     """Quick checks on the details that were provided; absent details are skipped."""
     checks = []
+
+    def check(kind: str, ok: bool, success: str, failure: str):
+        checks.append({"kind": kind, "ok": ok, "message": success if ok else failure})
+
     year = details.get("year")
     if year is not None:
-        ok = year >= datetime.now(UTC).year - MAX_AGE_YEARS
-        checks.append(
-            {
-                "kind": "year",
-                "ok": ok,
-                "message": (
-                    "Published recently enough."
-                    if ok
-                    else f"Older than {MAX_AGE_YEARS} years; it may be out of date."
-                ),
-            }
+        check(
+            "year",
+            year >= datetime.now(UTC).year - MAX_AGE_YEARS,
+            "Published recently enough.",
+            f"Older than {MAX_AGE_YEARS} years; it may be out of date.",
         )
-    if details.get("area") is not None:
-        areas = {a["id"]: a for a in load_fixture("taxonomy")["areas"]}
-        ok = areas.get(details["area"], {}).get("scope") != "wider"
-        checks.append(
-            {
-                "kind": "area",
-                "ok": ok,
-                "message": (
-                    "Covers the city."
-                    if ok
-                    else "Covers a wider area than the city; evidence may not be local."
-                ),
-            }
+    if (area := details.get("area")) is not None:
+        wider = any(a["id"] == area and a["scope"] == "wider" for a in load_fixture("taxonomy")["areas"])
+        check(
+            "area",
+            not wider,
+            "Covers the city.",
+            "Covers a wider area than the city; evidence may not be local.",
         )
-    if details.get("licence") is not None:
-        licences = {lic["id"]: lic for lic in load_fixture("taxonomy")["licences"]}
-        ok = licences.get(details["licence"], {}).get("shareable") is not False
-        checks.append(
-            {
-                "kind": "licence",
-                "ok": ok,
-                "message": ("Can be shared." if ok else "The licence does not allow sharing this document."),
-            }
+    if (licence := details.get("licence")) is not None:
+        private = any(
+            lic["id"] == licence and not lic["shareable"] for lic in load_fixture("taxonomy")["licences"]
         )
+        check("licence", not private, "Can be shared.", "The licence does not allow sharing this document.")
     return checks
 
 
@@ -96,15 +83,6 @@ def get_owned_document(document_id: str, city: str) -> dict:
     return doc
 
 
-def prototype_details(filename: str) -> DocumentDetails:
-    """Details of the prototype upload with this filename, else all null."""
-    for upload in load_fixture("uploads"):
-        if upload["file"] == filename:
-            details = dict(upload["details"])
-            return DocumentDetails.model_validate(details)
-    return DocumentDetails()
-
-
 @router.post("/crva/{crva_id}/documents", response_model=UploadAccepted, status_code=202)
 async def upload_document(
     crva_id: str,
@@ -125,7 +103,7 @@ async def upload_document(
         parsed = (
             DocumentDetails.model_validate_json(details)
             if details is not None
-            else prototype_details(file.filename or "")
+            else DocumentDetails.model_validate(load_fixture("sources")["uploads"].get(file.filename, {}))
         )
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=f"Invalid details: {exc}") from exc

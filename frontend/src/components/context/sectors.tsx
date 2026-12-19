@@ -17,21 +17,30 @@ export function Sectors({ form }: { form: AssessmentForm }) {
   const [adding, setAdding] = useState<ContextSector | null>(null);
   const sectors = contextSectors(form);
   const selected = sectors.find((sector) => sector.keySector === selectedId) ?? sectors[0];
-  const definition = form.taxonomy.keySectors.find((sector) => sector.id === selected?.keySector);
+  const byId = new Map(form.taxonomy.keySectors.map(sector => [sector.id, sector]));
+  const definition = byId.get(selected?.keySector);
   const receptor = selected?.subSectors.includes(receptorId) ? receptorId : (selected?.subSectors[0] ?? "");
   const available = form.taxonomy.keySectors.filter((sector) => !sectors.some((chosen) => chosen.keySector === sector.id));
   function add() {
     setAdding({ keySector: "", subSectors: [] });
   }
-  function membership(id: string, checked: boolean) {
-    if (!selected) return;
-    form.set(
-      sectorListKey,
-      sectors.map((sector) =>
-        sector.keySector === selected.keySector
-          ? { ...sector, subSectors: checked ? [...sector.subSectors, id] : sector.subSectors.filter((item) => item !== id) }
-          : sector,
-      ),
+  function sectorOptions(sector: ContextSector, legend: string, onChange: (sector: ContextSector) => void) {
+    const options = byId.get(sector.keySector)?.subSectors;
+    const ids = sector.subSectors;
+    const boxes = options?.map(({ id, label }) => (
+      <label key={id} className={styles.radio}>
+        <input type="checkbox" checked={ids.includes(id)} onChange={event => {
+          const subSectors = event.target.checked ? [...ids, id] : ids.filter(value => value !== id);
+          onChange({ ...sector, subSectors });
+        }} />
+        {label}
+      </label>
+    ));
+    return (
+      <fieldset className={styles.figure}>
+        <legend>{legend}</legend>
+        {sector === adding ? boxes : <div className={styles.row}>{boxes}</div>}
+      </fieldset>
     );
   }
   const descriptionKey = `a24.${receptor || "new_sector"}.description`, assetsKey = `a24.${receptor || "new_sector"}.key_assets`;
@@ -47,12 +56,12 @@ export function Sectors({ form }: { form: AssessmentForm }) {
                 <div key={sector.keySector} className={`${styles.pick} ${selected?.keySector === sector.keySector ? styles.selected : ""}`}>
                   <button className={styles.pickMain} aria-pressed={selected?.keySector === sector.keySector}
                     onClick={() => { setSelectedId(sector.keySector); setReceptorId(""); }}>
-                    <strong>{form.taxonomy.keySectors.find((item) => item.id === sector.keySector)?.label ?? sector.keySector}</strong>
+                    <strong>{byId.get(sector.keySector)?.label ?? sector.keySector}</strong>
                     <span>{sector.subSectors.length ? t("sector-and-sub-sector-added") : t("choose-sectors-to-assess")}</span>
                     {form.clima && <span>{t("draft-ready-to-review")}</span>}
                   </button>
                   <button className={styles.remove}
-                    aria-label={t("remove-2", { keySector: form.taxonomy.keySectors.find((item) => item.id === sector.keySector)?.label ?? sector.keySector })}
+                    aria-label={t("remove-2", { keySector: byId.get(sector.keySector)?.label ?? sector.keySector })}
                     onClick={() => form.set(sectorListKey, sectors.filter((item) => item.keySector !== sector.keySector)) }>
                     ×
                   </button>
@@ -69,19 +78,8 @@ export function Sectors({ form }: { form: AssessmentForm }) {
           </>
         ) : (<button className={`secondary ${styles.fullButton}`} onClick={add}>{t("add-a-key-sector")}</button>)}
       </ContextCard>
-      {definition && (
-        <fieldset className={styles.figure}>
-          <legend>{t("sectors-included-in-this-assessment")}</legend>
-          <div className={styles.row}>
-            {definition.subSectors.map((item) => (
-              <label key={item.id} className={styles.radio}>
-                <input type="checkbox" checked={selected.subSectors.includes(item.id)}
-                  onChange={(event) => membership(item.id, event.target.checked)} />
-                {item.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+      {definition && sectorOptions(selected, t("sectors-included-in-this-assessment"), updated =>
+        form.set(sectorListKey, sectors.map(item => item.keySector === updated.keySector ? updated : item))
       )}
       <div>
         <label className={styles.figure}>
@@ -122,22 +120,7 @@ export function Sectors({ form }: { form: AssessmentForm }) {
                 {available.map((item) => (<option value={item.id} key={item.id}>{item.label}</option>))}
               </select>
             </label>
-            <fieldset className={styles.figure}>
-              <legend>{t("choose-sectors-to-assess")}</legend>
-              {available.find((item) => item.id === adding.keySector)
-                ?.subSectors.map((item) => (
-                  <label className={styles.radio} key={item.id}>
-                    <input type="checkbox" checked={adding.subSectors.includes(item.id)} onChange={(event) =>
-                        setAdding({
-                          ...adding,
-                          subSectors: event.target.checked
-                            ? [...adding.subSectors, item.id]
-                            : adding.subSectors.filter((id) => id !== item.id),
-                        }) } />
-                    {item.label}
-                  </label>
-                ))}
-            </fieldset>
+            {sectorOptions(adding, t("choose-sectors-to-assess"), setAdding)}
             <div className="actions">
               <button className="secondary" onClick={() => setAdding(null)}>{t("cancel")}</button>
               <button className="primary" disabled={!adding.keySector || !adding.subSectors.length} onClick={() => {

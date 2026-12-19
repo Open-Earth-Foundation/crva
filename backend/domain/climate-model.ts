@@ -1,9 +1,10 @@
+import { CONTEXT_AREA as AREA, contextGroups, contextSectors, groupName } from "./context-model";
 import type { AssessmentState } from "./workflow";
 
 export type ClimateItem = { id: string; label: string };
-export type SelectedSector = { keySector: string; subSectors: string[] };
+export type { ContextSector as SelectedSector } from "./context-model";
 export type AffectedArea = { name: string; hazards: string[]; reason: string; source?: string };
-export const AREA = "riverton_city";
+export { AREA };
 export const districtMapKey = `c13.${AREA}.district_map`;
 
 export function climateHazards(form: AssessmentState, future = false): ClimateItem[] {
@@ -18,12 +19,8 @@ export function climateAllHazards(form: AssessmentState) {
 }
 
 export function climateReceptors(form: AssessmentState, sectors: boolean): ClimateItem[] {
-  if (!sectors) {
-    const custom = form.value<ClimateItem[]>(`a25.${AREA}.custom_groups`, []);
-    return form.value<string[]>(`a25.${AREA}.vulnerable_groups`, [])
-      .map((id) => [...form.taxonomy.groupOptions, ...custom].find((g) => g.id === id) ?? { id, label: id });
-  }
-  const selected = form.value<SelectedSector[]>(`a24.${AREA}.key_sectors`, []);
+  if (!sectors) return contextGroups(form).map(id => ({ id, label: groupName(form, id) }));
+  const selected = contextSectors(form);
   const lookup = form.taxonomy.keySectors.flatMap((s) => s.subSectors);
   return [...new Set(selected.flatMap((s) => s.subSectors))].map((id) => lookup.find((s) => s.id === id) ?? { id, label: id });
 }
