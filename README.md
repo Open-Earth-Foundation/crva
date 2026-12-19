@@ -34,7 +34,7 @@ browser -> /api/v1/city/{cityId}/crva/{path}   (this app's route handler)
 
 The browser only calls this app. The route handler adds `Authorization: Bearer` and `X-City-Id` and passes `content-type` and `X-Mock-Scenario` through. The path has the same shape as the CityCatalyst proxy, so switching to it later changes the base URL only.
 
-- `src/lib/crva/contract.ts` is generated: `npm run crva:types`. The script pins a CityCatalyst commit (`CRVA_CONTRACT_REF`); bump it on purpose and commit the result.
+- The frontend uses [generated client types](contracts/crva.ts). To regenerate them, save the API schema as `contracts/crva.openapi.json` and run `npm --prefix frontend run crva:types`.
 - `src/lib/auth.ts` is a sign-in stub. It is the one place that changes when sign-in through the identity service / App SDK (CC-1186) is live.
 - Mock scenarios (`happy`, `slow`, `failed`, `no_evidence`) are chosen with the `X-Mock-Scenario` request header.
 
