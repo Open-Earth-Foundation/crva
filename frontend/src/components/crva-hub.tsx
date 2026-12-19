@@ -21,6 +21,10 @@ function hubPath(city: string) {
   return `/cities/${encodeURIComponent(city)}/crva`;
 }
 
+function assessmentPath(city: string, id: string) {
+  return `${hubPath(city)}/${encodeURIComponent(id)}`;
+}
+
 export function CrvaHub({ cityId }: { cityId: string }) {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -49,9 +53,8 @@ export function CrvaHub({ cityId }: { cityId: string }) {
       if (error) throw error;
       return data;
     },
-    onSuccess: async () => {
-      setDialog(null);
-      await client.invalidateQueries({ queryKey });
+    onSuccess: (crva) => {
+      window.location.assign(assessmentPath(cityId, crva.id));
     },
   });
   const remove = useMutation({
@@ -206,6 +209,7 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
   });
   const total = progress.reduce((n, p) => n + p.total, 0);
   const done = progress.reduce((n, p) => n + p.done, 0);
+  const url = assessmentPath(cityId, crva.id);
   return (
     <article className="field-card">
       <div className="field-title">
@@ -229,6 +233,9 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
               {t("delete")}
             </button>
           )}
+          <a className="primary" href={url}>
+            {draft ? t("continue") : t("open-results")} →
+          </a>
         </div>
       </div>
       <div className="field-title">
@@ -251,6 +258,11 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
             next: Number(crva.createdAt.slice(0, 4)) + 5,
           })}
         </p>
+        {crva.status !== "ready_to_report" && (
+          <a className="link" href={url + "?step=sources"}>
+            {t("manage-sources")} →
+          </a>
+        )}
       </details>
     </article>
   );

@@ -1,10 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { sourceDetailsComplete } from "@domain/sources";
 import { loadAssessment, loadWorkspace } from "@/api/assessment-api";
 import type { Crva } from "@/api/client";
 import { isScreen, type Screen, type Taxonomy } from "@domain/workflow";
 import { AppFrame } from "../app-frame";
+import { Sources } from "../sources";
 import { Workspace } from "./workspace";
 import { i18n } from "@/i18n";
 
@@ -13,6 +17,7 @@ const translate = i18n.getFixedT(null, "assessment");
 type Props = { cityId: string; id: string; step: string; version?: number; impactKey?: string };
 
 export function Assessment({ cityId, id, step, version, impactKey }: Props) {
+  const router = useRouter();
   const home = `/cities/${encodeURIComponent(cityId)}/crva`;
   const assessment = useQuery({
     queryKey: ["crva", cityId, id],
@@ -20,6 +25,7 @@ export function Assessment({ cityId, id, step, version, impactKey }: Props) {
     refetchOnWindowFocus: false,
     retry: 1,
   });
+  const [entered, setEntered] = useState(false);
   if (!assessment.data)
     return (
       <AppFrame home={home}>
@@ -28,8 +34,26 @@ export function Assessment({ cityId, id, step, version, impactKey }: Props) {
     );
 
   const { crva, taxonomy } = assessment.data;
+  const canEdit = crva.status !== "ready_to_report";
   const defaultScreen = crva.status === "draft" ? (crva.resumeStep ?? "sources") : "dash";
   const target = isScreen(step) ? step : defaultScreen;
+  const sources =
+    canEdit && !entered && (target === "sources" || (crva.status === "draft" && !crva.resumeStep));
+  if (sources)
+    return (
+      <AppFrame home={home}>
+        <Sources
+          cityId={cityId}
+          crva={crva}
+          taxonomy={taxonomy}
+          onExit={() => router.push(home)}
+          onContinue={() => {
+            setEntered(true);
+            window.scrollTo(0, 0);
+          }}
+        />
+      </AppFrame>
+    );
   return (
     <LoadWorkspace
       home={home}
@@ -72,6 +96,28 @@ function LoadWorkspace({
         <Loading failed={workspace.isError} retry={workspace.refetch} home={home} />
       </AppFrame>
     );
+  const { data } = workspace.data;
+  if (
+    crva.status === "draft" &&
+    (!data.documents.length ||
+      data.documents.some((doc) => !sourceDetailsComplete(doc.details)) ||
+      (data.clima && data.coverage.validation !== "completed"))
+  ) {
+    return (
+      <AppFrame home={home}>
+        <Sources
+          cityId={cityId}
+          crva={crva}
+          taxonomy={taxonomy}
+          onExit={() => window.location.assign(home)}
+          onContinue={() => {
+            void workspace.refetch();
+            window.scrollTo(0, 0);
+          }}
+        />
+      </AppFrame>
+    );
+  }
   return (
     <Workspace
       key={crva.id}
