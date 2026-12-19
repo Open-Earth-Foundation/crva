@@ -9,19 +9,14 @@ export type SourceRequest = components["schemas"]["SourceRequest"];
 export const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 export const MAX_SOURCE_DOCUMENTS = 50;
 export const SOURCE_GROUPS = [
-  { title: "City and people", numbers: [1, 2, 3, 10] },
-  { title: "Plans and policies", numbers: [4, 5, 12] },
-  { title: "Climate and weather", numbers: [7, 8] },
-  { title: "Past events and impacts", numbers: [6, 11] },
-  { title: "Sectors and assets", numbers: [9] },
-  { title: "Expert and stakeholder input", numbers: [13] },
+  { title: "City and people", numbers: [1, 2, 3, 10] }, { title: "Plans and policies", numbers: [4, 5, 12] },
+  { title: "Climate and weather", numbers: [7, 8] }, { title: "Past events and impacts", numbers: [6, 11] },
+  { title: "Sectors and assets", numbers: [9] }, { title: "Expert and stakeholder input", numbers: [13] },
 ];
 
 export function sourceDetailsComplete(details: SourceDetails): boolean {
   return (
-    [details.title, details.publisher, details.area, details.language, details.licence].every(
-      (value) => !!value?.trim(),
-    ) &&
+    [details.title, details.publisher, details.area, details.language, details.licence].every((value) => !!value?.trim()) &&
     Number.isInteger(details.year) &&
     (details.year ?? 0) >= 1000 &&
     (details.year ?? 0) <= new Date().getFullYear() &&
@@ -87,7 +82,6 @@ export function calculateSourceCoverage(
   return {
     rows,
     covered: rows.filter((row) => sourceIsCovered(row.status)).length,
-    total: rows.length,
-    validation: coverage?.validation ?? "idle",
+    total: rows.length, validation: coverage?.validation ?? "idle",
   };
 }

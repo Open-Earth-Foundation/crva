@@ -1,14 +1,13 @@
-import { climateHazards, climateReceptors, impactBase } from "./climate-model";
+import { climateAllHazards as reportHazards, climateHazards, climateReceptors, hazardIncreases, impactBase } from "./climate-model";
 import type { ReportProps } from "./result-view";
 import { stepNames, type Answer, type AssessmentForm } from "./workflow";
 
-const ranks = ["very_low", "low", "medium", "high", "very_high"];
+export const RESULT_LEVELS: readonly string[] = ["very_low", "low", "medium", "high", "very_high"];
 
 export function redactPrivateSourceNames<T>(form: AssessmentForm, value: T): T {
   const names = form.documents
     .filter(
-      (document) =>
-        !form.taxonomy.licences.find((licence) => licence.id === document.details.licence)?.shareable,
+      (document) => !form.taxonomy.licences.find((licence) => licence.id === document.details.licence)?.shareable,
     )
     .flatMap((document) => [document.file, document.details.title])
     .filter((name): name is string => !!name?.trim())
@@ -24,21 +23,13 @@ export function redactPrivateSourceNames<T>(form: AssessmentForm, value: T): T {
   return redact(value) as T;
 }
 
-export function reportHazards(form: AssessmentForm) {
-  return [
-    ...new Map(
-      [...climateHazards(form), ...climateHazards(form, true)].map((hazard) => [hazard.id, hazard]),
-    ).values(),
-  ];
-}
+export { reportHazards };
 
 /** Public previews and every public download share this confirmed, narrow projection. */
 export function publicReportForm(form: AssessmentForm): AssessmentForm {
   const answers: Record<string, Answer> = {};
   const allowed = [
-    "b12.riverton_city.hazards",
-    "b22.riverton_city.hazards",
-    "a25.riverton_city.vulnerable_groups",
+    "b12.riverton_city.hazards", "b22.riverton_city.hazards", "a25.riverton_city.vulnerable_groups",
     "a25.riverton_city.custom_groups",
   ];
   for (const key of allowed) {
@@ -48,15 +39,10 @@ export function publicReportForm(form: AssessmentForm): AssessmentForm {
   const groupKey = "a25.riverton_city.vulnerable_groups";
   const customGroups = answers["a25.riverton_city.custom_groups"]?.value;
   const allowedGroupIds = new Set(
-    [...form.taxonomy.groupOptions, ...(Array.isArray(customGroups) ? customGroups : [])].map(
-      (group) => group.id,
-    ),
+    [...form.taxonomy.groupOptions, ...(Array.isArray(customGroups) ? customGroups : [])].map((group) => group.id),
   );
   if (answers[groupKey] && Array.isArray(answers[groupKey].value))
-    answers[groupKey] = {
-      ...answers[groupKey],
-      value: answers[groupKey].value.filter((id) => allowedGroupIds.has(id)),
-    };
+    answers[groupKey] = { ...answers[groupKey], value: answers[groupKey].value.filter((id) => allowedGroupIds.has(id)) };
   const futureKey = "b22.riverton_city.hazards";
   if (form.answers[futureKey] && !form.answers[futureKey].confirmed)
     answers[futureKey] = { value: [], origin: "user", confirmed: true, edited: false };
@@ -67,14 +53,9 @@ export function publicReportForm(form: AssessmentForm): AssessmentForm {
   const risksConfirmed = form.answers["e1.riverton_city.key_risks"]?.confirmed === true;
   const keyRisks = risksConfirmed ? form.keyRisks.map((risk) => ({ ...risk, expertNote: null })) : [];
   const publicForm = {
-    ...form,
-    answers,
-    keyRisks,
+    ...form, answers, keyRisks,
     priorityRiskIds: form.priorityRiskIds.filter((id) => keyRisks.some((risk) => risk.id === id)),
-    documents: [],
-    suggestions: [],
-    adaptiveFactors: [],
-    terms: { mappings: [], confirmed: false },
+    documents: [], suggestions: [], adaptiveFactors: [], terms: { mappings: [], confirmed: false },
     value: <T>(key: string, fallback: T) => (answers[key]?.value ?? fallback) as T,
   };
   const hazardIds = new Set(reportHazards(publicForm).map((hazard) => hazard.id));
@@ -87,20 +68,13 @@ export function publicReportForm(form: AssessmentForm): AssessmentForm {
         if (tokens[0] === "b12")
           return hazardIds.has(tokens[1]) && ["likelihood", "frequency", "intensity"].includes(tokens[2]);
         if (tokens[0] === "b22")
-          return (
-            tokens[1] === "medium" &&
-            hazardIds.has(tokens[2]) &&
-            ["likelihood", "frequency", "intensity"].includes(tokens[3])
-          );
+          return (tokens[1] === "medium" && hazardIds.has(tokens[2]) && ["likelihood", "frequency", "intensity"].includes(tokens[3]));
         if (tokens[0] === "c11")
           return hazardIds.has(tokens[1]) && groupIds.has(tokens[2]) && tokens[3] === "impact";
         if (tokens[0] === "e1") return riskIds.has(tokens[1]) && ["today", "in_2050"].includes(tokens[2]);
         return false;
       })
-      .map(([key, level]) => [
-        key,
-        { value: [...ranks, "N/A", "dont_know"].includes(level.value) ? level.value : "" },
-      ]),
+      .map(([key, level]) => [key, { value: [...RESULT_LEVELS, "N/A", "dont_know"].includes(level.value) ? level.value : "" }]),
   );
   return {
     ...redactPrivateSourceNames(form, publicForm),
@@ -113,8 +87,7 @@ export function reportLevel(form: AssessmentForm, key: string) {
   if (value === "dont_know") return "Don’t know";
   return value === "N/A"
     ? "Not applicable"
-    : (form.taxonomy.levels.find((level) => level.id === value)?.label ??
-        (value ? value.replaceAll("_", " ") : "Not set"));
+    : (form.taxonomy.levels.find((level) => level.id === value)?.label ?? (value ? value.replaceAll("_", " ") : "Not set"));
 }
 
 export function gcomLevel(value?: string) {
@@ -123,11 +96,7 @@ export function gcomLevel(value?: string) {
     ? "Low"
     : value === "medium"
       ? "Moderate"
-      : value === "high" || value === "very_high"
-        ? "High"
-        : value === "N/A"
-          ? "Not applicable"
-          : "Not set";
+      : value === "high" || value === "very_high" ? "High" : value === "N/A" ? "Not applicable" : "Not set";
 }
 
 export function reportRisks(form: AssessmentForm) {
@@ -136,15 +105,12 @@ export function reportRisks(form: AssessmentForm) {
     if (!risk) return [];
     return [
       {
-        ...risk,
-        rank: index + 1,
+        ...risk, rank: index + 1,
         hazard: form.taxonomy.hazards.find((hazard) => hazard.id === risk.hazardId)?.label ?? risk.hazardId,
-        today: reportLevel(form, `e1.${id}.today`),
-        future: reportLevel(form, `e1.${id}.in_2050`),
+        today: reportLevel(form, `e1.${id}.today`), future: reportLevel(form, `e1.${id}.in_2050`),
         reason: form.value<string>(`e2.${id}.why_it_matters`, ""),
         whyToday: form.value<string>(`e1.${id}.why_today`, "") || form.levels[`e1.${id}.today`]?.reason || "",
-        whyFuture:
-          form.value<string>(`e1.${id}.why_2050`, "") || form.levels[`e1.${id}.in_2050`]?.reason || "",
+        whyFuture: form.value<string>(`e1.${id}.why_2050`, "") || form.levels[`e1.${id}.in_2050`]?.reason || "",
       },
     ];
   });
@@ -153,20 +119,14 @@ export function reportRisks(form: AssessmentForm) {
 export function reportAnswerName(form: AssessmentForm, key: string) {
   const tokens = key.split(".");
   const step = tokens[0];
-  const stepName = Object.hasOwn(stepNames, step)
-    ? stepNames[step as keyof typeof stepNames]
-    : "Assessment answer";
+  const stepName = Object.hasOwn(stepNames, step) ? stepNames[step as keyof typeof stepNames] : "Assessment answer";
   const subjects = [
-    ...form.taxonomy.hazards,
-    ...climateReceptors(form, false),
+    ...form.taxonomy.hazards, ...climateReceptors(form, false),
     ...form.taxonomy.keySectors.flatMap((sector) => sector.subSectors),
     ...form.adaptiveFactors.map((factor) => ({ id: factor.id, label: factor.name })),
     ...form.keyRisks.map((risk) => ({ id: risk.id, label: risk.name })),
   ];
-  const subject = tokens
-    .slice(1)
-    .map((token) => subjects.find((item) => item.id === token)?.label)
-    .filter(Boolean);
+  const subject = tokens.slice(1).map((token) => subjects.find((item) => item.id === token)?.label).filter(Boolean);
   const field = (tokens.at(-1) ?? "answer").replaceAll("_", " ");
   return [stepName, ...new Set(subject), field.charAt(0).toUpperCase() + field.slice(1)].join(" · ");
 }
@@ -189,58 +149,38 @@ function activeLevel(form: AssessmentForm, key: string) {
 
 /** An explicit unknown is an answer with uncertain evidence, never a missing choice. */
 export function reportUnknownAnswers(form: AssessmentForm) {
-  const keys = Object.entries(form.levels)
-    .filter(([key, level]) => level.value === "dont_know" && activeLevel(form, key))
+  const keys = Object.entries(form.levels).filter(([key, level]) => level.value === "dont_know" && activeLevel(form, key))
     .map(([key]) => key);
   for (const [key, answer] of Object.entries(form.answers)) {
     const tokens = key.split(".");
     if (
-      tokens[0] === "b22" &&
-      tokens.at(-1) === "timescale" &&
-      answer.value === "dont_know" &&
+      tokens[0] === "b22" && tokens.at(-1) === "timescale" && answer.value === "dont_know" &&
       climateHazards(form, true).some((h) => h.id === tokens[2])
     )
       keys.push(key);
   }
-  return keys.map((key) => ({
-    key,
-    text: `${reportAnswerName(form, key)}: Don’t know`,
-    step: key.split(".")[0],
-  }));
+  return keys.map((key) => ({ key, text: `${reportAnswerName(form, key)}: Don’t know`, step: key.split(".")[0] }));
 }
 
 export function reportGaps({ form, progress }: Pick<ReportProps, "form" | "progress">) {
   return [
-    ...progress.missing.map((step) => ({
-      key: step,
-      text: `${stepNames[step]}: required inputs are missing`,
-      step,
-    })),
+    ...progress.missing.map((step) => ({ key: step, text: `${stepNames[step]}: required inputs are missing`, step })),
     ...progress.unconfirmed.map((key) => ({
-      key,
-      text: `${reportAnswerName(form, key)}: answer needs confirmation`,
-      step: key.split(".")[0],
+      key, text: `${reportAnswerName(form, key)}: answer needs confirmation`, step: key.split(".")[0],
     })),
-    ...Object.entries(form.levels)
-      .filter(([key, level]) => !level.value && activeLevel(form, key))
-      .map(([key]) => ({
-        key,
-        text: `${reportAnswerName(form, key)}: no level chosen`,
-        step: key.split(".")[0],
-      })),
+    ...Object.entries(form.levels).filter(([key, level]) => !level.value && activeLevel(form, key))
+      .map(([key]) => ({ key, text: `${reportAnswerName(form, key)}: no level chosen`, step: key.split(".")[0] })),
   ];
 }
 
 export function hazardReportingRows(form: AssessmentForm) {
-  const groups = climateReceptors(form, false),
-    sectors = climateReceptors(form, true);
+  const groups = climateReceptors(form, false), sectors = climateReceptors(form, true);
   const todayIds = new Set(climateHazards(form).map((hazard) => hazard.id));
   const futureIds = new Set(climateHazards(form, true).map((hazard) => hazard.id));
   return reportHazards(form).map((hazard) => {
     const timescale = form.value<string>(`b22.medium.${hazard.id}.timescale`, "");
     const dimensions = ["likelihood", "frequency", "intensity"];
-    const current = dimensions.map((dimension) =>
-      todayIds.has(hazard.id) ? form.levels[`b12.${hazard.id}.${dimension}`]?.value : undefined,
+    const current = dimensions.map((dimension) => todayIds.has(hazard.id) ? form.levels[`b12.${hazard.id}.${dimension}`]?.value : undefined,
     );
     const future = dimensions.map((dimension) =>
       futureIds.has(hazard.id) ? form.levels[`b22.medium.${hazard.id}.${dimension}`]?.value : undefined,
@@ -253,53 +193,32 @@ export function hazardReportingRows(form: AssessmentForm) {
       : [];
     const maximum = impacts.includes("dont_know")
       ? "dont_know"
-      : (impacts
-          .filter((value) => value && ranks.includes(value))
-          .sort((a, b) => ranks.indexOf(b!) - ranks.indexOf(a!))[0] ??
+      : (impacts.filter((value) => value && RESULT_LEVELS.includes(value)).sort((a, b) => RESULT_LEVELS.indexOf(b!) - RESULT_LEVELS.indexOf(a!))[0] ??
         (impacts.length && impacts.every((value) => value === "N/A") ? "N/A" : undefined));
     const change = (index: number) => {
       if (current[index] === "dont_know" || future[index] === "dont_know") return "Unknown";
-      const before = ranks.indexOf(current[index] ?? ""),
-        after = ranks.indexOf(future[index] ?? "");
-      return before < 0 || after < 0
-        ? "Not set"
-        : after > before
-          ? "Increase"
-          : after < before
-            ? "Decrease"
-            : "No change";
+      const before = RESULT_LEVELS.indexOf(current[index] ?? ""), after = RESULT_LEVELS.indexOf(future[index] ?? "");
+      return before < 0 || after < 0 ? "Not set" : after > before ? "Increase" : after < before ? "Decrease" : "No change";
     };
     return {
-      id: hazard.id,
-      yours: hazard.label,
+      id: hazard.id, yours: hazard.label,
       label:
-        (
-          {
-            extreme_heat: "Heat wave",
-            river_flood: "River flood",
-            pluvial_flood: "Flash / surface flood",
-          } as Record<string, string>
-        )[hazard.id] ?? hazard.label,
-      assessedToday: todayIds.has(hazard.id),
-      assessedIn2050: futureIds.has(hazard.id),
+        ({ extreme_heat: "Heat wave", river_flood: "River flood", pluvial_flood: "Flash / surface flood" } as Record<string, string>)[hazard.id] ?? hazard.label,
+      assessedToday: todayIds.has(hazard.id), assessedIn2050: futureIds.has(hazard.id),
       probability: todayIds.has(hazard.id) ? gcomLevel(current[0]) : "Not assessed today",
-      consequence: todayIds.has(hazard.id) ? gcomLevel(maximum) : "Not assessed today",
-      frequency: change(1),
+      consequence: todayIds.has(hazard.id) ? gcomLevel(maximum) : "Not assessed today", frequency: change(1),
       intensity: change(2),
       probabilityIn2050: futureIds.has(hazard.id) ? gcomLevel(future[0]) : "Not assessed in 2050",
       when: futureIds.has(hazard.id)
         ? timescale === "dont_know"
           ? "Unknown"
-          : (form.taxonomy.timescales.find((item) => item.id === timescale)?.label ??
-            (timescale || "Not set"))
+          : (form.taxonomy.timescales.find((item) => item.id === timescale)?.label ?? (timescale || "Not set"))
         : "Not assessed in 2050",
       groups: groups
         .filter(
           (group) =>
             todayIds.has(hazard.id) &&
-            ["high", "very_high"].includes(
-              form.levels[`${impactBase("c11", hazard.id, group.id)}.impact`]?.value,
-            ),
+            ["high", "very_high"].includes(form.levels[`${impactBase("c11", hazard.id, group.id)}.impact`]?.value),
         )
         .map((group) => group.label),
     };
@@ -312,30 +231,15 @@ export function reportExport(props: ReportProps) {
   const form = publicView ? publicReportForm(props.form) : props.form;
   const unknownAnswers = reportUnknownAnswers(form);
   const result = {
-    assessment: form.crva.title,
-    cityId: form.cityId,
-    version: version.version,
-    generatedAt: version.createdAt,
-    publication: "Local preview; not published or submitted to GCoM",
-    readyAt: version.readyAt,
+    assessment: form.crva.title, cityId: form.cityId, version: version.version, generatedAt: version.createdAt,
+    publication: "Local preview; not published or submitted to GCoM", readyAt: version.readyAt,
     hazards: hazardReportingRows(form),
     vulnerableGroups: climateReceptors(form, false).map((group) => group.label),
     priorityRisks: reportRisks(form).map((risk) => ({
-      rank: risk.rank,
-      name: risk.name,
-      hazard: risk.hazard,
-      today: risk.today,
-      in2050: risk.future,
+      rank: risk.rank, name: risk.name, hazard: risk.hazard, today: risk.today, in2050: risk.future,
     })),
-    completeness: {
-      ready: progress.ready,
-      missing: progress.missing,
-      unconfirmedCount: progress.unconfirmed.length,
-    },
-    dataQuality: {
-      unknownAnswerCount: unknownAnswers.length,
-      ...(publicView ? {} : { unknownAnswers }),
-    },
+    completeness: { ready: progress.ready, missing: progress.missing, unconfirmedCount: progress.unconfirmed.length },
+    dataQuality: { unknownAnswerCount: unknownAnswers.length, ...(publicView ? {} : { unknownAnswers }) },
   };
   return redactPrivateSourceNames(
     props.form,
@@ -345,9 +249,7 @@ export function reportExport(props: ReportProps) {
           ...result,
           levels:
             screen === "report-reviewer"
-              ? Object.fromEntries(
-                  Object.entries(form.levels).map(([key, level]) => [key, { value: level.value }]),
-                )
+              ? Object.fromEntries(Object.entries(form.levels).map(([key, level]) => [key, { value: level.value }]))
               : form.levels,
           adaptiveFactors: form.adaptiveFactors,
           sources:
@@ -355,13 +257,10 @@ export function reportExport(props: ReportProps) {
               ? []
               : form.documents
                   .filter(
-                    (document) =>
-                      form.taxonomy.licences.find((licence) => licence.id === document.details.licence)
-                        ?.shareable,
+                    (document) => form.taxonomy.licences.find((licence) => licence.id === document.details.licence)?.shareable,
                   )
                   .map((document) => ({
-                    title: document.details.title || document.file,
-                    publisher: document.details.publisher,
+                    title: document.details.title || document.file, publisher: document.details.publisher,
                     year: document.details.year,
                   })),
           gaps: reportGaps(props),
@@ -370,10 +269,7 @@ export function reportExport(props: ReportProps) {
 }
 
 export function reportCsv(props: ReportProps) {
-  const escape = (value: string | number) =>
-    `"${String(value)
-      .replace(/^([\s]*[=+@-])/, "'$1")
-      .replaceAll('"', '""')}"`;
+  const escape = (value: string | number) => `"${String(value).replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""')}"`;
   return redactPrivateSourceNames(props.form, [
     ["Rank", "Priority risk", "Hazard", "Today", "2050"],
     ...reportRisks(props.screen === "report-public" ? publicReportForm(props.form) : props.form).map(
@@ -382,4 +278,29 @@ export function reportCsv(props: ReportProps) {
   ])
     .map((row) => row.map(escape).join(","))
     .join("\r\n");
+}
+
+/** Derive report figures from the same redacted snapshot as the written answers. */
+export function reportSummary(source: AssessmentForm) {
+  const form = {
+    ...redactPrivateSourceNames(source, source),
+    value: <T,>(key: string, fallback: T) => redactPrivateSourceNames(source, source.value(key, fallback)),
+  };
+  const hazards = reportHazards(form),
+    groups = climateReceptors(form, false),
+    sectors = climateReceptors(form, true),
+    risks = reportRisks(form);
+  const otherRisks = form.keyRisks.filter(risk => !form.priorityRiskIds.includes(risk.id));
+  const highCount = (period: string) =>
+    risks.filter(risk => ["high", "very_high"].includes(form.levels[`e1.${risk.id}.${period}`]?.value)).length;
+  const ratings = (base: string) => ({
+    value1: reportLevel(form, `${base}.likelihood`), value2: reportLevel(form, `${base}.frequency`),
+    value3: reportLevel(form, `${base}.intensity`),
+  });
+  const todayIds = new Set(climateHazards(form).map((hazard) => hazard.id)),
+    futureIds = new Set(climateHazards(form, true).map((hazard) => hazard.id));
+  const futureChanges = hazards.filter(
+    (hazard) => todayIds.has(hazard.id) && futureIds.has(hazard.id) && hazardIncreases(form, hazard.id),
+  );
+  return { form, hazards, groups, sectors, risks, otherRisks, highCount, ratings, todayIds, futureIds, futureChanges };
 }

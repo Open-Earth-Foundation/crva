@@ -1,13 +1,5 @@
 import type { AssessmentState, Step } from "./workflow";
-import {
-  AREA,
-  climateHazards,
-  climateReceptors,
-  impactBase,
-  levelIsSet,
-  matrixIsSet,
-  type AffectedArea,
-} from "./climate-model";
+import { AREA, climateHazards, climateReceptors, impactBase, levelIsSet, matrixIsSet, type AffectedArea } from "./climate-model";
 
 export function climateComplete(form: AssessmentState, step: Step): boolean {
   if (step === "b12" || step === "b22") {
@@ -19,9 +11,7 @@ export function climateComplete(form: AssessmentState, step: Step): boolean {
         const base = `${step}.${future ? "medium." : ""}${hazard.id}`;
         return (
           ["likelihood", "frequency", "intensity"].every((d) => levelIsSet(form, `${base}.${d}`)) &&
-          (future
-            ? Boolean(form.value(`${base}.timescale`, ""))
-            : Boolean(form.value(`b12.${hazard.id}.description`, "").trim()))
+          (future ? Boolean(form.value(`${base}.timescale`, "")) : Boolean(form.value(`b12.${hazard.id}.description`, "").trim()))
         );
       })
     );
@@ -35,16 +25,13 @@ export function climateComplete(form: AssessmentState, step: Step): boolean {
         const base = impactBase(step, h.id, r.id);
         return (
           form.levels[`${base}.impact`]?.value === "N/A" ||
-          Boolean(
-            form.value(`${base}.description`, "").trim() || form.levels[`${base}.impact`]?.reason?.trim(),
-          )
+          Boolean(form.value(`${base}.description`, "").trim() || form.levels[`${base}.impact`]?.reason?.trim())
         );
       }),
     );
   }
   if (step === "c13" || step === "c23")
-    return form
-      .value<AffectedArea[]>(`${step}.${step === "c23" ? "medium" : AREA}.affected_areas`, [])
+    return form.value<AffectedArea[]>(`${step}.${step === "c23" ? "medium" : AREA}.affected_areas`, [])
       .some((a) => a.name.trim() && a.hazards.length);
   return Object.keys(form.answers).some((k) => k.startsWith(`${step}.`));
 }
