@@ -9,7 +9,7 @@ import { crvaClient, type Crva } from "@/lib/crva/client";
 import { AppFrame } from "./app-frame";
 import styles from "./crva-hub.module.css";
 
-const STATUS_KIND = { draft: "neutral", generated: "good", submitted: "info" } as const;
+const STATUS_KIND = { draft: "neutral", generated: "good", ready_to_report: "info" } as const;
 
 /** The CRVA hub: the city's assessments, and a way to start a new one. */
 export function CrvaHub({ cityId }: { cityId: string }) {
