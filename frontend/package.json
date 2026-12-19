@@ -21,6 +21,7 @@
     "@open-earth-foundation/gds-react": "^0.1.2",
     "@open-earth-foundation/gds-tokens": "^0.1.2",
     "@tanstack/react-query": "^5.108.7",
+    "fflate": "0.8.4",
     "i18next": "^27.2.11",
     "next": "^16.5.1",
     "openapi-fetch": "^0.17.0",
