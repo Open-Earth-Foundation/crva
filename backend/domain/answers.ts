@@ -1,12 +1,5 @@
 import {
-  proposedAnswers,
-  termsKey,
-  type Answer,
-  type Factor,
-  type Inputs,
-  type Level,
-  type Risk,
-  type Suggestion,
+  proposedAnswers, termsKey, type Answer, type Factor, type Inputs, type Level, type Risk, type Suggestion,
   type Terms,
 } from "./workflow";
 
@@ -42,14 +35,10 @@ export function applySuggestions(saved: Inputs, suggestions: Suggestion[]): Inpu
   if (!terms.mappings.length && Array.isArray(proposed?.value)) {
     const mappings = proposed.value.flatMap((item): Terms["mappings"] => {
       if (!item || typeof item.term !== "string") return [];
-      const source = suggestions.find(
-        (s) => s.key === termsKey && (s.value as { term?: string } | null)?.term === item.term,
-      );
+      const source = suggestions.find((s) => s.key === termsKey && (s.value as { term?: string } | null)?.term === item.term);
       return [
         {
-          term: item.term,
-          ipccTerm: item.ipccTerm ?? null,
-          kind: "riskConcept",
+          term: item.term, ipccTerm: item.ipccTerm ?? null, kind: "riskConcept",
           status: item.ipccTerm ? "ok" : "choose",
           where: { documentId: source?.citation?.documentId ?? null, page: source?.citation?.page ?? null },
         },
@@ -63,11 +52,8 @@ export function applySuggestions(saved: Inputs, suggestions: Suggestion[]): Inpu
 
 export function userAnswer(value: unknown, previous?: Answer): Answer {
   return {
-    origin: previous?.origin ?? "user",
-    confirmed: true,
-    edited: !!previous && previous.origin !== "user",
-    sourceLink: previous?.sourceLink,
-    value,
+    origin: previous?.origin ?? "user", confirmed: true, edited: !!previous && previous.origin !== "user",
+    sourceLink: previous?.sourceLink, value,
   };
 }
 
@@ -84,9 +70,7 @@ export function changeTerms(inputs: Inputs, terms: Terms): Inputs {
 export function restoreDrafts<T extends Inputs>(saved: T): T {
   const levels = { ...saved.levels };
   const partial = saved.answers[priorityDraft]?.value;
-  const priorityRiskIds = Array.isArray(partial)
-    ? partial.filter((id) => saved.keyRisks.some((r) => r.id === id))
-    : saved.priorityRiskIds;
+  const priorityRiskIds = Array.isArray(partial) ? partial.filter((id) => saved.keyRisks.some((r) => r.id === id)) : saved.priorityRiskIds;
   for (const [key, answer] of Object.entries(saved.answers)) {
     if (!key.endsWith(levelDraftSuffix) || !answer.value || typeof answer.value !== "object") continue;
     const draft = answer.value as Level;
@@ -99,9 +83,7 @@ export function withLevel(inputs: Inputs, key: string, level: Level): Inputs {
   const draftKey = key + levelDraftSuffix;
   const complete = level.value && (level.value !== "N/A" || level.naReason?.trim());
   const answers =
-    complete && !inputs.answers[draftKey]
-      ? inputs.answers
-      : { ...inputs.answers, [draftKey]: userAnswer(complete ? null : level) };
+    complete && !inputs.answers[draftKey] ? inputs.answers : { ...inputs.answers, [draftKey]: userAnswer(complete ? null : level) };
   return { ...inputs, answers, levels: { ...inputs.levels, [key]: level } };
 }
 

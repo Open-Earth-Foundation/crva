@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET, POST } from "@/app/api/v1/city/[city]/crva/[...path]/route";
 import { SOURCE_INVENTORY_KEY } from "@domain/source-version";
-import { steps, required, type AssessmentForm, type Inputs } from "@domain/workflow";
+import { steps, required, type Taxonomy, type Inputs } from "@domain/workflow";
+import { testForm } from "./form";
 import { userAnswer } from "@domain/answers";
 import { contextDemo } from "@/lib/crva/context-demo";
 import { climateDemo } from "@/lib/crva/climate-demo";
@@ -11,43 +12,21 @@ import { prioritiesDemo } from "@/lib/crva/priorities-demo";
 import taxonomy from "../../backend/app/mock/fixtures/riverton/taxonomy.json";
 
 function completedInputs(): Inputs {
-  const inputs: Inputs = {
-    answers: {}, levels: {}, terms: { confirmed: false, mappings: [] },
-    adaptiveFactors: [], keyRisks: [], priorityRiskIds: [],
-  };
+  const form = testForm({ taxonomy: taxonomy as Taxonomy });
   for (const step of steps.filter(required)) {
-    const form = {
-      ...inputs, step, taxonomy, clima: false,
-      cityId: "riverton", documents: [], versions: [], suggestions: [],
-      crva: {
-        id: "one", cityId: "riverton", title: "Test", mode: "manual", aiConsent: false,
-        createdAt: "2026-12-15T12:00:00Z", resumeStep: step, status: "generated", partProgress: {},
-      },
-      coverage: { total: 0, covered: 0, rows: [], validation: "idle" },
-      confirm: vi.fn(), go: vi.fn(),
-      value: <T,>(key: string, fallback: T) => (inputs.answers[key]?.value ?? fallback) as T,
-      set: (key, value) => { inputs.answers[key] = userAnswer(value); },
-      setLevel: (key, value) => { inputs.levels[key] = value; },
-      setTerms: (terms) => { inputs.terms = terms; },
-      setFactors: (factors) => { inputs.adaptiveFactors = factors; },
-      setRisks: (risks) => { inputs.keyRisks = risks; },
-      setPriorities: (ids) => { inputs.priorityRiskIds = ids; },
-      setSource: vi.fn(),
-    } as AssessmentForm;
+    form.step = step;
     if (step.startsWith("a")) contextDemo(form);
     else if (/^[bc]/.test(step)) climateDemo(form);
     else prioritiesDemo(form);
   }
-  return inputs;
+  const { answers, levels, terms, adaptiveFactors, keyRisks, priorityRiskIds } = form;
+  return { answers, levels, terms, adaptiveFactors, keyRisks, priorityRiskIds };
 }
 
 type Ctx = Parameters<typeof GET>[1];
 const ctx = (city: string, path: string[]) => ({ params: Promise.resolve({ city, path }) }) as Ctx;
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-});
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("CRVA proxy", () => {
   it("forwards to the CRVA API with the token, the city and the scenario", async () => {
@@ -75,8 +54,7 @@ describe("CRVA proxy", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const req = new NextRequest("http://app/api/v1/city/c/crva/crva", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
+      method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ title: "CRVA 2026" }),
     });
     const res = await POST(req, ctx("c", ["crva"]));
@@ -143,7 +121,10 @@ describe("CRVA proxy", () => {
   });
 
   it("fails closed when current source documents cannot be checked", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
+    const fetchMock = vi.fn(async (url: URL, init?: RequestInit) => {
+      expect(init?.method).not.toBe("POST");
+      return url.pathname.endsWith("/versions") ? Response.json([{ version: 1 }]) : new Response(null, { status: 503 });
+    });
     vi.stubGlobal("fetch", fetchMock);
     const response = await POST(new NextRequest("http://app/api", { method: "POST" }), ctx("city", ["crva", "one", "ready-to-report"]));
     expect(response.status).toBe(502);

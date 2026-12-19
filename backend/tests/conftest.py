@@ -21,10 +21,7 @@ def raw_client():
 
 @pytest.fixture
 def client():
-    with TestClient(
-        create_app(),
-        headers={"Authorization": "Bearer test", "X-City-Id": "city-1"},
-    ) as c:
+    with TestClient(create_app(), headers={"Authorization": "Bearer test", "X-City-Id": "city-1"}) as c:
         yield c
 
 
@@ -32,13 +29,7 @@ def client():
 def crva_id(client):
     """Id of a fresh Riverton CRVA owned by city-1."""
     created = client.post(
-        "/crva",
-        json={
-            "cityId": "city-1",
-            "title": "Riverton CRVA",
-            "mode": "clima",
-            "aiConsent": True,
-        },
+        "/crva", json={"cityId": "city-1", "title": "Riverton CRVA", "mode": "clima", "aiConsent": True}
     )
     return created.json()["id"]
 
@@ -48,11 +39,6 @@ PDF = ("cap-2020.pdf", b"%PDF-1.4", "application/pdf")
 
 def upload(client, crva_id, details=None, file=PDF, headers=None):
     data = {"details": json.dumps(details)} if details is not None else None
-    r = client.post(
-        f"/crva/{crva_id}/documents",
-        files={"file": file},
-        data=data,
-        headers=headers,
-    )
+    r = client.post(f"/crva/{crva_id}/documents", files={"file": file}, data=data, headers=headers)
     assert r.status_code == 202, r.text
     return r.json()

@@ -5,8 +5,7 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field
 
-from app.contract import examples
-from app.contract.base import ApiModel
+from app.contract.base import ApiModel, example
 from app.contract.steps import Step
 
 Mode = Literal["clima", "manual"]
@@ -22,9 +21,7 @@ class Crva(ApiModel):
     status: CrvaStatus
     mode: Mode
     ai_consent: bool
-    part_progress: dict[str, int] = Field(
-        description="Percent done per part letter A to E."
-    )
+    part_progress: dict[str, int] = Field(description="Percent done per part letter A to E.")
     resume_step: Step | None
     created_at: datetime
 
@@ -32,7 +29,7 @@ class Crva(ApiModel):
 class CrvaCreate(ApiModel):
     """Body of POST /crva. The X-City-Id header wins over `cityId`."""
 
-    model_config = ConfigDict(json_schema_extra={"examples": [examples.CRVA_CREATE]})
+    model_config = example("CrvaCreate")
 
     city_id: str
     title: str = Field(min_length=1)

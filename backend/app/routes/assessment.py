@@ -15,9 +15,7 @@ from app.mock.store import store
 
 PARTS = ("A", "B", "C", "D", "E")
 
-router = APIRouter(
-    tags=["assessment"], dependencies=[Depends(require_bearer), Depends(city_id)]
-)
+router = APIRouter(tags=["assessment"], dependencies=[Depends(require_bearer), Depends(city_id)])
 
 
 def get_owned_crva(crva_id: str, city: str) -> dict:
@@ -33,17 +31,11 @@ def allows_ai(crva: dict) -> bool:
 
 
 def source_snapshot(crva_id: str) -> dict:
-    return {
-        key: deepcopy(doc)
-        for key, doc in store.documents.items()
-        if doc["crva_id"] == crva_id
-    }
+    return {key: deepcopy(doc) for key, doc in store.documents.items() if doc["crva_id"] == crva_id}
 
 
 @router.get("/crva", response_model=list[Crva])
-async def list_crvas(
-    city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> list[dict]:
+async def list_crvas(city: str = Depends(city_id), sc: Scenario = Depends(scenario)) -> list[dict]:
     await simulate_latency(sc)
     return [c for c in store.crvas.values() if c["city_id"] == city]
 
@@ -67,19 +59,14 @@ async def create_crva(
 
 
 @router.get("/crva/{crva_id}", response_model=Crva)
-async def get_crva(
-    crva_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> dict:
+async def get_crva(crva_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)) -> dict:
     await simulate_latency(sc)
     return get_owned_crva(crva_id, city)
 
 
 @router.patch("/crva/{crva_id}", response_model=Crva)
 async def update_crva(
-    crva_id: str,
-    body: CrvaPatch,
-    city: str = Depends(city_id),
-    sc: Scenario = Depends(scenario),
+    crva_id: str, body: CrvaPatch, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
 ) -> dict:
     await simulate_latency(sc)
     crva = get_owned_crva(crva_id, city)
@@ -99,8 +86,7 @@ async def delete_crva(
     crva = get_owned_crva(crva_id, city)
     if crva["status"] != "draft":
         raise HTTPException(
-            status_code=409,
-            detail=f"Only a draft CRVA can be deleted (status is {crva['status']!r})",
+            status_code=409, detail=f"Only a draft CRVA can be deleted (status is {crva['status']!r})"
         )
     store.delete_crva(crva_id)
     return Response(status_code=204)
@@ -128,9 +114,7 @@ def summary(version: dict) -> dict:
 
 
 @router.post("/crva/{crva_id}/generate", response_model=CrvaVersion)
-async def generate_crva(
-    crva_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> dict:
+async def generate_crva(crva_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)) -> dict:
     """Freeze the CRVA as a new version; `draft` or `generated` becomes `generated`.
 
     Synchronous. Allowed with missing or unconfirmed answers: the version lists
@@ -146,9 +130,7 @@ async def generate_crva(
     version = {
         "version": len(versions) + 1,
         "created_at": datetime.now(UTC),
-        "unconfirmed": sorted(
-            k for k, a in inputs["answers"].items() if not a.confirmed
-        ),
+        "unconfirmed": sorted(k for k, a in inputs["answers"].items() if not a.confirmed),
         "ready_at": None,
         "_sources": source_snapshot(crva_id),
         **inputs,
@@ -169,10 +151,7 @@ async def list_versions(
 
 @router.get("/crva/{crva_id}/versions/{version}", response_model=CrvaVersionBundle)
 async def get_version(
-    crva_id: str,
-    version: int,
-    city: str = Depends(city_id),
-    sc: Scenario = Depends(scenario),
+    crva_id: str, version: int, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
 ) -> dict:
     """One version with its frozen inputs. Unknown version is `404`."""
     await simulate_latency(sc)
@@ -199,16 +178,11 @@ async def mark_ready_to_report(
     if crva["status"] != "generated":
         raise HTTPException(
             status_code=409,
-            detail=(
-                "Only a generated CRVA can be marked ready to report "
-                f"(status is {crva['status']!r})"
-            ),
+            detail=("Only a generated CRVA can be marked ready to report " f"(status is {crva['status']!r})"),
         )
     latest = store.versions[crva_id][-1]
     if latest["_sources"] != source_snapshot(crva_id):
-        raise HTTPException(
-            status_code=409, detail="Source documents changed. Generate a new version."
-        )
+        raise HTTPException(status_code=409, detail="Source documents changed. Generate a new version.")
     crva["status"] = "ready_to_report"
     latest["ready_at"] = datetime.now(UTC)
     return {"version": latest["version"], "ready_at": latest["ready_at"]}

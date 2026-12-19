@@ -13,13 +13,9 @@ from app.main import create_app
 from tests.contract.conftest import BASE_URL, CONTRACT_HEADERS
 
 if BASE_URL:
-    schema = schemathesis.openapi.from_url(
-        f"{BASE_URL.rstrip('/')}/openapi.json", headers=CONTRACT_HEADERS
-    )
+    schema = schemathesis.openapi.from_url(f"{BASE_URL.rstrip('/')}/openapi.json", headers=CONTRACT_HEADERS)
 else:
-    schema = schemathesis.openapi.from_asgi(
-        "/openapi.json", create_app(), headers=CONTRACT_HEADERS
-    )
+    schema = schemathesis.openapi.from_asgi("/openapi.json", create_app(), headers=CONTRACT_HEADERS)
 pytestmark = pytest.mark.contract
 
 schema = schema.exclude(method="POST", path="/crva/{crva_id}/documents")
@@ -30,14 +26,7 @@ RESERVED_CRVA_IDS = {"taxonomy", "fields"}
 
 
 @schema.parametrize()
-@settings(
-    max_examples=25,
-    deadline=None,
-    suppress_health_check=[HealthCheck.function_scoped_fixture],
-)
+@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
 def test_operation_conforms_to_schema(case):
     assume((case.path_parameters or {}).get("crva_id") not in RESERVED_CRVA_IDS)
-    case.call_and_validate(
-        headers=CONTRACT_HEADERS,
-        checks=[not_a_server_error, response_schema_conformance],
-    )
+    case.call_and_validate(headers=CONTRACT_HEADERS, checks=[not_a_server_error, response_schema_conformance])

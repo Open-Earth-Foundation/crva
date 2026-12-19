@@ -8,27 +8,18 @@ from app.mock.scenarios import Scenario
 from app.mock.store import store
 from app.routes.extraction import build_result, current_status
 
-TEXT_FIELDS = {
-    "a1.riverton_city.description": "A1.1",
-    "a21.riverton_city.location": "A2.1a",
-}
+TEXT_FIELDS = {"a1.riverton_city.description": "A1.1", "a21.riverton_city.location": "A2.1a"}
 
 
 def checked_text(result: ExtractionResult, field_id: str) -> dict | None:
     for observation in result.observations:
-        if (
-            observation.field_id != field_id
-            or observation.verification.status != "verified"
-        ):
+        if observation.field_id != field_id or observation.verification.status != "verified":
             continue
         value = observation.printed.value
         if not isinstance(value, str) or not value.strip():
             continue
         for evidence in result.evidence:
-            if (
-                evidence.id == observation.claim_evidence.value
-                and evidence.quote.strip()
-            ):
+            if evidence.id == observation.claim_evidence.value and evidence.quote.strip():
                 return {
                     "value": value,
                     "citation": {
@@ -57,22 +48,14 @@ def suggestions_for(crva_id: str, step: str, scenario: Scenario) -> list[dict]:
         return items
     for run in reversed(store.runs.values()):
         doc = store.documents.get(run["document_id"])
-        if (
-            not doc
-            or doc["crva_id"] != crva_id
-            or doc["file"] != "climate_action_plan_2020.pdf"
-        ):
+        if not doc or doc["crva_id"] != crva_id or doc["file"] != "climate_action_plan_2020.pdf":
             continue
         result = (
-            ExtractionResult.model_validate(build_result(run))
-            if current_status(run) == "completed"
-            else None
+            ExtractionResult.model_validate(build_result(run)) if current_status(run) == "completed" else None
         )
         for item in items:
             if field_id := TEXT_FIELDS.get(item["key"]):
                 draft = checked_text(result, field_id) if result else None
-                item.update(
-                    draft or {"value": None, "citation": None, "noEvidence": True}
-                )
+                item.update(draft or {"value": None, "citation": None, "noEvidence": True})
         break
     return items

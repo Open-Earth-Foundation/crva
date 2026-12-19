@@ -2,26 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { crvaClient, result } from "@/api/client";
-import {
-  changeTerms,
-  factorKey,
-  progressKey,
-  riskKey,
-  userAnswer,
-  withLevel,
-  withPriorities,
-} from "@domain/answers";
+import { changeTerms, factorKey, progressKey, riskKey, userAnswer, withLevel, withPriorities } from "@domain/answers";
 import { persist } from "@/api/assessment-api";
 import { progressFor } from "@domain/progress";
 import { reassessRiskChanges } from "@domain/priorities-model";
 import {
-  assessmentState,
-  termsKey,
-  type Answer,
-  type AssessmentData,
-  type AssessmentForm,
-  type Inputs,
-  type Step,
+  assessmentState, termsKey, type Answer, type AssessmentData, type AssessmentForm, type Inputs, type Step,
 } from "@domain/workflow";
 
 export function useAnswers(initial: AssessmentData, saved: Inputs, step?: Step) {
@@ -68,12 +54,7 @@ export function useAnswers(initial: AssessmentData, saved: Inputs, step?: Step) 
           written.current = snapshot;
         }
         if (nextStep && lastStep.current !== nextStep) {
-          await result(
-            api.PATCH("/crva/{crva_id}", {
-              params: { path: { crva_id: crva.id } },
-              body: { resumeStep: nextStep },
-            }),
-          );
+          await result(api.PATCH("/crva/{crva_id}", { params: { path: { crva_id: crva.id } }, body: { resumeStep: nextStep } }));
           lastStep.current = nextStep;
         }
       } while (latest.current !== written.current || resume.current !== lastStep.current);
@@ -89,9 +70,7 @@ export function useAnswers(initial: AssessmentData, saved: Inputs, step?: Step) 
           return false;
         },
       )
-      .finally(() => {
-        request.current = null;
-      });
+      .finally(() => { request.current = null; });
     return request.current;
   }, [api, crva.id, readonly, initial.taxonomy, initial.clima]);
 
@@ -109,15 +88,10 @@ export function useAnswers(initial: AssessmentData, saved: Inputs, step?: Step) 
         event.returnValue = true;
       }
     };
-    const persistOnHide = () => {
-      if (document.visibilityState === "hidden" && latest.current !== initial) void flush();
-    };
+    const persistOnHide = () => { if (document.visibilityState === "hidden" && latest.current !== initial) void flush(); };
     window.addEventListener("beforeunload", warn);
     document.addEventListener("visibilitychange", persistOnHide);
-    return () => {
-      window.removeEventListener("beforeunload", warn);
-      document.removeEventListener("visibilitychange", persistOnHide);
-    };
+    return () => { window.removeEventListener("beforeunload", warn); document.removeEventListener("visibilitychange", persistOnHide); };
   }, [flush, readonly, initial]);
 
   const methods = useMemo(() => {
@@ -128,34 +102,23 @@ export function useAnswers(initial: AssessmentData, saved: Inputs, step?: Step) 
       set: (key, value) => answer(key, (old) => userAnswer(value, old)),
       confirm: (key) => {
         if (key === termsKey) {
-          change((prev) =>
-            changeTerms(prev, {
-              ...prev.terms,
-              confirmed: prev.terms.mappings.every((mapping) => !!mapping.ipccTerm),
-            }),
-          );
+          change((prev) => changeTerms(prev, { ...prev.terms, confirmed: prev.terms.mappings.every((mapping) => !!mapping.ipccTerm) }));
         } else answer(key, (old) => ({ ...(old ?? userAnswer(null)), confirmed: true }));
       },
-      setSource: (key, reference) =>
-        answer(key, (old) => ({ ...(old ?? userAnswer(null)), sourceLink: reference })),
+      setSource: (key, reference) => answer(key, (old) => ({ ...(old ?? userAnswer(null)), sourceLink: reference })),
       setTerms: (terms) => change((prev) => changeTerms(prev, terms)),
       setLevel: (key, level) => change((prev) => withLevel(prev, key, level)),
       setFactors: (adaptiveFactors) =>
         change((prev) => ({
-          ...prev,
-          adaptiveFactors,
+          ...prev, adaptiveFactors,
           answers: { ...prev.answers, [factorKey]: userAnswer(adaptiveFactors, prev.answers[factorKey]) },
         })),
       setRisks: (keyRisks) =>
         change((prev) => {
           const reassessed = reassessRiskChanges(prev, keyRisks);
           const ids = reassessed.priorityRiskIds.filter((id) => keyRisks.some((r) => r.id === id));
-          const next =
-            ids.length === reassessed.priorityRiskIds.length ? reassessed : withPriorities(reassessed, ids);
-          return {
-            ...next,
-            answers: { ...next.answers, [riskKey]: userAnswer(next.keyRisks, prev.answers[riskKey]) },
-          };
+          const next = ids.length === reassessed.priorityRiskIds.length ? reassessed : withPriorities(reassessed, ids);
+          return { ...next, answers: { ...next.answers, [riskKey]: userAnswer(next.keyRisks, prev.answers[riskKey]) } };
         }),
       setPriorities: (ids) => change((prev) => withPriorities(prev, ids)),
     } satisfies Pick<

@@ -1,11 +1,4 @@
-import {
-  CONTEXT_AREA,
-  RIVERTON_BOUNDARY,
-  contextGroups,
-  contextSectors,
-  groupListKey,
-  sectorListKey,
-} from "@domain/context-model";
+import { CONTEXT_AREA, RIVERTON_BOUNDARY, contextGroups, contextSectors, groupListKey, sectorListKey } from "@domain/context-model";
 import type { AssessmentForm } from "@domain/workflow";
 
 /** Local demonstration entries: no extraction, inference or network request. */
@@ -13,10 +6,7 @@ export function contextDemo(form: AssessmentForm) {
   const fill = (name: string, value: unknown, source?: string) => {
     const current = form.value<unknown>(name, null);
     if (
-      current !== null &&
-      current !== undefined &&
-      current !== "" &&
-      (!Array.isArray(current) || current.length)
+      current !== null && current !== undefined && current !== "" && (!Array.isArray(current) || current.length)
     )
       return;
     form.set(name, value);
@@ -28,15 +18,7 @@ export function contextDemo(form: AssessmentForm) {
     if (!form.terms.mappings.length)
       form.setTerms({
         confirmed: true,
-        mappings: [
-          {
-            term: "Threat level",
-            ipccTerm: "hazard",
-            kind: "riskConcept",
-            status: "ok",
-            where: { documentId: null, page: 12 },
-          },
-        ],
+        mappings: [{ term: "Threat level", ipccTerm: "hazard", kind: "riskConcept", status: "ok", where: { documentId: null, page: 12 } }],
       });
   }
   if (form.step === "a21") {
@@ -49,23 +31,14 @@ export function contextDemo(form: AssessmentForm) {
       key("a21", "natural_features"),
       [
         {
-          type: "river",
-          name: "River Meri",
-          effect: "both",
+          type: "river", name: "River Meri", effect: "both",
           description: "Moderates heat, but autumn storms push water into low-lying districts.",
         },
         {
-          type: "river",
-          name: "Lowmoor channel",
-          effect: "makes_worse",
+          type: "river", name: "Lowmoor channel", effect: "makes_worse",
           description: "Floods often; many informal settlements are on its banks.",
         },
-        {
-          type: "park",
-          name: "Parks and green corridors",
-          effect: "reduces",
-          description: "Cool the air and soak up rainwater.",
-        },
+        { type: "park", name: "Parks and green corridors", effect: "reduces", description: "Cool the air and soak up rainwater." },
       ],
       "Climate Action Plan 2020 · p. 14–50",
     );
@@ -78,13 +51,7 @@ export function contextDemo(form: AssessmentForm) {
     );
     fill(
       key("a22", "age_profile"),
-      {
-        bands: ["0–14", "15–29", "30–44", "45–64", "65+"].map((band, i) => ({
-          band,
-          percent: [15, 22, 23, 22, 18][i],
-        })),
-        year: 2022,
-      },
+      { bands: ["0–14", "15–29", "30–44", "45–64", "65+"].map((band, i) => ({ band, percent: [15, 22, 23, 22, 18][i] })), year: 2022 },
       "Census 2022 · National Statistics Office",
     );
     fill(
@@ -101,19 +68,12 @@ export function contextDemo(form: AssessmentForm) {
   }
   if (form.step === "a23") {
     for (const [field, value, unit, year] of [
-      ["poverty", 22, "% residents", 2019],
-      ["unemployment", 7.5, "%", 2019],
-      ["informal_work", 34, "% workers", 2019],
-      ["higher_education", 38, "% adults", 2022],
-      ["informal_settlements", 7, "% residents", 2022],
-      ["food_insecurity", 9, "% households", 2023],
+      ["poverty", 22, "% residents", 2019], ["unemployment", 7.5, "%", 2019],
+      ["informal_work", 34, "% workers", 2019], ["higher_education", 38, "% adults", 2022],
+      ["informal_settlements", 7, "% residents", 2022], ["food_insecurity", 9, "% households", 2023],
       ["median_household_income", 1250000, "MRD", 2023],
     ])
-      fill(
-        key("a23", String(field)),
-        { value, unit, year },
-        "Census 2022 · Climate Action Plan 2020 · Social vulnerability index 2023",
-      );
+      fill(key("a23", String(field)), { value, unit, year }, "Census 2022 · Climate Action Plan 2020 · Social vulnerability index 2023");
     fill(
       key("a23", "livelihoods"),
       "Most residents work in services, commerce and public administration. Many low-income residents work informally in construction, domestic work, delivery and street vending.",
@@ -150,11 +110,7 @@ export function contextDemo(form: AssessmentForm) {
     );
     fill(
       "a24.energy.key_assets",
-      [
-        "Power substations and distribution network",
-        "Thermal power plants on the river",
-        "Street lighting network",
-      ],
+      ["Power substations and distribution network", "Thermal power plants on the river", "Street lighting network"],
       "Climate Action Plan 2020 · p. 21–22",
     );
     fill(
@@ -163,8 +119,7 @@ export function contextDemo(form: AssessmentForm) {
       "Climate Action Plan 2020 · p. 26–27",
     );
     fill("a24.healthcare.key_assets", [
-      "Riverton General and Eastside hospitals",
-      "14 primary health centres",
+      "Riverton General and Eastside hospitals", "14 primary health centres",
       "Ambulance base and emergency coordination centre",
     ]);
     fill(
@@ -172,8 +127,7 @@ export function contextDemo(form: AssessmentForm) {
       "Most homes are low-rise. About 7% of residents live in informal settlements, many of them in low-lying areas along the Lowmoor channel that flood often.",
     );
     fill("a24.residential.key_assets", [
-      "Informal settlements in Lowmoor and Dockside",
-      "Social housing estates in Northgate",
+      "Informal settlements in Lowmoor and Dockside", "Social housing estates in Northgate",
       "Older multi-storey blocks in the centre",
     ]);
     fill(
@@ -187,37 +141,20 @@ export function contextDemo(form: AssessmentForm) {
       fill(groupListKey, ["older_people", "people_in_poverty", "informal_workers", "homeless_people"]);
     for (const [id, description, location, size] of [
       [
-        "older_people",
-        "More at risk in heatwaves, especially if living alone or with health problems.",
-        "Spread across the city; more in the centre",
-        0.18,
+        "older_people", "More at risk in heatwaves, especially if living alone or with health problems.",
+        "Spread across the city; more in the centre", 0.18,
       ],
       [
-        "people_in_poverty",
-        "Less able to prepare for or recover from floods and heat; often in poorer housing.",
-        "Eastern districts",
-        0.22,
+        "people_in_poverty", "Less able to prepare for or recover from floods and heat; often in poorer housing.",
+        "Eastern districts", 0.22,
       ],
-      [
-        "informal_workers",
-        "Lose income when hazards stop work; many jobs are outdoors with no protection.",
-        "Across the city",
-        0.34,
-      ],
-      [
-        "homeless_people",
-        "Directly exposed to heat, cold and storms with little shelter.",
-        "Centre and transport hubs",
-        null,
-      ],
+      ["informal_workers", "Lose income when hazards stop work; many jobs are outdoors with no protection.", "Across the city", 0.34],
+      ["homeless_people", "Directly exposed to heat, cold and storms with little shelter.", "Centre and transport hubs", null],
     ] as const) {
       fill(`a25.${id}.description`, description, "Climate Action Plan 2020 · p. 38–42");
       fill(`a25.${id}.location`, location);
       if (size !== null)
-        fill(`a25.${id}.size`, {
-          value: size,
-          unit: id === "informal_workers" ? "share of workers" : "share of residents",
-        });
+        fill(`a25.${id}.size`, { value: size, unit: id === "informal_workers" ? "share of workers" : "share of residents" });
     }
     fill(
       key("a25", "groups_vs_risk_areas"),

@@ -9,3 +9,7 @@ export function downloadFile(content: BlobPart, filename: string, type: string) 
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
+
+export function downloadJson(value: unknown, filename: string) {
+  downloadFile(JSON.stringify(value, null, 2), filename, "application/json");
+}

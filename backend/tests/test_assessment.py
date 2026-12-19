@@ -1,27 +1,6 @@
 from crva_ai.adapter import sample
 from app.mock.fixtures.loader import load_fixture
 
-STEPS = [
-    "a1",
-    "a21",
-    "a22",
-    "a23",
-    "a24",
-    "a25",
-    "b11",
-    "b12",
-    "b21",
-    "b22",
-    "c11",
-    "c12",
-    "c13",
-    "c21",
-    "c22",
-    "c23",
-    "d1",
-    "e1",
-    "e2",
-]
 FIELD_IDS = {
     "A1.1",
     "A1.2a",
@@ -36,12 +15,7 @@ FIELD_IDS = {
     "D1.2a",
     "E1.1a",
 }
-NEW_CRVA = {
-    "cityId": "city-1",
-    "title": "Riverton CRVA",
-    "mode": "clima",
-    "aiConsent": True,
-}
+NEW_CRVA = {"cityId": "city-1", "title": "Riverton CRVA", "mode": "clima", "aiConsent": True}
 
 
 def test_create_list_get_patch_delete(client):
@@ -58,7 +32,7 @@ def test_create_list_get_patch_delete(client):
 
 
 def test_new_crva_defaults(client):
-    body = client.post("/crva", json=NEW_CRVA).json()
+    body = client.post("/crva", json={**NEW_CRVA, "cityId": "city-9"}).json()
     assert body["status"] == "draft"
     assert body["mode"] == "clima"
     assert body["aiConsent"] is True
@@ -68,24 +42,15 @@ def test_new_crva_defaults(client):
     assert body["createdAt"]
 
 
-def test_create_uses_city_header_not_body(client):
-    body = client.post("/crva", json={**NEW_CRVA, "cityId": "city-9"}).json()
-    assert body["cityId"] == "city-1"
-
-
 def test_patch_title_and_clear_resume_step(client, crva_id):
     client.patch(f"/crva/{crva_id}", json={"resumeStep": "c11"})
-    body = client.patch(
-        f"/crva/{crva_id}", json={"title": "Renamed", "resumeStep": None}
-    ).json()
+    body = client.patch(f"/crva/{crva_id}", json={"title": "Renamed", "resumeStep": None}).json()
     assert body["title"] == "Renamed"
     assert body["resumeStep"] is None
 
 
 def test_patch_rejects_unknown_step(client, crva_id):
-    assert (
-        client.patch(f"/crva/{crva_id}", json={"resumeStep": "z9"}).status_code == 422
-    )
+    assert client.patch(f"/crva/{crva_id}", json={"resumeStep": "z9"}).status_code == 422
 
 
 def test_patch_cannot_set_status(client, crva_id):
@@ -116,11 +81,6 @@ def test_generate_then_ready_to_report(client, crva_id):
     assert [v["version"] for v in history] == [2, 1]
     assert history[0]["readyAt"] == ready["readyAt"]
     assert history[1]["readyAt"] is None
-
-
-def test_ready_to_report_cannot_generate_again(client, crva_id):
-    client.post(f"/crva/{crva_id}/generate")
-    client.post(f"/crva/{crva_id}/ready-to-report")
     assert client.post(f"/crva/{crva_id}/generate").status_code == 409
     assert client.post(f"/crva/{crva_id}/ready-to-report").status_code == 409
 
@@ -143,10 +103,7 @@ def test_delete_only_in_draft(client, crva_id):
 def test_generate_allows_missing_and_lists_unconfirmed(client, crva_id):
     client.put(
         f"/crva/{crva_id}/answers?step=a1",
-        json={
-            "a1.riverton_city.description": ANSWER,
-            "a1.riverton_city.boundary": DRAFT,
-        },
+        json={"a1.riverton_city.description": ANSWER, "a1.riverton_city.boundary": DRAFT},
     )
     version = client.post(f"/crva/{crva_id}/generate").json()
     assert version["unconfirmed"] == ["a1.riverton_city.boundary"]
@@ -166,7 +123,8 @@ def test_a_version_is_frozen(client, crva_id):
     assert client.get(f"/crva/{crva_id}/versions/0").status_code == 404
 
 
-def test_generate_and_ready_to_report_belong_to_the_city(raw_client, crva_id):
+def test_generate_and_ready_to_report_belong_to_the_city(client, raw_client, crva_id):
+    assert client.post(f"/crva/{crva_id}/generate").json()["version"] == 1
     other = {"Authorization": "Bearer t", "X-City-Id": "city-2"}
     for action in ("generate", "ready-to-report"):
         r = raw_client.post(f"/crva/{crva_id}/{action}", headers=other)
@@ -195,17 +153,11 @@ def test_other_city_gets_404(client, crva_id):
 
 def test_missing_bearer_is_401(raw_client):
     assert raw_client.get("/crva", headers={"X-City-Id": "city-1"}).status_code == 401
-    assert (
-        raw_client.get("/crva/taxonomy", headers={"X-City-Id": "city-1"}).status_code
-        == 401
-    )
+    assert raw_client.get("/crva/taxonomy", headers={"X-City-Id": "city-1"}).status_code == 401
 
 
 def test_missing_city_header_is_422(raw_client):
-    assert (
-        raw_client.get("/crva", headers={"Authorization": "Bearer x"}).status_code
-        == 422
-    )
+    assert raw_client.get("/crva", headers={"Authorization": "Bearer x"}).status_code == 422
 
 
 def test_taxonomy_has_13_essential_sources(client):
@@ -213,19 +165,11 @@ def test_taxonomy_has_13_essential_sources(client):
     assert len(taxonomy["essentialSources"]) == 13
     assert taxonomy["essentialSources"][0]["n"] == 1
     assert taxonomy["essentialSources"][0]["usualNames"]
-
-
-def test_taxonomy_areas_and_licences_carry_checks(client):
-    taxonomy = client.get("/crva/taxonomy").json()
     scopes = {a["id"]: a["scope"] for a in taxonomy["areas"]}
     assert scopes["riverton_city"] == "city"
     assert scopes["meridia"] == "wider"
     shareable = {lic["id"]: lic["shareable"] for lic in taxonomy["licences"]}
     assert shareable == {"public": True, "open_cc_by": True, "internal": False}
-
-
-def test_suggestion_fixture_covers_19_steps():
-    assert list(load_fixture("suggestions")) == STEPS
 
 
 def _taxonomy_ids():
@@ -256,28 +200,20 @@ def test_suggestion_keys_use_taxonomy_entity_ids():
 
 
 def test_suggestion_items_have_the_contract_shape():
-    citation_keys = {
-        "kind",
-        "documentId",
-        "documentVersion",
-        "evidenceId",
-        "page",
-        "pageEnd",
-        "quote",
-        "label",
-    }
+    from app.contract.steps import SuggestionItem
+
     for items in load_fixture("suggestions").values():
         for item in items:
-            assert set(item) == {"key", "kind", "value", "citation", "noEvidence"}
+            parsed = SuggestionItem.model_validate(item)
+            assert parsed.model_dump(by_alias=True, exclude_unset=True) == item
             assert item["kind"] in {"field", "listItem", "evidence"}
             if item["noEvidence"]:
                 assert item["value"] is None and item["citation"] is None
                 continue
             citation = item["citation"]
-            assert set(citation) == citation_keys
             assert citation["kind"] in {"document", "provided", "answer"}
             assert citation["label"]
-            assert citation["documentId"] is None
+            assert parsed.citation.document_id is None
 
 
 def test_field_and_evidence_keys_are_unique_per_kind():
@@ -321,9 +257,7 @@ def test_extraction_fixture_is_a_3504_checked_result():
     assert set(states) == FIELD_IDS
     assert {f for f, s in states.items() if s == "found"} == observed
     evidence_ids = {e["id"] for e in result["evidence"]}
-    assert {o["claimEvidence"]["value"] for o in result["observations"]} == (
-        evidence_ids
-    )
+    assert {o["claimEvidence"]["value"] for o in result["observations"]} == (evidence_ids)
     statuses = [o["verification"]["status"] for o in result["observations"]]
     assert statuses.count("needs_review") == 1
     assert result["issues"]

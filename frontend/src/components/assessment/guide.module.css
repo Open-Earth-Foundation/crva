@@ -1,129 +1,32 @@
-.guide {
-  position: sticky;
-  top: calc(var(--topbar) + 10px);
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
-  gap: 8px;
-  overflow-y: auto;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  max-height: calc(100dvh - var(--topbar) - 24px);
-  color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.5;
+.guide { position: sticky; top: calc(var(--topbar) + 10px); min-width: 0; display: flex; flex-direction: column;
+  padding: 12px; gap: 8px; overflow-y: auto; background: white; border: 1px solid var(--line); border-radius: 6px;
+  max-height: calc(100dvh - var(--topbar) - 24px); color: var(--muted); font-size: 0.875rem; line-height: 1.5;
 }
-.guide:has(.messages) {
-  height: min(660px, calc(100dvh - var(--topbar) - 212px));
-  min-height: 375px;
-}
-.guide strong {
-  font-size: 1rem;
-  color: var(--ink);
-  line-height: 1.2;
-}
-.guide input {
-  padding-inline: 16px;
-}
-.guide input::placeholder {
-  font-style: italic;
-}
-.guide details {
-  border-top: 1px solid var(--line);
-  padding-block: 10px;
-}
-.guide summary {
-  font-weight: 550;
-  color: var(--ink);
-}
-.guide details p {
-  margin-top: 8px;
-}
-.messages {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 8px;
-  overflow-y: auto;
-  min-height: 90px;
-}
-.message {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  margin-right: 2px;
-}
-.question {
-  margin: 0 0 8px 32px;
-  padding: 12px;
-  background: var(--soft);
-  border-radius: 6px;
-}
-.label {
-  text-align: center;
-}
-.references,
-.quick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  padding-top: 6px;
-}
-.references > div,
-.quick > div {
-  width: 100%;
-}
-.quick {
-  border-top: 1px solid var(--line);
-  gap: 8px;
-}
-.quick button {
-  padding: 6px 12px;
-}
-.ask {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 66px;
-  gap: 8px;
-}
-.toggle {
-  display: none;
-}
+.guide:has(.messages) { height: min(660px, calc(100dvh - var(--topbar) - 212px)); min-height: 375px; }
+.guide strong { font-size: 1rem; color: var(--ink); line-height: 1.2; }
+.guide input { padding-inline: 16px; }
+.guide input::placeholder { font-style: italic; }
+.guide details { border-top: 1px solid var(--line); padding-block: 10px; }
+.guide summary { font-weight: 550; color: var(--ink); }
+.guide details p { margin-top: 8px; }
+.messages { display: flex; flex: 1; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 90px; }
+.message { padding: 12px; border: 1px solid var(--line); border-radius: 6px; margin-right: 2px; }
+.question { margin: 0 0 8px 32px; padding: 12px; background: var(--soft); border-radius: 6px; }
+.label { text-align: center; }
+.references, .quick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-top: 6px; }
+.references > div, .quick > div { width: 100%; }
+.quick { border-top: 1px solid var(--line); gap: 8px; }
+.quick button { padding: 6px 12px; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) 66px; gap: 8px; }
+.toggle { display: none; }
 @media (max-width: 1100px) {
-  .guide[data-expanded="false"] > :not(.toggle) {
-    display: none;
+  .guide[data-expanded="false"] > :not(.toggle) { display: none; }
+  .guide[data-expanded="false"] { height: auto; min-height: 0; }
+  .toggle { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-height: 32px; border: 0;
+    background: none; padding: 0; color: var(--ink); font-weight: 600;
   }
-  .guide[data-expanded="false"] {
-    height: auto;
-    min-height: 0;
-  }
-  .toggle {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    align-items: center;
-    min-height: 32px;
-    border: 0;
-    background: none;
-    padding: 0;
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .toggle span {
-    font-size: 1.25rem;
-  }
-  .guide {
-    position: static;
-    max-height: 420px;
-  }
-  .guide:has(.messages) {
-    height: auto;
-    min-height: 0;
-  }
-  .messages {
-    flex: auto;
-    max-height: 120px;
-  }
+  .toggle span { font-size: 1.25rem; }
+  .guide { position: static; max-height: 420px; }
+  .guide:has(.messages) { height: auto; min-height: 0; }
+  .messages { flex: auto; max-height: 120px; }
 }

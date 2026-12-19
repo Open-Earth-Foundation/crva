@@ -7,38 +7,22 @@ import { i18n } from "@/i18n";
 
 const translate = i18n.getFixedT(null, "hub");
 
-export function MethodDialog({
-  onClose,
-  onStart,
-  pending,
-  failed,
-}: {
+export function MethodDialog({ onClose, onStart, pending, failed }: {
   onClose: () => void;
   onStart: (mode: Crva["mode"]) => void;
-  pending: boolean;
-  failed: boolean;
+  pending: boolean; failed: boolean;
 }) {
   const { t } = useTranslation();
   const [method, setMethod] = useState<Crva["mode"] | null>(null);
   const [details, setDetails] = useState(false);
-  const commitments = (
-    <ul>
-      {[0, 1, 2, 3].map((i) => (
-        <li key={i}>{t(`commitments.${i}`)}</li>
-      ))}
-    </ul>
-  );
+  const commitments = (<ul>{[0, 1, 2, 3].map((i) => (<li key={i}>{t(`commitments.${i}`)}</li>))}</ul>);
 
   if (details)
     return (
       <Dialog title={t("handling")} onClose={() => setDetails(false)}>
         {commitments}
         <p>{t("demo-data")}</p>
-        <div className="actions">
-          <button className="primary" onClick={() => setDetails(false)}>
-            {translate("back")}
-          </button>
-        </div>
+        <div className="actions"><button className="primary" onClick={() => setDetails(false)}>{translate("back")}</button></div>
       </Dialog>
     );
   return (
@@ -48,22 +32,13 @@ export function MethodDialog({
         {(["clima", "manual"] as const).map((mode) => (
           <label key={mode} className={styles.mode} data-selected={method === mode}>
             <strong>
-              <input
-                type="radio"
-                name="method"
-                value={mode}
-                checked={method === mode}
-                onChange={() => setMethod(mode)}
-                disabled={pending}
+              <input type="radio" name="method" value={mode} checked={method === mode} onChange={() => setMethod(mode)} disabled={pending}
               />
               {t(`choice-${mode}`)}
             </strong>
             <div className={styles.optionDetails}>
               {mode === "clima" && (
-                <>
-                  <span className="tag">{t("recommended")}</span>
-                  <span className={styles.consent}>{t("consent")}</span>
-                </>
+                <><span className="tag">{t("recommended")}</span><span className={styles.consent}>{t("consent")}</span></>
               )}
             </div>
             <ul>
@@ -85,20 +60,10 @@ export function MethodDialog({
           {t("handling")} →
         </button>
       </section>
-      {failed && (
-        <p role="alert" className="notice">
-          {t("create-error")}
-        </p>
-      )}
+      {failed && (<p role="alert" className="notice">{t("create-error")}</p>)}
       <div className={`actions ${styles.methodActions}`}>
-        <button className="secondary" disabled={pending} onClick={onClose}>
-          {t("cancel")}
-        </button>
-        <button
-          className="primary"
-          disabled={pending || !method}
-          onClick={() => method && onStart(method)}
-        >
+        <button className="secondary" disabled={pending} onClick={onClose}>{t("cancel")}</button>
+        <button className="primary" disabled={pending || !method} onClick={() => method && onStart(method)}>
           {pending ? t("starting") : t("continue")} →
         </button>
       </div>

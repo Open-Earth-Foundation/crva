@@ -8,36 +8,20 @@ import { AREA } from "@domain/climate-model";
 import styles from "./climate.module.css";
 import { i18n } from "@/i18n";
 
-const translate = i18n.getFixedT(null, "climate");
+const t = i18n.getFixedT(null, "climate");
 
 type Props = { form: AssessmentForm };
-type CardProps = {
-  title: string;
-  optional?: boolean;
-  note?: string;
-  action?: ReactNode;
-  children: ReactNode;
+type CardProps = { title: string; optional?: boolean; note?: string; action?: ReactNode; children: ReactNode; };
+
+const paths = {
+  file: "M4 1.5h5l3 3v10H4z M9 1.5v3h3", chart: "M1 14h14 M4 12V8 M8 12V2 M12 12V6",
+  check: "m3 8 3 3 7-7", trash: "M3 4h10 M6 2h4v2 M4 4l1 10h6l1-10 M7 6v6 M9 6v6",
 };
 
-export function Icon({ kind }: { kind: "chart" | "file" | "trash" | "check" }) {
+export function Icon({ kind }: { kind: keyof typeof paths }) {
   return (
-    <svg
-      className={styles.icon}
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.1"
-    >
-      {kind === "file" ? (
-        <path d="M4 1.5h5l3 3v10H4z M9 1.5v3h3" />
-      ) : kind === "chart" ? (
-        <path d="M1 14h14 M4 12V8 M8 12V2 M12 12V6" />
-      ) : kind === "check" ? (
-        <path d="m3 8 3 3 7-7" />
-      ) : (
-        <path d="M3 4h10 M6 2h4v2 M4 4l1 10h6l1-10 M7 6v6 M9 6v6" />
-      )}
+    <svg className={styles.icon} aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.1">
+      <path d={paths[kind]} />
     </svg>
   );
 }
@@ -48,7 +32,7 @@ export function Card({ title, optional, note, action, children }: CardProps) {
       <div className={styles.cardHead}>
         <div>
           <strong>{title}</strong>{" "}
-          <span className="muted">{note ?? (optional ? translate("optional") : translate("required"))}</span>
+          <span className="muted">{note ?? (optional ? t("optional") : t("required"))}</span>
         </div>
         {action}
       </div>
@@ -57,187 +41,107 @@ export function Card({ title, optional, note, action, children }: CardProps) {
   );
 }
 
-export function Text({
-  form,
-  name,
-  label,
-  placeholder = "",
-  rows = 3,
-}: Props & { name: string; label: string; placeholder?: string; rows?: number }) {
+export function Text({ form, name, label, placeholder = "", rows = 3 }: Props & { name: string; label: string; placeholder?: string; rows?: number }) {
   return (
-    <textarea
-      className={styles.text}
-      aria-label={label}
-      rows={rows}
-      value={form.value<string | null>(name, "") ?? ""}
-      placeholder={placeholder}
-      onChange={(event) => form.set(name, event.target.value)}
-    />
+    <textarea className={styles.text} aria-label={label} rows={rows} value={form.value<string | null>(name, "") ?? ""}
+      placeholder={placeholder} onChange={(event) => form.set(name, event.target.value)} />
   );
 }
 
-export function Input({
-  form,
-  name,
-  label,
-  placeholder = "",
-  unit = "",
-  part,
-}: Props & { name: string; label: string; placeholder?: string; unit?: string; part?: string }) {
+export function Input({ form, name, label, placeholder = "", unit = "", part }: Props & { name: string; label: string; placeholder?: string; unit?: string; part?: string }) {
   const raw = form.value<string | number | Record<string, unknown> | null>(name, "");
   const object = raw && typeof raw === "object" ? raw : null;
   const value = part ? (object?.[part] ?? "") : object ? (object.value ?? "") : (raw ?? "");
   return (
     <span className={styles.unit}>
-      <input
-        aria-label={label}
-        value={String(value)}
-        placeholder={placeholder}
-        onChange={(event) => {
+      <input aria-label={label} value={String(value)} placeholder={placeholder} onChange={(event) => {
           const next = event.target.value;
           if (part) form.set(name, { ...object, [part]: next });
           else if (unit || object)
             form.set(name, {
-              ...object,
-              value: next === "" ? "" : Number.isFinite(Number(next)) ? Number(next) : next,
+              ...object, value: next === "" ? "" : Number.isFinite(Number(next)) ? Number(next) : next,
               ...(unit ? { unit } : {}),
             });
-          else form.set(name, next);
-        }}
-      />
+          else form.set(name, next); }} />
       {unit && <span className="muted">{unit}</span>}
     </span>
   );
 }
 
-export function Sources({ form, name, hint }: Props & { name: string; hint?: string }) {
-  return <SourceLink form={form} name={name} hint={hint} />;
-}
-
-export function TextCard({
-  form,
-  title,
-  name,
-  optional = false,
-  hint,
-  placeholder,
-}: Props & { title: string; name: string; optional?: boolean; hint?: string; placeholder?: string }) {
+export function TextCard({ form, title, name, optional = false, hint, placeholder }: Props & { title: string; name: string; optional?: boolean; hint?: string; placeholder?: string }) {
   return (
     <Card title={title} optional={optional} action={<Draft form={form} name={name} />}>
       <Text form={form} name={name} label={title} placeholder={placeholder} />
-      <Sources form={form} name={name} hint={hint} />
+      <SourceLink form={form} name={name} hint={hint} />
     </Card>
   );
 }
 
-export function Period({ form, name, label = translate("from") }: Props & { name: string; label?: string }) {
+export function Period({ form, name, label = t("from") }: Props & { name: string; label?: string }) {
   return (
     <div className={styles.period}>
       <span>{label}</span>
-      <Input form={form} name={name} part="from" label={translate("year", { label })} placeholder={translate("e-g-1961")} />
-      <span>{translate("to")}</span>
-      <Input form={form} name={name} part="to" label={translate("to-year")} placeholder={translate("e-g-2024")} />
+      <Input form={form} name={name} part="from" label={t("year", { label })} placeholder={t("e-g-1961")} />
+      <span>{t("to")}</span>
+      <Input form={form} name={name} part="to" label={t("to-year")} placeholder={t("e-g-2024")} />
     </div>
   );
 }
 
 export function Strengthening({ form, step, sector = "energy" }: Props & { step: string; sector?: string }) {
-  const fields: {
-    title: string;
-    key: string;
-    hint?: string;
-    map?: boolean;
-    rows?: { label: string; key: string; unit: string }[];
-  }[] =
-    step === "b12"
-      ? [
-          {
-            title: translate("change-over-time"),
-            key: `b12.${AREA}.hazard_change`,
-            hint: translate("national-weather-service-records"),
-          },
-          { title: translate("scale-season"), key: `b12.${AREA}.hazard_season`, hint: translate("the-climate-action-plan") },
-          { title: translate("hazard-maps"), key: `b12.${AREA}.hazard_maps`, map: true },
-          {
-            title: translate("photos-local-stories"),
-            key: `b12.${AREA}.local_stories`,
-            hint: translate("news-reports-emergency-service-reports-or-your-own"),
-          },
-        ]
-      : step === "b22"
-        ? [
-            { title: translate("risk-zones-in-2050"), key: `b22.${AREA}.risk_zones`, map: true },
-            {
-              title: translate("cascading-hazards"),
-              key: `b22.${AREA}.cascading_hazards`,
-              hint: translate("the-national-adaptation-plan-or-local-risk-studies"),
-            },
-            {
-              title: translate("scale-season-in-2050"),
-              key: `b22.${AREA}.hazard_season`,
-              hint: translate("national-climate-projections-or-the-national-adaptation-plan"),
-            },
-            {
-              title: translate("high-scenario"),
-              key: `b22.${AREA}.high_scenario`,
-              hint: translate("national-climate-projections-or-the-national-adaptation-plan"),
-            },
-          ]
-        : step === "c12"
-          ? [
-              {
-                title: translate("share-of-the-economy"),
-                key: `c12.${sector}.economy_share`,
-                hint: translate("economic-statistics-city-statistics-office"),
-                rows: [
-                  { label: translate("share-of-city-economy"), key: `c12.${sector}.economy_share`, unit: "%" },
-                  { label: translate("jobs"), key: `c12.${sector}.jobs`, unit: "jobs" },
-                ],
-              },
-              {
-                title: translate("measured-impacts"),
-                key: `c12.${sector}.people_affected`,
-                hint: translate("emergency-management-or-utility-reports"),
-                rows: [
-                  { label: translate("people-affected"), key: `c12.${sector}.people_affected`, unit: "people" },
-                  { label: translate("days-of-service-lost"), key: `c12.${sector}.days_lost`, unit: "days" },
-                  { label: translate("cost"), key: `c12.${sector}.cost`, unit: translate("m-mrd") },
-                ],
-              },
-            ]
-          : [];
-  if (!fields.length) return null;
+  type Row = { key: string; label: string; unit: string };
+  type Field = { key: string; title: string; hint?: string; map?: boolean; rows?: Row[] };
+  const key = (name: string) => `${step}.${step === "c12" ? sector : AREA}.${name}`;
+  const projections = t("national-climate-projections-or-the-national-adaptation-plan");
+  const groups: Record<string, Field[]> = {
+    b12: [
+      { key: key("hazard_change"), title: t("change-over-time"), hint: t("national-weather-service-records") },
+      { key: key("hazard_season"), title: t("scale-season"), hint: t("the-climate-action-plan") },
+      { key: key("hazard_maps"), title: t("hazard-maps"), map: true },
+      { key: key("local_stories"), title: t("photos-local-stories"), hint: t("news-reports-emergency-service-reports-or-your-own") },
+    ],
+    b22: [
+      { key: key("risk_zones"), title: t("risk-zones-in-2050"), map: true },
+      { key: key("cascading_hazards"), title: t("cascading-hazards"), hint: t("the-national-adaptation-plan-or-local-risk-studies") },
+      { key: key("hazard_season"), title: t("scale-season-in-2050"), hint: projections },
+      { key: key("high_scenario"), title: t("high-scenario"), hint: projections },
+    ],
+    c12: [
+      { key: key("economy_share"), title: t("share-of-the-economy"), hint: t("economic-statistics-city-statistics-office"), rows: [
+        { key: key("economy_share"), label: t("share-of-city-economy"), unit: "%" },
+        { key: key("jobs"), label: t("jobs"), unit: "jobs" },
+      ] },
+      { key: key("people_affected"), title: t("measured-impacts"), hint: t("emergency-management-or-utility-reports"), rows: [
+        { key: key("people_affected"), label: t("people-affected"), unit: "people" },
+        { key: key("days_lost"), label: t("days-of-service-lost"), unit: "days" },
+        { key: key("cost"), label: t("cost"), unit: t("m-mrd") },
+      ] },
+    ],
+  };
+  const fields = groups[step];
+  if (!fields) return null;
   const added = fields.filter((f) => Boolean(form.value(f.key, ""))).length;
   return (
     <details className={styles.strong}>
       <summary>
         <div>
-          <strong>{translate("make-this-stronger-optional")}</strong>
+          <strong>{t("make-this-stronger-optional")}</strong>
           <p className="muted">
-            {translate("not-needed-for-your-results-or-to-report")}{" "}
-            {form.clima
-              ? translate("clima-filled-these-from-your-sources")
-              : translate("add-them-now-or-later-from-your-dashboard")}
+            {t("not-needed-for-your-results-or-to-report")}{" "}
+            {form.clima ? t("clima-filled-these-from-your-sources") : t("add-them-now-or-later-from-your-dashboard")}
           </p>
         </div>
-        <span className="muted">
-          {added} {translate("of")} {fields.length} {translate("added")}
-        </span>
+        <span className="muted">{added} {t("of")} {fields.length} {t("added")}</span>
       </summary>
       <div className={styles.strongGrid}>
         {fields.map((f) => (
-          <Card
-            title={f.title}
-            optional
-            note={translate("optional-strengthens-your-assessment")}
-            key={f.key}
-            action={f.map ? <span className="tag">{translate("added-2")}</span> : <Draft form={form} name={f.key} />}
-          >
+          <Card title={f.title} optional note={t("optional-strengthens-your-assessment")} key={f.key}
+            action={f.map ? <span className="tag">{t("added-2")}</span> : <Draft form={form} name={f.key} />}>
             {f.map ? (
               <p className="muted">
                 {step === "b22"
-                  ? translate("future-hazard-zones-are-provided-for-every-city")
-                  : translate("hazard-screening-layers-are-provided-for-every-city")}
+                  ? t("future-hazard-zones-are-provided-for-every-city")
+                  : t("hazard-screening-layers-are-provided-for-every-city")}
               </p>
             ) : f.rows ? (
               <div className={styles.figures}>
@@ -248,15 +152,8 @@ export function Strengthening({ form, step, sector = "energy" }: Props & { step:
                   </label>
                 ))}
               </div>
-            ) : (
-              <Text
-                form={form}
-                name={f.key}
-                label={f.title}
-                placeholder={translate("describe", { value1: f.title.toLowerCase() })}
-              />
-            )}
-            <Sources form={form} name={f.key} hint={f.hint} />
+            ) : (<Text form={form} name={f.key} label={f.title} placeholder={t("describe", { value1: f.title.toLowerCase() })} />)}
+            <SourceLink form={form} name={f.key} hint={f.hint} />
           </Card>
         ))}
       </div>

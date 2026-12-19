@@ -57,32 +57,19 @@ async function forward(
         read<Version[]>("versions"),
         read<SourceDocument[]>("documents"),
       ]);
-      if (!versions[0])
-        return NextResponse.json(
-          { error: { message: "Generate a report version before marking it ready." } },
-          { status: 409 },
-        );
+      const conflict = (message: string, code?: string) => NextResponse.json({ error: { code, message } }, { status: 409 });
+      if (!versions[0]) return conflict("Generate a report version before marking it ready.");
       const bundle = await read<VersionBundle>(`versions/${versions[0].version}`);
       if (sourceVersionStatus(bundle, documents) !== "current") {
-        return NextResponse.json(
-          {
-            error: {
-              code: "SOURCES_CHANGED",
-              message:
-                "Source documents changed or could not be verified. Generate a new version before marking it ready to report.",
-            },
-          },
-          { status: 409 },
+        return conflict(
+          "Source documents changed or could not be verified. Generate a new version before marking it ready to report.",
+          "SOURCES_CHANGED",
         );
       }
       const taxonomy = await read<Taxonomy>("../taxonomy");
       const assisted = assessmentMode(bundle.crva) === "clima";
-      if (!progressFor(assessmentState(versionValues(bundle, bundle.crva), taxonomy, assisted)).ready) {
-        return NextResponse.json(
-          { error: { code: "INCOMPLETE", message: "Complete and confirm core answers before reporting." } },
-          { status: 409 },
-        );
-      }
+      const frozen = assessmentState(versionValues(bundle, bundle.crva), taxonomy, assisted);
+      if (!progressFor(frozen).ready) return conflict("Complete and confirm core answers before reporting.", "INCOMPLETE");
     }
     const upstream = await fetch(target, {
       method: req.method,

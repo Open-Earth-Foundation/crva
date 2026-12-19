@@ -4,10 +4,7 @@ const translate = i18n.getFixedT(null, "districts");
 
 export const MAX_DISTRICT_BYTES = 2_000_000;
 
-export type DistrictMap = {
-  fileName: string;
-  districts: { name: string; path: string; center?: [number, number] }[];
-};
+export type DistrictMap = { fileName: string; districts: { name: string; path: string; center?: [number, number] }[]; };
 
 type Point = [number, number];
 type Polygon = Point[][];
@@ -18,23 +15,8 @@ const WIDTH = 520;
 const HEIGHT = 340;
 const PADDING = 20;
 const NAME_KEYS = [
-  "name",
-  "nameen",
-  "namepl",
-  "districtname",
-  "district",
-  "neighbourhoodname",
-  "neighborhoodname",
-  "neighbourhood",
-  "neighborhood",
-  "borough",
-  "wardname",
-  "ward",
-  "nazwa",
-  "nazwadzielnicy",
-  "dzielnica",
-  "nazwaosiedla",
-  "osiedle",
+  "name", "nameen", "namepl", "districtname", "district", "neighbourhoodname", "neighborhoodname", "neighbourhood",
+  "neighborhood", "borough", "wardname", "ward", "nazwa", "nazwadzielnicy", "dzielnica", "nazwaosiedla", "osiedle",
   "jptnazwa",
 ];
 
@@ -43,11 +25,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 function propertyKey(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 function districtName(properties: unknown, feature: number): string {
@@ -84,8 +62,7 @@ export function parseDistrictMap(input: unknown, fileName: string): DistrictMap 
   if (input.crs !== undefined && input.crs !== null) {
     const crs = record(input.crs) && record(input.crs.properties) ? input.crs.properties.name : null;
     if (
-      typeof crs !== "string" ||
-      !/^(?:EPSG:4326|urn:ogc:def:crs:EPSG::4326|urn:ogc:def:crs:OGC:1\.3:CRS84|OGC:CRS84)$/i.test(crs)
+      typeof crs !== "string" || !/^(?:EPSG:4326|urn:ogc:def:crs:EPSG::4326|urn:ogc:def:crs:OGC:1\.3:CRS84|OGC:CRS84)$/i.test(crs)
     ) {
       throw new Error(
         translate("the-boundaries-must-use-wgs84-longitude-and-latitude"),
@@ -110,9 +87,7 @@ export function parseDistrictMap(input: unknown, fileName: string): DistrictMap 
           translate("the-boundaries-contain-more-than-50-000-positions"),
         );
       if (
-        !Array.isArray(position) ||
-        position.length < 2 ||
-        position.length > 3 ||
+        !Array.isArray(position) || position.length < 2 || position.length > 3 ||
         position.some((v) => typeof v !== "number" || !Number.isFinite(v))
       ) {
         throw new Error(
@@ -163,9 +138,7 @@ export function parseDistrictMap(input: unknown, fileName: string): DistrictMap 
         throw new Error(translate("a-multipolygon-needs-at-least-one-polygon", { label }));
       return {
         name,
-        polygons: geometry.coordinates.map((polygon, index) =>
-          readPolygon(polygon, translate("polygon", { label, value2: index + 1 })),
-        ),
+        polygons: geometry.coordinates.map((polygon, index) => readPolygon(polygon, translate("polygon", { label, value2: index + 1 }))),
       };
     }
     throw new Error(
@@ -174,9 +147,7 @@ export function parseDistrictMap(input: unknown, fileName: string): DistrictMap 
   });
 
   // Cut at the largest empty longitude interval, keeping antimeridian cities local.
-  const longitudes = [...new Set(allPoints.map(([longitude]) => (longitude + 360) % 360))].sort(
-    (a, b) => a - b,
-  );
+  const longitudes = [...new Set(allPoints.map(([longitude]) => (longitude + 360) % 360))].sort((a, b) => a - b);
   let cut = longitudes[0];
   let largestGap = -1;
   longitudes.forEach((longitude, index) => {
@@ -192,23 +163,12 @@ export function parseDistrictMap(input: unknown, fileName: string): DistrictMap 
   };
   let minLatitude = Infinity;
   let maxLatitude = -Infinity;
-  allPoints.forEach(([, latitude]) => {
-    minLatitude = Math.min(minLatitude, latitude);
-    maxLatitude = Math.max(maxLatitude, latitude);
-  });
+  allPoints.forEach(([, latitude]) => { minLatitude = Math.min(minLatitude, latitude); maxLatitude = Math.max(maxLatitude, latitude); });
   const longitudeScale = Math.cos((((minLatitude + maxLatitude) / 2) * Math.PI) / 180);
   const local = ([longitude, latitude]: Point): Point => [unwrap(longitude) * longitudeScale, -latitude];
   const bounds = (points: Point[]) => {
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity;
-    points.forEach(([x, y]) => {
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-    });
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    points.forEach(([x, y]) => { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); });
     return { minX, minY, maxX, maxY };
   };
   const extent = bounds(allPoints.map(local));
@@ -221,22 +181,16 @@ export function parseDistrictMap(input: unknown, fileName: string): DistrictMap 
   const scale = Math.min((WIDTH - 2 * PADDING) / width, (HEIGHT - 2 * PADDING) / height);
   const offsetX = (WIDTH - width * scale) / 2;
   const offsetY = (HEIGHT - height * scale) / 2;
-  const project = ([x, y]: Point): Point => [
-    (x - extent.minX) * scale + offsetX,
-    (y - extent.minY) * scale + offsetY,
-  ];
+  const project = ([x, y]: Point): Point => [(x - extent.minX) * scale + offsetX, (y - extent.minY) * scale + offsetY];
   const round = (value: number) => Number(value.toFixed(3));
   const area = (ring: Point[]) => {
     const [originX, originY] = ring[0];
     return (
       Math.abs(
-        ring
-          .slice(1)
+        ring.slice(1)
           .reduce(
             (sum, point, index) =>
-              sum +
-              (ring[index][0] - originX) * (point[1] - originY) -
-              (point[0] - originX) * (ring[index][1] - originY),
+              sum + (ring[index][0] - originX) * (point[1] - originY) - (point[0] - originX) * (ring[index][1] - originY),
             0,
           ),
       ) / 2
@@ -260,8 +214,7 @@ export function parseDistrictMap(input: unknown, fileName: string): DistrictMap 
             largestOuter = points;
           }
           return (
-            points
-              .slice(0, -1)
+            points.slice(0, -1)
               .map((point, i) => {
                 const [x, y] = project(point);
                 return `${i ? "L" : "M"}${round(x)} ${round(y)}`;
@@ -272,11 +225,7 @@ export function parseDistrictMap(input: unknown, fileName: string): DistrictMap 
       );
       const box = bounds(largestOuter);
       const center = project([(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]);
-      return {
-        name: district.name,
-        path: paths.join(" "),
-        center: [round(center[0]), round(center[1])] as Point,
-      };
+      return { name: district.name, path: paths.join(" "), center: [round(center[0]), round(center[1])] as Point };
     }),
   };
 }

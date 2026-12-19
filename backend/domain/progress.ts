@@ -21,14 +21,12 @@ export function needsConfirmation(form: AssessmentState, key: string) {
   if (step === "a22") return ["gender", "age_profile", "life_expectancy"].includes(field);
   if (step === "a24")
     return (
-      field === "key_sectors" ||
-      (["description", "key_assets"].includes(field) && climateReceptors(form, true).some((s) => s.id === id))
+      field === "key_sectors" || (["description", "key_assets"].includes(field) && climateReceptors(form, true).some((s) => s.id === id))
     );
   if (step === "a25")
     return (
       field === "vulnerable_groups" ||
-      (["description", "size", "location"].includes(field) &&
-        climateReceptors(form, false).some((g) => g.id === id))
+      (["description", "size", "location"].includes(field) && climateReceptors(form, false).some((g) => g.id === id))
     );
   if (step === "b12" || step === "b22") {
     if (field === "hazards") return true;
@@ -54,17 +52,14 @@ export function needsConfirmation(form: AssessmentState, key: string) {
   if (step === "d1")
     return (
       field === "factors" ||
-      (field === "description" &&
-        form.adaptiveFactors.some((f) => f.id === id) &&
-        form.levels[`d1.${id}.strength`]?.value !== "N/A")
+      (field === "description" && form.adaptiveFactors.some((f) => f.id === id) && form.levels[`d1.${id}.strength`]?.value !== "N/A")
     );
   if (step === "e1") {
     if (field === "key_risks") return true;
     const risk = form.keyRisks.find((r) => r.id === id);
     return (
       !!risk &&
-      (field === "description" ||
-        (field === "why_today" && form.levels[`e1.${id}.today`]?.value !== "N/A") ||
+      (field === "description" || (field === "why_today" && form.levels[`e1.${id}.today`]?.value !== "N/A") ||
         (field === "why_2050" && form.levels[`e1.${id}.in_2050`]?.value !== "N/A") ||
         (field === "cascading_description" && risk.cascading))
     );
@@ -81,13 +76,7 @@ export function progressFor(form: AssessmentState) {
     const done = core.filter((step) => complete.includes(step)).length;
     return { ...part, done, total: core.length, percent: Math.round((done / core.length) * 100) };
   });
-  return {
-    complete,
-    missing,
-    unconfirmed,
-    progress,
-    ready: missing.length === 0 && unconfirmed.length === 0,
-  };
+  return { complete, missing, unconfirmed, progress, ready: missing.length === 0 && unconfirmed.length === 0 };
 }
 
 export type Progress = ReturnType<typeof progressFor>;
