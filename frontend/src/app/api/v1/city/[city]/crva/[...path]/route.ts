@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { upstreamToken } from "@/lib/auth";
 import { crvaApiUrl } from "@/lib/config";
+import { sourceVersionStatus } from "@domain/source-version";
+import { versionValues } from "@domain/version-data";
+import { progressFor } from "@domain/progress";
+import { assessmentMode, assessmentState, type SourceDocument, type Taxonomy, type Version, type VersionBundle } from "@domain/workflow";
 
 /**
  * Forwards /api/v1/city/{city}/crva/{path} to the CRVA API, the same shape as the
@@ -38,6 +42,48 @@ async function forward(
 
   const hasBody = !["GET", "HEAD"].includes(req.method);
   try {
+    if (req.method === "POST" && path.length === 3 && path[0] === "crva" && path[2] === "ready-to-report") {
+      const read = async <T>(suffix: string): Promise<T> => {
+        const response = await fetch(new URL(suffix, target), {
+          headers,
+          cache: "no-store",
+          redirect: "manual",
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!response.ok) throw new Error("Could not verify source documents");
+        return response.json();
+      };
+      const [versions, documents] = await Promise.all([
+        read<Version[]>("versions"),
+        read<SourceDocument[]>("documents"),
+      ]);
+      if (!versions[0])
+        return NextResponse.json(
+          { error: { message: "Generate a report version before marking it ready." } },
+          { status: 409 },
+        );
+      const bundle = await read<VersionBundle>(`versions/${versions[0].version}`);
+      if (sourceVersionStatus(bundle, documents) !== "current") {
+        return NextResponse.json(
+          {
+            error: {
+              code: "SOURCES_CHANGED",
+              message:
+                "Source documents changed or could not be verified. Generate a new version before marking it ready to report.",
+            },
+          },
+          { status: 409 },
+        );
+      }
+      const taxonomy = await read<Taxonomy>("../taxonomy");
+      const assisted = assessmentMode(bundle.crva) === "clima";
+      if (!progressFor(assessmentState(versionValues(bundle, bundle.crva), taxonomy, assisted)).ready) {
+        return NextResponse.json(
+          { error: { code: "INCOMPLETE", message: "Complete and confirm core answers before reporting." } },
+          { status: 409 },
+        );
+      }
+    }
     const upstream = await fetch(target, {
       method: req.method,
       headers,
