@@ -6,8 +6,9 @@ import hub from "./locales/en/hub.json";
 import assessment from "./locales/en/assessment.json";
 import clima from "./locales/en/clima.json";
 import sources from "./locales/en/sources.json";
+import context from "./locales/en/context.json";
 
-const en = { common, hub, assessment, clima, sources };
+const en = { common, hub, assessment, clima, sources, context };
 
 export const i18n = i18next.createInstance();
 void i18n.use(initReactI18next).init({

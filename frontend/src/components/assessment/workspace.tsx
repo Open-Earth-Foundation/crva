@@ -14,9 +14,10 @@ import {
   type Screen,
 } from "@domain/workflow";
 import { AppFrame } from "../app-frame";
+import { CityContext } from "../context";
 import { ClimaChat } from "../clima/chat";
 import { Help } from "./help";
-import { StepFooter, Stepper } from "./navigation";
+import { Demo, StepFooter, Stepper } from "./navigation";
 import { Review } from "./review";
 import { useAnswers } from "./use-answers";
 import styles from "./workspace.module.css";
@@ -261,6 +262,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           </div>
         </div>
       )}
+      {isStep(screen) && (!form.clima || /^(c[12][12]|d1|e1)$/.test(screen)) && <Demo form={form} />}
       {!report && <Stepper key={screen} screen={screen} form={form} progress={progress} />}
       {editing ? (
         <div className={styles.work} data-clima={form.clima}>
@@ -269,7 +271,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
             {isStep(screen) && (
               <>
                 {screen.startsWith("a") ? (
-                  <p className="notice">{translate("upcoming-step")}</p>
+                  <CityContext form={form} />
                 ) : /^[bc]/.test(screen) ? (
                   <p className="notice">{translate("upcoming-step")}</p>
                 ) : (
