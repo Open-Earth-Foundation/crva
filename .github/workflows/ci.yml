@@ -10,6 +10,20 @@ permissions:
   packages: read
 
 jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv run --directory ai --locked python -m pytest -q
+      - run: uv run --directory backend --locked black --check app scripts tests ../ai/crva_ai ../ai/tests
+      - run: uv run --directory backend --locked pytest -q
+      - run: docker compose config --quiet
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   verify:
     defaults:
       run:
@@ -25,13 +39,17 @@ jobs:
       - run: npm ci
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: npm run crva:types && git diff --exit-code -- ../contracts/crva.ts
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
 
   image:
-    needs: verify
+    needs: [verify, backend]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

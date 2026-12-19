@@ -1,0 +1,21 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:8082:8082"
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      secrets: [github_token]
+    environment:
+      CRVA_API_URL: http://backend:8082
+      CRVA_DEV_CITY_ID: riverton
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [backend]
+secrets:
+  github_token:
+    environment: GITHUB_TOKEN

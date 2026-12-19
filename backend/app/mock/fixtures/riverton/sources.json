@@ -1,0 +1,34 @@
+{
+  "uploads": {
+    "climate_action_plan_2020.pdf": {"title": "Climate Action Plan 2020", "publisher": "City of Riverton", "year": 2020, "area": "riverton_city", "language": "en", "licence": "public", "covers": [4, 5, 6]},
+    "heat_health_report.pdf": {"title": "Heat and health in Riverton", "publisher": "Ministry of Health, Riverton", "year": 2023, "area": "riverton_city", "language": "en", "licence": "public", "covers": [10, 11]},
+    "weather_station_records_2024.pdf": {"title": "Weather station records 2015–2024", "publisher": "National Weather Service", "year": 2024, "area": "riverton_city", "language": "en", "licence": "open_cc_by", "covers": [7]},
+    "climate_projections_2022.pdf": {"title": "Climate projections to 2050", "publisher": "National Weather Service", "year": 2022, "area": "meridia", "language": "en", "licence": "open_cc_by", "covers": [7, 8]},
+    "public_transport_2021.pdf": {"title": "Public transport network report", "publisher": "Riverton Transport Authority", "year": 2021, "area": "riverton_city", "language": "en", "licence": "internal", "covers": [6, 9]},
+    "social_vulnerability_index.pdf": {"title": "Social vulnerability index", "publisher": "Social Development Ministry, Riverton", "year": 2023, "area": "riverton_city", "language": "en", "licence": "public", "covers": [10]}
+  },
+  "coverage": [
+    {"n": 1, "status": "provided", "matchedDocs": [], "notFoundIn": []},
+    {"n": 2, "status": "provided", "matchedDocs": [], "notFoundIn": []},
+    {"n": 3, "status": "pending", "matchedDocs": [], "notFoundIn": []},
+    {"n": 4, "status": "notFound", "matchedDocs": [], "notFoundIn": ["climate_action_plan_2020.pdf"]},
+    {"n": 5, "status": "covered", "matchedDocs": ["climate_action_plan_2020.pdf"], "notFoundIn": []},
+    {"n": 6, "status": "covered", "matchedDocs": ["climate_action_plan_2020.pdf"], "notFoundIn": ["public_transport_2021.pdf"]},
+    {"n": 7, "status": "covered", "matchedDocs": ["weather_station_records_2024.pdf"], "notFoundIn": ["climate_projections_2022.pdf"]},
+    {"n": 8, "status": "limited", "matchedDocs": ["climate_projections_2022.pdf"], "notFoundIn": []},
+    {"n": 9, "status": "limited", "matchedDocs": ["public_transport_2021.pdf"], "notFoundIn": []},
+    {"n": 10, "status": "covered", "matchedDocs": ["heat_health_report.pdf", "social_vulnerability_index.pdf"], "notFoundIn": []},
+    {"n": 11, "status": "covered", "matchedDocs": ["heat_health_report.pdf"], "notFoundIn": []},
+    {"n": 12, "status": "pending", "matchedDocs": [], "notFoundIn": []},
+    {"n": 13, "status": "pending", "matchedDocs": [], "notFoundIn": []}
+  ],
+  "terms": [
+    {"term": "Threat level", "where": {"file": "climate_action_plan_2020.pdf", "page": 12}, "ipccTerm": "hazard", "kind": "riskConcept", "status": "ok"},
+    {"term": "Amenaza", "where": {"file": null, "page": 18}, "ipccTerm": "hazard", "kind": "riskConcept", "status": "ok"},
+    {"term": "Susceptibilidad", "where": {"file": "social_vulnerability_index.pdf", "page": 6}, "ipccTerm": "sensitivity", "kind": "riskConcept", "status": "ok"},
+    {"term": "Capacidad de respuesta", "where": {"file": "climate_action_plan_2020.pdf", "page": 52}, "ipccTerm": "adaptive_capacity", "kind": "riskConcept", "status": "ok"},
+    {"term": "Ola de calor", "where": {"file": "heat_health_report.pdf", "page": 4}, "ipccTerm": "extreme_heat", "kind": "hazardType", "status": "ok"},
+    {"term": "Riesgo hídrico", "where": {"file": null, "page": 3}, "ipccTerm": null, "kind": "hazardType", "status": "choose", "choices": ["river_flood", "risk"]},
+    {"term": "Anegamientos por lluvias intensas", "where": {"file": "climate_action_plan_2020.pdf", "page": 33}, "ipccTerm": "pluvial_flood", "kind": "hazardType", "status": "ok"}
+  ]
+}

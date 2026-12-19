@@ -1,0 +1,162 @@
+"""Document routes: upload a PDF, start its extraction run, edit and delete it."""
+
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from pydantic import ValidationError
+
+from app.contract.documents import Document, DocumentCheck, DocumentDetails, UploadAccepted
+from app.deps import city_id
+from app.mock.fixtures.loader import load_fixture
+from app.mock.scenarios import Scenario, scenario
+from app.mock.store import store
+from app.routes.assessment import allows_ai, get_owned_crva
+from app.routes.coverage import reset_validation
+from app.routes.extraction import current_status, run_error
+
+ADAPTER = {"id": "crva.risk_fields", "version": "0.1.0"}
+CATEGORIES = ["crva_risk_fields"]
+MAX_AGE_YEARS = 10
+# Confirmed by product (PR #3514, 10 Dec): cities may upload several finished CRVAs; no pagination.
+MAX_DOCUMENTS = 50
+MAX_FILE_BYTES = 20 * 1024 * 1024  # no limit decided yet; 20 MB as in the prototype
+
+router = APIRouter(tags=["documents"])
+
+
+def compute_checks(details: dict) -> list[dict]:
+    """Quick checks on the details that were provided; absent details are skipped."""
+    checks = []
+
+    def check(kind: str, ok: bool, success: str, failure: str):
+        checks.append({"kind": kind, "ok": ok, "message": success if ok else failure})
+
+    year = details.get("year")
+    if year is not None:
+        check(
+            "year",
+            year >= datetime.now(UTC).year - MAX_AGE_YEARS,
+            "Published recently enough.",
+            f"Older than {MAX_AGE_YEARS} years; it may be out of date.",
+        )
+    if (area := details.get("area")) is not None:
+        wider = any(a["id"] == area and a["scope"] == "wider" for a in load_fixture("taxonomy")["areas"])
+        check(
+            "area",
+            not wider,
+            "Covers the city.",
+            "Covers a wider area than the city; evidence may not be local.",
+        )
+    if (licence := details.get("licence")) is not None:
+        private = any(
+            lic["id"] == licence and not lic["shareable"] for lic in load_fixture("taxonomy")["licences"]
+        )
+        check("licence", not private, "Can be shared.", "The licence does not allow sharing this document.")
+    return checks
+
+
+def build_document(doc: dict) -> dict:
+    """The document payload with checks and latest run computed now."""
+    runs = [r for r in store.runs.values() if r["document_id"] == doc["document_id"]]
+    latest = runs[-1] if runs else None
+    return {
+        "document_id": doc["document_id"],
+        "version": doc["version"],
+        "file": doc["file"],
+        "details": doc["details"],
+        "checks": compute_checks(doc["details"]),
+        "latest_run": (
+            {"run_id": latest["run_id"], "status": current_status(latest), "error": run_error(latest)}
+            if latest
+            else None
+        ),
+    }
+
+
+def get_owned_document(document_id: str, city: str) -> dict:
+    """Return the stored document, or raise 404 if it is unknown or another city's."""
+    doc = store.documents.get(document_id)
+    crva = store.crvas.get(doc["crva_id"]) if doc else None
+    if crva is None or crva["city_id"] != city:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return doc
+
+
+@router.post("/crva/{crva_id}/documents", response_model=UploadAccepted, status_code=202)
+async def upload_document(
+    crva_id: str,
+    file: UploadFile = File(...),
+    details: str | None = Form(None),
+    city: str = Depends(city_id),
+    sc: Scenario = Depends(scenario),
+) -> dict:
+    crva = get_owned_crva(crva_id, city)
+    if file.content_type != "application/pdf":
+        raise HTTPException(status_code=422, detail="Only PDF files are accepted")
+    if len(await file.read()) > MAX_FILE_BYTES:
+        raise HTTPException(status_code=422, detail="Files are limited to 20 MB")
+    if sum(d["crva_id"] == crva_id for d in store.documents.values()) >= MAX_DOCUMENTS:
+        raise HTTPException(status_code=422, detail=f"A CRVA holds at most {MAX_DOCUMENTS} documents")
+    try:
+        parsed = (
+            DocumentDetails.model_validate_json(details)
+            if details is not None
+            else DocumentDetails.model_validate(load_fixture("sources")["uploads"].get(file.filename, {}))
+        )
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid details: {exc}") from exc
+    doc = {
+        "document_id": str(uuid4()),
+        "crva_id": crva_id,
+        "version": 1,
+        "file": file.filename or "document.pdf",
+        "details": parsed.model_dump(),
+    }
+    store.documents[doc["document_id"]] = doc
+    reset_validation(crva_id)
+    source = {"document_id": doc["document_id"], "version": doc["version"]}
+    if not allows_ai(crva):
+        return {"document": build_document(doc), "source": source, "jobs": []}
+    run = {
+        "run_id": str(uuid4()),
+        "document_id": doc["document_id"],
+        "version": doc["version"],
+        "adapter": ADAPTER,
+        "scenario": sc,
+        "created_at": store.now(),
+    }
+    store.runs[run["run_id"]] = run
+    return {
+        "document": build_document(doc),
+        "source": source,
+        "jobs": [{"run_id": run["run_id"], "categories": CATEGORIES, "adapter": ADAPTER, "status": "queued"}],
+    }
+
+
+@router.get("/crva/{crva_id}/documents", response_model=list[Document])
+async def list_documents(crva_id: str, city: str = Depends(city_id)) -> list[dict]:
+    get_owned_crva(crva_id, city)
+    docs = [d for d in store.documents.values() if d["crva_id"] == crva_id]
+    return [build_document(d) for d in reversed(docs)]
+
+
+@router.get("/documents/{document_id}", response_model=Document)
+async def get_document(document_id: str, city: str = Depends(city_id)) -> dict:
+    return build_document(get_owned_document(document_id, city))
+
+
+@router.patch("/documents/{document_id}", response_model=Document)
+async def update_document(document_id: str, body: DocumentDetails, city: str = Depends(city_id)) -> dict:
+    doc = get_owned_document(document_id, city)
+    doc["details"] = {**doc["details"], **body.model_dump(exclude_unset=True)}
+    reset_validation(doc["crva_id"])
+    return build_document(doc)
+
+
+@router.delete("/documents/{document_id}", status_code=204)
+async def delete_document(document_id: str, city: str = Depends(city_id)) -> Response:
+    doc = get_owned_document(document_id, city)
+    store.delete_document(document_id)
+    reset_validation(doc["crva_id"])
+    return Response(status_code=204)
