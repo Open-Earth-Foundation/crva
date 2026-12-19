@@ -19,62 +19,25 @@ function tips({ form, progress, screen }: Props) {
     : progress.unconfirmed.length
       ? t("review-the-unconfirmed-drafts-before-preparing-the-handoff")
       : t("all-required-steps-and-confirmations-are-complete");
-  const guides: Partial<Record<Screen, string>> = {
-    a1: t("start-with-the-official-city-boundary-and-area"),
-    a21: t("describe-the-citys-location-and-features-such-as"),
-    a22: t("check-population-figures-the-census-year-and-age"),
-    a23: t("add-indicators-that-explain-how-income-livelihoods-or"),
-    a24: t("select-the-sectors-and-services-that-matter-locally"),
-    a25: t("identify-the-groups-most-exposed-to-each-hazard"), b12: t("look-at-the-evidence-for-each-hazard-you"),
-    b22: t("estimate-conditions-in-2050-under-the-medium-scenario"),
-    d1: t("which-resources-make-adaptation-easier-and-what-gets"), e1: t("use-the-impacts-you-assessed-in-part-c"),
-    e2: t("choose-at-least-five-key-risks-and-put", { priorityRiskIdsCount: form.priorityRiskIds.length }),
-    gcom: t("check-the-mapped-answers-this-preview-prepares-a"),
-    submitted: t("the-selected-version-is-ready-to-report-no"),
-  };
-  const introductory =
-    guides[screen] ??
-    (screen.startsWith("c")
-      ? t("work-across-the-grid-for-each-hazard-check")
-      : screen.startsWith("b") ? t("compare-the-historical-baseline-with-the-future-scenario") : gaps);
+  const introductory = t([`guides.${screen}`, `guides.${screen[0]}`], {
+    priorityRiskIdsCount: form.priorityRiskIds.length, defaultValue: gaps,
+  });
   const future = screen.startsWith("c2") || screen === "b22";
   const hazards = climateHazards(form, future);
   const receptors = climateReceptors(form, screen.endsWith("2"));
-  const advice: Partial<Record<Screen, string>> = {
-    a1: t("ill-leave-questions-open-when-the-sample-evidence"),
-    a21: t("for-example-living-near-a-river-can-increase"), a22: t("use-the-year-shown-in-the-census-for"),
-    a23: t("record-the-observation-year-for-each-indicator-explain"),
-    a24: t("select-the-services-your-city-depends-on-describe"),
-    a25: t("for-each-group-describe-why-it-is-affected"),
-    b12: hazards.length
-      ? t("your-list-has-hazards-start-with-and-look", { hazardsCount: hazards.length, label: hazards[0].label })
-      : t("add-a-hazard-to-begin-choose-one-that"),
-    b22: t("check-which-hazards-still-apply-add-a-new"),
-    c13: t("upload-named-district-boundaries-as-geojson-or-type"),
-    c23: t("use-the-same-boundaries-as-today-or-add"),
-    d1: t("check-both-lists-the-assessment-needs-four-enabling"),
-    e1: t("open-the-impact-links-to-check-the-underlying"),
-    e2: t("write-down-why-each-selected-risk-matters-locally"),
-    review: t("you-can-generate-a-draft-with-gaps-after"), dash: t("select-a-cell-in-the-risk-matrix-or"),
-    gcom: t("review-each-mapped-hazard-and-check-that-this"),
-  };
   const matrix =
     screen.startsWith("c") && !screen.endsWith("3") && hazards.length && receptors.length
       ? t("this-grid-links-hazards-with-select-a-cell", { hazardsCount: hazards.length, receptorsCount: receptors.length, value3: screen.endsWith("2") ? t("sectors") : t("groups") })
       : "";
-  return { introductory, sources, gaps, nextTip: advice[screen] ?? matrix };
+  const tip = screen === "b12" && !hazards.length ? "b12-empty" : screen;
+  const nextTip = t(`advice.${tip}`, { hazardsCount: hazards.length, label: hazards[0]?.label, defaultValue: matrix });
+  return { introductory, sources, gaps, nextTip };
 }
 
 export function ClimaChat(props: Props) {
   const { form, screen } = props;
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(false);
-  const toggle = (title: string) => (
-    <button className={styles.toggle} type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-      {title}
-      <span aria-hidden>{expanded ? "−" : "+"}</span>
-    </button>
-  );
   const [text, setText] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
   const messages = useRef<HTMLDivElement>(null);
@@ -99,7 +62,7 @@ export function ClimaChat(props: Props) {
     prompts[screen] ?? (screen.startsWith("a") ? [t("show-sources"), t("whats-missing")] : [t("explain-the-scale"), t("show-sources")]);
   function ask(question: string) {
     if (!question.trim()) return;
-    let reply = introductory;
+    let reply: string;
     if (/life expectancy/i.test(question))
       reply = t("life-expectancy-at-birth-estimates-how-long-a");
     else if (/which sectors/i.test(question))
@@ -126,7 +89,9 @@ export function ClimaChat(props: Props) {
   }
   return (
     <aside aria-label={t("clima")} className={styles.guide} data-expanded={expanded}>
-      {toggle(t("clima-riverton-sample-evidence"))}
+      <button className={styles.toggle} type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {t("clima-riverton-sample-evidence")}<span aria-hidden>{expanded ? "−" : "+"}</span>
+      </button>
       <div><strong>{t("clima-2")}</strong><p>{t("demo-riverton-sample-evidence")}</p></div>
       <input type="search" placeholder={t("search-chat-history")} aria-label={t("search-chat-history")} value={search}
         onChange={(e) => setSearch(e.target.value)} />

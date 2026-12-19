@@ -228,19 +228,16 @@ def test_field_and_evidence_keys_are_unique_per_kind():
 
 def test_uploads_coverage_and_terms_fixtures():
     taxonomy = load_fixture("taxonomy")
-    uploads = load_fixture("uploads")
+    sources = load_fixture("sources")
+    uploads = sources["uploads"]
     assert len(uploads) == 6
-    files = {u["file"] for u in uploads}
-    areas = {a["id"] for a in taxonomy["areas"]}
-    licences = {lic["id"] for lic in taxonomy["licences"]}
-    for upload in uploads:
-        assert upload["details"]["area"] in areas
-        assert upload["details"]["licence"] in licences
-        assert {f["n"] for f in upload["found"]} <= set(upload["details"]["covers"])
-    coverage = load_fixture("coverage")
-    assert [row["n"] for row in coverage] == list(range(1, 14))
-    for row in coverage:
-        assert set(row["matchedDocs"]) | set(row["notFoundIn"]) <= files
+    for details in uploads.values():
+        assert details["area"] in {a["id"] for a in taxonomy["areas"]}
+        assert details["licence"] in {lic["id"] for lic in taxonomy["licences"]}
+    assert [row["n"] for row in sources["coverage"]] == list(range(1, 14))
+    for row in sources["coverage"]:
+        for filename in row["matchedDocs"] + row["notFoundIn"]:
+            assert row["n"] in uploads[filename]["covers"]
     ipcc = {t["id"] for t in taxonomy["ipccTerms"]}
     for row in load_fixture("terms"):
         assert row["status"] in {"ok", "choose"}
