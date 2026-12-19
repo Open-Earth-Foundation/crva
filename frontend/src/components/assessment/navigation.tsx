@@ -10,6 +10,7 @@ import {
   type Screen,
 } from "@domain/workflow";
 import { contextDemo } from "@/lib/crva/context-demo";
+import { climateDemo } from "@/lib/crva/climate-demo";
 import styles from "./workspace.module.css";
 import { i18n } from "@/i18n";
 
@@ -110,7 +111,7 @@ export function Demo({ form }: Pick<Props, "form">) {
   const fill = form.step.startsWith("a")
     ? contextDemo
     : /^(b|c)/.test(form.step)
-      ? undefined
+      ? climateDemo
       : undefined;
   if (!fill) return null;
   return (

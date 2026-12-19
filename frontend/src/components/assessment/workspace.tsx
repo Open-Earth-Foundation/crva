@@ -15,6 +15,7 @@ import {
 } from "@domain/workflow";
 import { AppFrame } from "../app-frame";
 import { CityContext } from "../context";
+import { ClimateSteps } from "../climate";
 import { ClimaChat } from "../clima/chat";
 import { Help } from "./help";
 import { Demo, StepFooter, Stepper } from "./navigation";
@@ -273,7 +274,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
                 {screen.startsWith("a") ? (
                   <CityContext form={form} />
                 ) : /^[bc]/.test(screen) ? (
-                  <p className="notice">{translate("upcoming-step")}</p>
+                  <ClimateSteps form={form} />
                 ) : (
                   <p className="notice">{translate("upcoming-step")}</p>
                 )}
