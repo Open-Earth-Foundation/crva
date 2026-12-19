@@ -3,6 +3,26 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET, POST } from "@/app/api/v1/city/[city]/crva/[...path]/route";
 import { SOURCE_INVENTORY_KEY } from "@domain/source-version";
+import { steps, required, type Taxonomy, type Inputs } from "@domain/workflow";
+import { testForm } from "./form";
+import { userAnswer } from "@domain/answers";
+import { contextDemo } from "@/lib/crva/context-demo";
+import { climateDemo } from "@/lib/crva/climate-demo";
+import { prioritiesDemo } from "@/lib/crva/priorities-demo";
+import taxonomy from "../../backend/app/mock/fixtures/riverton/taxonomy.json";
+
+function completedInputs(): Inputs {
+  const form = testForm({ taxonomy: taxonomy as Taxonomy });
+  for (const step of steps.filter(required)) {
+    form.step = step;
+    if (step.startsWith("a")) contextDemo(form);
+    else if (/^[bc]/.test(step)) climateDemo(form);
+    else prioritiesDemo(form);
+  }
+  const { answers, levels, terms, adaptiveFactors, keyRisks, priorityRiskIds } = form;
+  return { answers, levels, terms, adaptiveFactors, keyRisks, priorityRiskIds };
+}
+
 type Ctx = Parameters<typeof GET>[1];
 const ctx = (city: string, path: string[]) => ({ params: Promise.resolve({ city, path }) }) as Ctx;
 
@@ -76,6 +96,28 @@ describe("CRVA proxy", () => {
     expect(response.status).toBe(409);
     expect((await response.json()).error.code).toBe("SOURCES_CHANGED");
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([true, false])("verifies the frozen answers before handoff (confirmed: %s)", async (confirmed) => {
+    const inputs = completedInputs();
+    inputs.terms.confirmed = confirmed;
+    const document = { documentId: "doc", file: "plan.pdf", version: 2, details: { title: "Updated", covers: [] } };
+    const fetchMock = vi.fn(async (url: URL, init?: RequestInit) => {
+      if (init?.method === "POST") return Response.json({ version: 2, readyAt: "2026-12-15T12:00:00Z" });
+      if (url.pathname.endsWith("/documents")) return Response.json([document]);
+      if (url.pathname.endsWith("/versions")) return Response.json([{ version: 2 }, { version: 1 }]);
+      if (url.pathname === "/crva/taxonomy") return Response.json(taxonomy);
+      expect(url.pathname).toMatch(/versions\/2$/);
+      return Response.json({
+        ...inputs, crva: { mode: "manual", aiConsent: false },
+        answers: { ...inputs.answers, [SOURCE_INVENTORY_KEY]: userAnswer({ documents: [document] }) },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(new NextRequest("http://app/api", { method: "POST" }), ctx("city", ["crva", "one", "ready-to-report"]));
+    expect(response.status).toBe(confirmed ? 200 : 409);
+    if (!confirmed) expect((await response.json()).error.code).toBe("INCOMPLETE");
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(confirmed ? 1 : 0);
   });
 
   it("fails closed when current source documents cannot be checked", async () => {

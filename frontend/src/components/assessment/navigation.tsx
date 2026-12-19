@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { Progress } from "@domain/progress";
 import { adjacent, isStep, optionalSteps, required, stepNames, type AssessmentForm, type Screen } from "@domain/workflow";
 import { contextDemo } from "@/lib/crva/context-demo";
+import { climateDemo } from "@/lib/crva/climate-demo";
+import { prioritiesDemo } from "@/lib/crva/priorities-demo";
 import styles from "./workspace.module.css";
 import { i18n } from "@/i18n";
 
@@ -69,11 +71,11 @@ export function Stepper({ form, progress, screen }: Props) {
 }
 
 export function Demo({ form }: Pick<Props, "form">) {
-  if (!form.step.startsWith("a")) return null;
+  const fill = form.step.startsWith("a") ? contextDemo : /^(b|c)/.test(form.step) ? climateDemo : prioritiesDemo;
   return (
     <div className={styles.demo}>
       <span><strong>{t("demo-only")}</strong> {t("fills-empty-fields-with-riverton-examples")}</span>
-      <button className="secondary" onClick={() => contextDemo(form)}>{t("autofill-this-screen")}</button>
+      <button className="secondary" onClick={() => fill(form)}>{t("autofill-this-screen")}</button>
     </div>
   );
 }

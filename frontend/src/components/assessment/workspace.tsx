@@ -6,6 +6,8 @@ import { progressFor } from "@domain/progress";
 import { isScreen, isStep, type AssessmentData, type AssessmentForm, type Inputs, type Screen } from "@domain/workflow";
 import { AppFrame } from "../app-frame";
 import { CityContext } from "../context";
+import { ClimateSteps } from "../climate";
+import { PrioritySteps } from "../priorities";
 import { ClimaChat } from "../clima/chat";
 import { Help } from "./help";
 import { Demo, StepFooter, Stepper } from "./navigation";
@@ -155,7 +157,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           <section className={styles.panel} key={impactKey ?? screen}>
             {isStep(screen) && (
               <>
-                {screen.startsWith("a") ? (<CityContext form={form} />) : (<p className="notice">{t("upcoming-step")}</p>)}
+                {screen.startsWith("a") ? (<CityContext form={form} />) : /^[bc]/.test(screen) ? (<ClimateSteps form={form} />) : (<PrioritySteps form={form} />)}
                 <StepFooter form={form} progress={progress} />
               </>
             )}

@@ -1,0 +1,162 @@
+"use client";
+
+import { type ReactNode } from "react";
+import { Draft } from "@/components/clima/suggestions";
+import { SourceLink } from "@/components/assessment/fields";
+import type { AssessmentForm } from "@domain/workflow";
+import { AREA } from "@domain/climate-model";
+import styles from "./climate.module.css";
+import { i18n } from "@/i18n";
+
+const t = i18n.getFixedT(null, "climate");
+
+type Props = { form: AssessmentForm };
+type CardProps = { title: string; optional?: boolean; note?: string; action?: ReactNode; children: ReactNode; };
+
+const paths = {
+  file: "M4 1.5h5l3 3v10H4z M9 1.5v3h3", chart: "M1 14h14 M4 12V8 M8 12V2 M12 12V6",
+  check: "m3 8 3 3 7-7", trash: "M3 4h10 M6 2h4v2 M4 4l1 10h6l1-10 M7 6v6 M9 6v6",
+};
+
+export function Icon({ kind }: { kind: keyof typeof paths }) {
+  return (
+    <svg className={styles.icon} aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.1">
+      <path d={paths[kind]} />
+    </svg>
+  );
+}
+
+export function Card({ title, optional, note, action, children }: CardProps) {
+  return (
+    <section className={`field-card ${styles.card}`}>
+      <div className={styles.cardHead}>
+        <div>
+          <strong>{title}</strong>{" "}
+          <span className="muted">{note ?? (optional ? t("optional") : t("required"))}</span>
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Text({ form, name, label, placeholder = "", rows = 3 }: Props & { name: string; label: string; placeholder?: string; rows?: number }) {
+  return (
+    <textarea className={styles.text} aria-label={label} rows={rows} value={form.value<string | null>(name, "") ?? ""}
+      placeholder={placeholder} onChange={(event) => form.set(name, event.target.value)} />
+  );
+}
+
+export function Input({ form, name, label, placeholder = "", unit = "", part }: Props & { name: string; label: string; placeholder?: string; unit?: string; part?: string }) {
+  const raw = form.value<string | number | Record<string, unknown> | null>(name, "");
+  const object = raw && typeof raw === "object" ? raw : null;
+  const value = part ? (object?.[part] ?? "") : object ? (object.value ?? "") : (raw ?? "");
+  return (
+    <span className={styles.unit}>
+      <input aria-label={label} value={String(value)} placeholder={placeholder} onChange={(event) => {
+          const next = event.target.value;
+          if (part) form.set(name, { ...object, [part]: next });
+          else if (unit || object)
+            form.set(name, {
+              ...object, value: next === "" ? "" : Number.isFinite(Number(next)) ? Number(next) : next,
+              ...(unit ? { unit } : {}),
+            });
+          else form.set(name, next); }} />
+      {unit && <span className="muted">{unit}</span>}
+    </span>
+  );
+}
+
+export function TextCard({ form, title, name, optional = false, hint, placeholder }: Props & { title: string; name: string; optional?: boolean; hint?: string; placeholder?: string }) {
+  return (
+    <Card title={title} optional={optional} action={<Draft form={form} name={name} />}>
+      <Text form={form} name={name} label={title} placeholder={placeholder} />
+      <SourceLink form={form} name={name} hint={hint} />
+    </Card>
+  );
+}
+
+export function Period({ form, name, label = t("from") }: Props & { name: string; label?: string }) {
+  return (
+    <div className={styles.period}>
+      <span>{label}</span>
+      <Input form={form} name={name} part="from" label={t("year", { label })} placeholder={t("e-g-1961")} />
+      <span>{t("to")}</span>
+      <Input form={form} name={name} part="to" label={t("to-year")} placeholder={t("e-g-2024")} />
+    </div>
+  );
+}
+
+export function Strengthening({ form, step, sector = "energy" }: Props & { step: string; sector?: string }) {
+  type Row = { key: string; label: string; unit: string };
+  type Field = { key: string; title: string; hint?: string; map?: boolean; rows?: Row[] };
+  const key = (name: string) => `${step}.${step === "c12" ? sector : AREA}.${name}`;
+  const projections = t("national-climate-projections-or-the-national-adaptation-plan");
+  const groups: Record<string, Field[]> = {
+    b12: [
+      { key: key("hazard_change"), title: t("change-over-time"), hint: t("national-weather-service-records") },
+      { key: key("hazard_season"), title: t("scale-season"), hint: t("the-climate-action-plan") },
+      { key: key("hazard_maps"), title: t("hazard-maps"), map: true },
+      { key: key("local_stories"), title: t("photos-local-stories"), hint: t("news-reports-emergency-service-reports-or-your-own") },
+    ],
+    b22: [
+      { key: key("risk_zones"), title: t("risk-zones-in-2050"), map: true },
+      { key: key("cascading_hazards"), title: t("cascading-hazards"), hint: t("the-national-adaptation-plan-or-local-risk-studies") },
+      { key: key("hazard_season"), title: t("scale-season-in-2050"), hint: projections },
+      { key: key("high_scenario"), title: t("high-scenario"), hint: projections },
+    ],
+    c12: [
+      { key: key("economy_share"), title: t("share-of-the-economy"), hint: t("economic-statistics-city-statistics-office"), rows: [
+        { key: key("economy_share"), label: t("share-of-city-economy"), unit: "%" },
+        { key: key("jobs"), label: t("jobs"), unit: "jobs" },
+      ] },
+      { key: key("people_affected"), title: t("measured-impacts"), hint: t("emergency-management-or-utility-reports"), rows: [
+        { key: key("people_affected"), label: t("people-affected"), unit: "people" },
+        { key: key("days_lost"), label: t("days-of-service-lost"), unit: "days" },
+        { key: key("cost"), label: t("cost"), unit: t("m-mrd") },
+      ] },
+    ],
+  };
+  const fields = groups[step];
+  if (!fields) return null;
+  const added = fields.filter((f) => Boolean(form.value(f.key, ""))).length;
+  return (
+    <details className={styles.strong}>
+      <summary>
+        <div>
+          <strong>{t("make-this-stronger-optional")}</strong>
+          <p className="muted">
+            {t("not-needed-for-your-results-or-to-report")}{" "}
+            {form.clima ? t("clima-filled-these-from-your-sources") : t("add-them-now-or-later-from-your-dashboard")}
+          </p>
+        </div>
+        <span className="muted">{added} {t("of")} {fields.length} {t("added")}</span>
+      </summary>
+      <div className={styles.strongGrid}>
+        {fields.map((f) => (
+          <Card title={f.title} optional note={t("optional-strengthens-your-assessment")} key={f.key}
+            action={f.map ? <span className="tag">{t("added-2")}</span> : <Draft form={form} name={f.key} />}>
+            {f.map ? (
+              <p className="muted">
+                {step === "b22"
+                  ? t("future-hazard-zones-are-provided-for-every-city")
+                  : t("hazard-screening-layers-are-provided-for-every-city")}
+              </p>
+            ) : f.rows ? (
+              <div className={styles.figures}>
+                {f.rows.map((row) => (
+                  <label key={row.key}>
+                    {row.label}
+                    <Input form={form} name={row.key} label={row.label} unit={row.unit} />
+                  </label>
+                ))}
+              </div>
+            ) : (<Text form={form} name={f.key} label={f.title} placeholder={t("describe", { value1: f.title.toLowerCase() })} />)}
+            <SourceLink form={form} name={f.key} hint={f.hint} />
+          </Card>
+        ))}
+      </div>
+    </details>
+  );
+}
