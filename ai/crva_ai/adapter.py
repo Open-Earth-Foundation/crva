@@ -32,9 +32,7 @@ LOCAL_CITIES = (
 
 @cache
 def sample() -> dict:
-    return json.loads(
-        Path(__file__).with_name("riverton.json").read_text(encoding="utf-8")
-    )
+    return json.loads(Path(__file__).with_name("riverton.json").read_text(encoding="utf-8"))
 
 
 def extraction_for(filename: str) -> dict:
@@ -50,9 +48,7 @@ def extraction_for(filename: str) -> dict:
     return copy.deepcopy(sample())
 
 
-def checked_result(
-    filename: str, run_id: str, document_id: str, version: int, *, no_evidence: bool
-) -> dict:
+def checked_result(filename: str, run_id: str, document_id: str, version: int, *, no_evidence: bool) -> dict:
     result = extraction_for(filename)
     result["runId"] = run_id
     result["source"] = {"documentId": document_id, "version": version}
@@ -61,8 +57,6 @@ def checked_result(
         result["evidence"] = []
         result["issues"] = []
         result["coverage"]["pagesRead"] = []
-        result["coverage"]["fields"] = [
-            {"fieldId": f, "state": "not_found_in_scope"} for f in FIELD_IDS
-        ]
+        result["coverage"]["fields"] = [{"fieldId": f, "state": "not_found_in_scope"} for f in FIELD_IDS]
         result["qualityStatus"] = "ok"
     return result

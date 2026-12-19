@@ -84,10 +84,7 @@ def convert(run: dict) -> dict:
         },
         "issues": issues,
         "qualityStatus": "needs_review" if issues else "ok",
-        "lineage": {
-            "ocrModel": bundle["ocrModel"],
-            "extractionModel": bundle["extractionModel"],
-        },
+        "lineage": {"ocrModel": bundle["ocrModel"], "extractionModel": bundle["extractionModel"]},
     }
 
 

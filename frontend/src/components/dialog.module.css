@@ -1,49 +1,17 @@
-.dialog.dialog {
-  width: min(640px, calc(100% - 32px));
-  max-width: none;
-  max-height: calc(100dvh - 32px);
-  padding: 24px;
-  gap: 16px;
-  border-radius: 6px;
-  overscroll-behavior: contain;
-  color: var(--ink);
-  background: white;
-  grid-template-columns: minmax(0, 1fr);
-  box-shadow: 0 4px 14px #13285226;
+.dialog.dialog { width: min(640px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 24px;
+  gap: 16px; border-radius: 6px; overscroll-behavior: contain; color: var(--ink); background: white;
+  grid-template-columns: minmax(0, 1fr); box-shadow: 0 4px 14px #13285226;
 }
-.dialog.wide {
-  width: min(832px, calc(100% - 32px));
+.dialog.wide { width: min(832px, calc(100% - 32px)); }
+.dialog > header { align-items: center; }
+.dialog > header > :first-child { color: var(--ink);
+  font: 650 1.44rem/1.2 "Instrument Sans Variable", system-ui, sans-serif; letter-spacing: -0.02em;
 }
-.dialog > header {
-  align-items: center;
-}
-.dialog > header > :first-child {
-  color: var(--ink);
-  font:
-    650 1.44rem/1.2 "Instrument Sans Variable",
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.02em;
-}
-.dialog > header > button {
-  border: 1px solid var(--control);
-  width: 62px;
-  margin: 0;
-  height: 37px;
-  border-radius: 6px;
+.dialog > header > button { border: 1px solid var(--control); width: 62px; margin: 0; height: 37px; border-radius: 6px;
   color: var(--ink);
 }
-.dialog > div {
-  color: var(--ink);
-  font: inherit;
-  overflow: visible;
-}
+.dialog > div { color: var(--ink); font: inherit; overflow: visible; }
 @media (max-width: 600px) {
-  .dialog.dialog {
-    width: calc(100% - 18px);
-    padding: 16px;
-  }
-  .dialog > header > button {
-    width: 40px;
-  }
+  .dialog.dialog { width: calc(100% - 18px); padding: 16px; }
+  .dialog > header > button { width: 40px; }
 }

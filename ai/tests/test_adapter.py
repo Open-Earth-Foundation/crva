@@ -56,18 +56,8 @@ def bundle():
             "uncoveredFields": ["A1.2a", "E1.1a"],
             "figures": [{"page": 9, "imageId": "img-1", "caption": None}],
             "dropped": [
-                {
-                    "fieldId": "C1.2a",
-                    "page": 12,
-                    "quote": "Short",
-                    "reason": "quote_too_short",
-                },
-                {
-                    "fieldId": "D1.1a",
-                    "page": None,
-                    "quote": None,
-                    "reason": "invalid_value",
-                },
+                {"fieldId": "C1.2a", "page": 12, "quote": "Short", "reason": "quote_too_short"},
+                {"fieldId": "D1.1a", "page": None, "quote": None, "reason": "invalid_value"},
             ],
         },
     }
@@ -76,19 +66,14 @@ def bundle():
 def test_convert_maps_uncovered_and_dropped():
     result = convert_eval_run.convert(bundle())
     states = {f["fieldId"]: f["state"] for f in result["coverage"]["fields"]}
-    assert [f for f, s in states.items() if s == "not_found_in_scope"] == [
-        "A1.2a",
-        "E1.1a",
-    ]
+    assert [f for f, s in states.items() if s == "not_found_in_scope"] == ["A1.2a", "E1.1a"]
     assert len(states) == 12
     assert states["A1.1"] == "found"
     assert states["C1.2a"] == states["D1.1a"] == "ambiguous"
     assert states["A2.1a"] == "not_searched"
     assert result["coverage"]["documentPages"] == 40
     assert result["coverage"]["pagesRead"] == [4]
-    assert [
-        (i["fieldId"], i["page"], i["quote"], i["code"]) for i in result["issues"]
-    ] == [
+    assert [(i["fieldId"], i["page"], i["quote"], i["code"]) for i in result["issues"]] == [
         ("C1.2a", 12, "Short", "quote_too_short"),
         ("D1.1a", None, None, "invalid_value"),
     ]
@@ -109,9 +94,7 @@ def test_convert_maps_values_to_observations_and_evidence():
 
 
 def test_convert_accepts_a_bare_bundle():
-    assert (
-        convert_eval_run.convert(bundle()["bundle"])["lineage"]["ocrModel"] == "ocr-x"
-    )
+    assert convert_eval_run.convert(bundle()["bundle"])["lineage"]["ocrModel"] == "ocr-x"
 
 
 def test_main_writes_local_fixture(tmp_path, monkeypatch):

@@ -2,10 +2,9 @@
 
 from typing import Any, Literal, get_args
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-from app.contract import examples
-from app.contract.base import ApiModel
+from app.contract.base import ApiModel, example
 from app.contract.shared import Citation
 
 # The prototype's 19 steps, in order (Review and Dashboard are not steps).
@@ -46,7 +45,7 @@ class SuggestionItem(ApiModel):
 class Suggestions(ApiModel):
     """Every draft for one step."""
 
-    model_config = ConfigDict(json_schema_extra={"examples": [examples.SUGGESTIONS]})
+    model_config = example("Suggestions")
 
     step: Step
     items: list[SuggestionItem]
@@ -60,7 +59,7 @@ class Answer(ApiModel):
     user accepts or edits it. Generate accepts unconfirmed answers; Ready to Report needs the Core answers confirmed.
     """
 
-    model_config = ConfigDict(json_schema_extra={"examples": [examples.ANSWER]})
+    model_config = example("Answer")
 
     value: Any
     origin: Literal["aiDraft", "city", "user"]
@@ -100,17 +99,13 @@ class KeyRisk(ApiModel):
     comes with one). E1 and E2 answer and level keys use it: `e1.{id}.today`.
     """
 
-    model_config = ConfigDict(json_schema_extra={"examples": [examples.KEY_RISK]})
+    model_config = example("KeyRisk")
 
     id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     hazard_id: str = Field(min_length=1, description="Taxonomy hazard id.")
-    sector_ids: list[str] = Field(
-        default=[], description="Taxonomy sub-sector ids (A2.4)."
-    )
-    group_ids: list[str] = Field(
-        default=[], description="Taxonomy groupOptions ids (A2.5)."
-    )
+    sector_ids: list[str] = Field(default=[], description="Taxonomy sub-sector ids (A2.4).")
+    group_ids: list[str] = Field(default=[], description="Taxonomy groupOptions ids (A2.5).")
     basis_cells: list[str] = Field(
         default=[],
         description="The C1/C2 impact level keys the risk is based on, for example "
@@ -146,9 +141,7 @@ class AdaptiveFactor(ApiModel):
     name: str = Field(min_length=1)
     effect: Literal["helps", "holds"]
     category_id: str = Field(description="A taxonomy factorCategories id.")
-    hazard_ids: list[str] = Field(
-        default=[], description="Optional: the hazards this factor affects."
-    )
+    hazard_ids: list[str] = Field(default=[], description="Optional: the hazards this factor affects.")
 
 
 class StepField(ApiModel):
@@ -190,7 +183,7 @@ class TermLocation(ApiModel):
 class TermMapping(ApiModel):
     """A term found in the sources and the IPCC term it maps to."""
 
-    model_config = ConfigDict(json_schema_extra={"examples": [examples.TERM_MAPPING]})
+    model_config = example("TermMapping")
 
     term: str
     where: TermLocation
@@ -205,9 +198,7 @@ class TermMapping(ApiModel):
 class TermsMapRequest(ApiModel):
     """Body of POST /terms/map."""
 
-    model_config = ConfigDict(
-        json_schema_extra={"examples": [examples.TERMS_MAP_REQUEST]}
-    )
+    model_config = example("TermsMapRequest")
 
     crva_id: str
 

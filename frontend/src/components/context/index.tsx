@@ -10,18 +10,7 @@ import { Sectors } from "./sectors";
 
 /** Editable city context for both assisted and manual assessments. */
 export function CityContext({ form }: { form: AssessmentForm }) {
-  const content = {
-    a1: Baseline,
-    a21: Location,
-    a22: Population,
-    a23: SocioEconomic,
-    a24: Sectors,
-    a25: VulnerableGroups,
-  };
+  const content = { a1: Baseline, a21: Location, a22: Population, a23: SocioEconomic, a24: Sectors, a25: VulnerableGroups };
   const Component = content[form.step as keyof typeof content];
-  return Component ? (
-    <div className={styles.context}>
-      <Component key={form.step} form={form} />
-    </div>
-  ) : null;
+  return Component ? (<div className={styles.context}><Component key={form.step} form={form} /></div>) : null;
 }

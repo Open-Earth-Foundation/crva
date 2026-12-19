@@ -10,13 +10,9 @@ export function prioritiesComplete(form: AssessmentState, step: Step): boolean {
         factors.length >= 4 &&
         factors.every(
           (f) =>
-            Boolean(f.name.trim()) &&
-            levelIsSet(form, `d1.${f.id}.strength`) &&
+            Boolean(f.name.trim()) && levelIsSet(form, `d1.${f.id}.strength`) &&
             (form.levels[`d1.${f.id}.strength`]?.value === "N/A" ||
-              Boolean(
-                form.value(`d1.${f.id}.description`, "").trim() ||
-                form.levels[`d1.${f.id}.strength`]?.reason?.trim(),
-              )),
+              Boolean(form.value(`d1.${f.id}.description`, "").trim() || form.levels[`d1.${f.id}.strength`]?.reason?.trim())),
         )
       );
     });
@@ -26,10 +22,7 @@ export function prioritiesComplete(form: AssessmentState, step: Step): boolean {
       form.keyRisks.length > 0 &&
       form.keyRisks.every(
         (r) =>
-          r.name.trim() &&
-          (r.groupIds.length || r.sectorIds.length) &&
-          r.hazardId &&
-          !riskIssues(form, r).length &&
+          r.name.trim() && (r.groupIds.length || r.sectorIds.length) && r.hazardId && !riskIssues(form, r).length &&
           Boolean(form.value(`e1.${r.id}.description`, "").trim()) &&
           levelIsSet(form, `e1.${r.id}.today`) &&
           levelIsSet(form, `e1.${r.id}.in_2050`),
@@ -37,10 +30,7 @@ export function prioritiesComplete(form: AssessmentState, step: Step): boolean {
     );
   if (step === "e2") {
     const selected = priorityList(form);
-    return (
-      selected.length >= 5 &&
-      selected.every((r) => Boolean(form.value(`e2.${r.id}.why_it_matters`, "").trim()))
-    );
+    return (selected.length >= 5 && selected.every((r) => Boolean(form.value(`e2.${r.id}.why_it_matters`, "").trim())));
   }
   return false;
 }

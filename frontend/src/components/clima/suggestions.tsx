@@ -6,7 +6,7 @@ import { Dialog } from "../dialog";
 import styles from "../assessment/fields.module.css";
 import { i18n } from "@/i18n";
 
-const translate = i18n.getFixedT(null, "clima");
+const t = i18n.getFixedT(null, "clima");
 
 type FieldProps = { form: AssessmentForm; name: string };
 
@@ -14,28 +14,15 @@ export function Draft({ form, name }: FieldProps) {
   const answer = form.answers[name];
   if (!form.clima) return null;
   if (answer?.confirmed)
-    return (
-      <span className="tag" data-tone="good">
-        ✓ {answer.edited ? translate("edited") : translate("confirmed")}
-      </span>
-    );
+    return (<span className="tag" data-tone="good">✓ {answer.edited ? t("edited") : t("confirmed")}</span>);
   const item = form.suggestions.find((s) => s.key === name && s.kind !== "evidence");
   if (item?.noEvidence)
-    return (
-      <span className="tag" data-tone="warn">
-        {translate("no-evidence-found")}
-      </span>
-    );
+    return (<span className="tag" data-tone="warn">{t("no-evidence-found")}</span>);
   if (!answer && !item) return null;
   return (
-    <button
-      type="button"
-      className={`tag ${styles.badge}`}
-      title={translate("accept-this-answer")}
-      aria-label={translate("confirm", { value1: name.split(".").at(-1)?.replaceAll("_", " ") })}
-      onClick={() => form.confirm(name)}
-    >
-      {item?.citation?.kind === "provided" ? translate("city-data") : translate("ai-draft")}
+    <button type="button" className={`tag ${styles.badge}`} title={t("accept-this-answer")}
+      aria-label={t("confirm", { value1: name.split(".").at(-1)?.replaceAll("_", " ") })} onClick={() => form.confirm(name)}>
+      {item?.citation?.kind === "provided" ? t("city-data") : t("ai-draft")}
     </button>
   );
 }
@@ -53,13 +40,11 @@ export function Citation({ item }: { item: Suggestion }) {
         {cite.label}
       </button>
       {open && (
-        <Dialog title={translate("where-this-comes-from")} onClose={() => setOpen(false)}>
+        <Dialog title={t("where-this-comes-from")} onClose={() => setOpen(false)}>
           <strong>{cite.label}</strong>
           {cite.quote && <q>{cite.quote}</q>}
           {cite.kind === "document" && !cite.documentId && (
-            <p className="notice">
-              {translate("this-example-citation-comes-from-the-riverton-sample")}
-            </p>
+            <p className="notice">{t("this-example-citation-comes-from-the-riverton-sample")}</p>
           )}
         </Dialog>
       )}
@@ -68,19 +53,11 @@ export function Citation({ item }: { item: Suggestion }) {
 }
 
 export function Evidence({ form, name }: FieldProps) {
-  const evidence = form.clima
-    ? form.suggestions.find((s) => s.key === name && s.kind === "evidence")
-    : undefined;
+  const evidence = form.clima ? form.suggestions.find((s) => s.key === name && s.kind === "evidence") : undefined;
   if (!evidence) return null;
   return (
     <div className={styles.references}>
-      {evidence.noEvidence ? (
-        translate("no-evidence-found")
-      ) : (
-        <>
-          {translate("sources-say")} {String(evidence.value)} <Citation item={evidence} />
-        </>
-      )}
+      {evidence.noEvidence ? (t("no-evidence-found")) : (<>{t("sources-say")} {String(evidence.value)} <Citation item={evidence} /></>)}
     </div>
   );
 }

@@ -4,62 +4,31 @@ import { useState } from "react";
 
 import { Dialog } from "@/components/dialog";
 import { climateReceptors } from "@domain/climate-model";
-import {
-  CONTEXT_AREA,
-  RIVERTON_TEAM,
-  RIVERTON_BOUNDARY,
-  contextSectors,
-  type TeamMember,
-} from "@domain/context-model";
+import { CONTEXT_AREA, RIVERTON_TEAM, RIVERTON_BOUNDARY, contextSectors, type TeamMember } from "@domain/context-model";
 import type { ResultProps } from "@domain/result-view";
 import {
-  dashboardCsv,
-  dashboardExport,
-  dashboardHazards,
-  dashboardRiskEntries,
-  dashboardSupporting,
-  resultBoundedValue,
-  resultFigure,
-  resultLevelLabel,
-  resultLevelRank,
-  resultNumber,
-  resultRiskNames,
-  resultText,
+  climateSeries, dashboardHazards, dashboardRiskEntries, dashboardSupporting,
+  resultBoundedValue, resultLevelLabel, resultLevelRank, resultNumber, resultRiskNames, resultText,
 } from "@domain/results-model";
 import { RIVERTON_POPULATION, isStep, stepNames, type Step } from "@domain/workflow";
 
-import {
-  BarChart,
-  GenderChart,
-  HazardSummary,
-  ImpactHeatmap,
-  LevelMeter,
-  LevelPill,
-  RiskMatrix,
-} from "./charts";
+import { BarChart, GenderChart, HazardSummary, ImpactHeatmap, LevelMeter, LevelPill, RiskMatrix } from "./charts";
 import styles from "./results.module.css";
 import { SourceUpdateNotice } from "./source-update-notice";
 import { RiskDetail, SourceLabel, YearSwitch, displayNumber } from "./risk-detail";
-import { downloadFile } from "@/lib/download";
+import { downloadJson } from "@/lib/download";
+import { downloadResults } from "../report/download";
 import { i18n } from "@/i18n";
 
-const translate = i18n.getFixedT(null, "results");
+const t = i18n.getFixedT(null, "results");
 
 const SECTIONS = [
-  ["summary", translate("summary")],
-  ["about", translate("about-this-assessment")],
-  ["versions", translate("version-history")],
-  ["matrix", translate("risk-matrix-2")],
-  ["city", translate("city-context")],
-  ["population", translate("population-profile")],
-  ["priorities", translate("priority-risks")],
-  ["climate", translate("climate-today-and-in-2050")],
-  ["hazards", translate("hazards-today-and-in-2050")],
-  ["groups", translate("impact-on-vulnerable-groups")],
-  ["sectors", translate("impact-on-sectors")],
-  ["adapt", translate("ability-to-adapt")],
-  ["terms", translate("how-terms-were-converted-to-ipcc-terms")],
-  ["improve", translate("how-to-improve-this-assessment")],
+  ["summary", t("summary")], ["about", t("about-this-assessment")], ["versions", t("version-history")],
+  ["matrix", t("risk-matrix-2")], ["city", t("city-context")], ["population", t("population-profile")],
+  ["priorities", t("priority-risks")], ["climate", t("climate-today-and-in-2050")],
+  ["hazards", t("hazards-today-and-in-2050")], ["groups", t("impact-on-vulnerable-groups")],
+  ["sectors", t("impact-on-sectors")], ["adapt", t("ability-to-adapt")],
+  ["terms", t("how-terms-were-converted-to-ipcc-terms")], ["improve", t("how-to-improve-this-assessment")],
 ] as const;
 
 export function Dashboard(props: ResultProps) {
@@ -74,55 +43,35 @@ export function Dashboard(props: ResultProps) {
   const [copyState, setCopyState] = useState("");
   const [exportMessage, setExportMessage] = useState("");
   const risks = dashboardRiskEntries(form, false);
-  const selected = risks.some((entry) => entry.risk.id === selectedRiskId)
-    ? selectedRiskId
-    : (risks[0]?.risk.id ?? "");
-  const priorities = form.priorityRiskIds
-    .map((id) => form.keyRisks.find((risk) => risk.id === id))
-    .filter((risk) => !!risk);
-  const hazards = dashboardHazards(form),
-    groups = climateReceptors(form, false),
-    sectors = climateReceptors(form, true);
+  const selected = risks.some((entry) => entry.risk.id === selectedRiskId) ? selectedRiskId : (risks[0]?.risk.id ?? "");
+  const priorities = form.priorityRiskIds.map(id => form.keyRisks.find(risk => risk.id === id)).filter(risk => !!risk);
+  const hazards = dashboardHazards(form), groups = climateReceptors(form, false), sectors = climateReceptors(form, true);
   const supporting = dashboardSupporting(form);
   const addedSupporting = supporting.filter((item) => item.added).length;
   const readOnly = !current || form.crva.status === "ready_to_report" || !!version.readyAt;
-  const lowConfidence = Object.entries(form.levels).filter(
-    ([, level]) => level.confidence === "low" && level.value !== "N/A",
-  );
+  const lowConfidence = Object.entries(form.levels).filter(([, level]) => level.confidence === "low" && level.value !== "N/A");
   const notApplicable = Object.entries(form.levels).filter(([, level]) => level.value === "N/A");
+  const { heat, rain } = climateSeries(form, t("today-2"), true);
   const team = form.value<TeamMember[]>(`a1.${CONTEXT_AREA}.team`, RIVERTON_TEAM);
   const lead = team[0];
   const monitoring = resultText(form, `a1.${CONTEXT_AREA}.monitoring_team`, "same");
   const gender = form.value<Record<string, unknown>>(`a22.${CONTEXT_AREA}.gender`, {});
-  const age = form.value<{ bands?: { band: string; percent: unknown }[]; year?: unknown }>(
-    `a22.${CONTEXT_AREA}.age_profile`,
-    {},
-  );
+  const age = form.value<{ bands?: { band: string; percent: unknown }[]; year?: unknown }>(`a22.${CONTEXT_AREA}.age_profile`, {});
   const life = form.value<Record<string, unknown>>(`a22.${CONTEXT_AREA}.life_expectancy`, {});
   const nextUpdate = new Date(version.createdAt).getFullYear() + 5;
   const exports = (kind: "json" | "csv") => {
-    downloadFile(
-      kind === "json" ? JSON.stringify(dashboardExport(form, version.version), null, 2) : dashboardCsv(form),
-      `crva-version-${version.version}.${kind}`,
-      kind === "json" ? "application/json" : "text/csv;charset=utf-8",
-    );
-    setExportMessage(translate("export-downloaded-for-version", { value1: kind.toUpperCase(), version: version.version }));
+    downloadResults(form, version.version, kind);
+    setExportMessage(t("export-downloaded-for-version", { value1: kind.toUpperCase(), version: version.version }));
   };
   const jump = (id: string) => {
     setDialog(null);
-    window.setTimeout(
-      () =>
-        document.getElementById(`results-${id}`)?.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-          block: "start",
-        }),
-      0,
-    );
+    window.setTimeout(() => {
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+      document.getElementById(`results-${id}`)?.scrollIntoView({ behavior, block: "start" });
+    }, 0);
   };
-  const edit = (step: Step, label = translate("review")) => (
-    <button type="button" className="link" disabled={readOnly} onClick={() => form.go(step)}>
-      {label}
-    </button>
+  const edit = (step: Step, label = t("review")) => (
+    <button type="button" className="link" disabled={readOnly} onClick={() => form.go(step)}>{label}</button>
   );
 
   return (
@@ -130,54 +79,31 @@ export function Dashboard(props: ResultProps) {
       <SourceUpdateNotice {...props} />
       <header className={styles.dashboardHead}>
         <div className={styles.titleRow}>
-          <button
-            className={`secondary ${styles.contentsButton}`}
-            aria-label={translate("contents")}
-            onClick={() => setDialog("contents")}
-          >
+          <button className={`secondary ${styles.contentsButton}`} aria-label={t("contents")} onClick={() => setDialog("contents")}>
             ☷
           </button>
           <div>
-            <h1>{form.crva.title} {translate("results")}</h1>
+            <h1>{form.crva.title} {t("results")}</h1>
             <p className={styles.small}>
-              {translate("based-on")} {form.documents.length} {translate("uploaded-document")}{form.documents.length === 1 ? "" : "s"}{translate("provided-sources-and-your-answers")}
-              {Number.isFinite(nextUpdate) ? translate("next-update-recommended-by", { nextUpdate }) : ""}
+              {t("based-on")} {form.documents.length} {t("uploaded-document")}{form.documents.length === 1 ? "" : "s"}{t("provided-sources-and-your-answers")}
+              {Number.isFinite(nextUpdate) ? t("next-update-recommended-by", { nextUpdate }) : ""}
             </p>
           </div>
         </div>
         <div className={styles.actions}>
-          <button
-            className="secondary"
-            onClick={() => {
-              setCopyState("");
-              setDialog("share");
-            }}
-          >
-            {translate("share")}
-          </button>
-          <button className={`secondary ${styles.reportButton}`} onClick={() => form.go("report")}>
-            {translate("view-report")}
-          </button>
-          <button
-            className="primary"
-            disabled={staleSources || (!progress.ready && form.crva.status !== "ready_to_report")}
-            title={!progress.ready ? translate("finish-and-confirm-every-required-item-before-reporting") : undefined}
-            onClick={() => form.go("gcom")}
-          >
-            {translate("report-to-gcom")}
+          <button className="secondary" onClick={() => { setCopyState(""); setDialog("share"); }}>{t("share")}</button>
+          <button className={`secondary ${styles.reportButton}`} onClick={() => form.go("report")}>{t("view-report")}</button>
+          <button className="primary" disabled={staleSources || (!progress.ready && form.crva.status !== "ready_to_report")}
+            title={!progress.ready ? t("finish-and-confirm-every-required-item-before-reporting") : undefined}
+            onClick={() => form.go("gcom")}>
+            {t("report-to-gcom")}
           </button>
           <details className={styles.exportMenu}>
-            <summary className="secondary">{translate("download")}</summary>
+            <summary className="secondary">{t("download")}</summary>
             <div>
-              <button className="link" onClick={() => exports("json")}>
-                {translate("assessment-data-json")}
-              </button>
-              <button className="link" onClick={() => exports("csv")}>
-                {translate("levels-and-reasons-csv")}
-              </button>
-              <button className="link" onClick={() => window.print()}>
-                {translate("print-save-pdf")}
-              </button>
+              <button className="link" onClick={() => exports("json")}>{t("assessment-data-json")}</button>
+              <button className="link" onClick={() => exports("csv")}>{t("levels-and-reasons-csv")}</button>
+              <button className="link" onClick={() => window.print()}>{t("print-save-pdf")}</button>
             </div>
           </details>
         </div>
@@ -185,105 +111,77 @@ export function Dashboard(props: ResultProps) {
       {(!current || readOnly) && (
         <p className="notice">
           {!current
-            ? translate("viewing-saved-version-this-snapshot-is-read-only", { version: version.version })
-            : translate("this-version-is-ready-to-report-and-is")}
+            ? t("viewing-saved-version-this-snapshot-is-read-only", { version: version.version })
+            : t("this-version-is-ready-to-report-and-is")}
         </p>
       )}
-      {exportMessage && (
-        <p className={styles.small} role="status">
-          {exportMessage}
-        </p>
-      )}
+      {exportMessage && (<p className={styles.small} role="status">{exportMessage}</p>)}
       <section className={styles.section} id="results-about">
-        <h2>{translate("about-this-assessment")}</h2>
+        <h2>{t("about-this-assessment")}</h2>
         <dl className={styles.about}>
           {[
             [
-              translate("led-by"),
+              t("led-by"),
               lead
-                ? `${lead.name} · ${lead.occupation}${team.length > 1 ? translate("team-of", { teamCount: team.length }) : ""}`
-                : translate("not-provided"),
+                ? `${lead.name} · ${lead.occupation}${team.length > 1 ? t("team-of", { teamCount: team.length }) : ""}`
+                : t("not-provided"),
             ],
             [
-              translate("monitoring-and-reporting"),
+              t("monitoring-and-reporting"),
               monitoring === "same"
-                ? translate("same-team-as-the-crva")
-                : monitoring === "other"
-                  ? translate("a-different-team")
-                  : monitoring === "tbd"
-                    ? translate("not-decided-yet")
-                    : translate("not-provided"),
+                ? t("same-team-as-the-crva")
+                : monitoring === "other" ? t("a-different-team") : monitoring === "tbd" ? t("not-decided-yet") : t("not-provided"),
             ],
-            [translate("assessment-area"), resultText(form, `a1.${CONTEXT_AREA}.description`, RIVERTON_BOUNDARY)],
-            [translate("time-frame"), translate("today-and-2050-medium-scenario-ssp2-4-5")],
+            [t("assessment-area"), resultText(form, `a1.${CONTEXT_AREA}.description`, RIVERTON_BOUNDARY)],
+            [t("time-frame"), t("today-and-2050-medium-scenario-ssp2-4-5")],
             [
-              translate("sources"),
-              translate("document-of-essential-sources-covered", { documentsCount: form.documents.length, value2: form.documents.length === 1 ? "" : "s", covered: form.coverage.covered, total: form.coverage.total }),
+              t("sources"),
+              t("document-of-essential-sources-covered", { documentsCount: form.documents.length, value2: form.documents.length === 1 ? "" : "s", covered: form.coverage.covered, total: form.coverage.total }),
             ],
-            [
-              translate("terminology"),
-              form.terms.confirmed ? translate("ipcc-terminology-confirmed-by-the-city") : translate("not-confirmed-yet"),
-            ],
-          ].map(([label, text]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{text}</dd>
-            </div>
-          ))}
+            [t("terminology"), form.terms.confirmed ? t("ipcc-terminology-confirmed-by-the-city") : t("not-confirmed-yet")],
+          ].map(([label, text]) => (<div key={label}><dt>{label}</dt><dd>{text}</dd></div>))}
         </dl>
       </section>
       <section className={styles.section} id="results-versions">
         <div className={styles.sectionHead}>
-          <h2>{translate("version-history")}</h2>
-          <span className={styles.small}>{translate("generated-versions-stay-as-they-were-saved")}</span>
+          <h2>{t("version-history")}</h2>
+          <span className={styles.small}>{t("generated-versions-stay-as-they-were-saved")}</span>
         </div>
         <div className={styles.versionList}>
           {form.versions.map((saved, index) => (
             <article className={styles.card} key={saved.version}>
               <div className={styles.sectionHead}>
                 <div className={styles.actions}>
-                  <b>{translate("version")} {saved.version}</b>
-                  {index === 0 && <span className="tag">{translate("current")}</span>}
-                  {saved.readyAt && (
-                    <span className="tag" data-tone="good">
-                      {translate("ready-to-report")}
-                    </span>
-                  )}
-                  {version.version === saved.version && <span className="tag">{translate("viewing")}</span>}
+                  <b>{t("version")} {saved.version}</b>
+                  {index === 0 && <span className="tag">{t("current")}</span>}
+                  {saved.readyAt && (<span className="tag" data-tone="good">{t("ready-to-report")}</span>)}
+                  {version.version === saved.version && <span className="tag">{t("viewing")}</span>}
                 </div>
                 <span className={styles.small}>
-                  {new Date(saved.createdAt).toLocaleDateString("en-GB", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
+                  {new Date(saved.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                 </span>
               </div>
               <div className={styles.sectionHead}>
                 <p className={styles.small}>
                   {saved.readyAt
-                    ? translate("marked-ready-to-report-no-submission-has-been")
-                    : translate("generated-assessment-snapshot", { value1: saved.unconfirmed.length ? ` · ${saved.unconfirmed.length} unconfirmed answers, including optional items` : "" })}
+                    ? t("marked-ready-to-report-no-submission-has-been")
+                    : t("generated-assessment-snapshot", { value1: saved.unconfirmed.length ? ` · ${saved.unconfirmed.length} unconfirmed answers, including optional items` : "" })}
                 </p>
-                <button
-                  className="link"
-                  disabled={version.version === saved.version}
-                  onClick={() => selectVersion(saved.version)}
-                >
-                  {version.version === saved.version ? translate("selected") : translate("view-version")}
+                <button className="link" disabled={version.version === saved.version} onClick={() => selectVersion(saved.version)}>
+                  {version.version === saved.version ? t("selected") : t("view-version")}
                 </button>
               </div>
             </article>
           ))}
         </div>
       </section>
-      <section className={styles.overview} aria-label={translate("at-a-glance")}>
+      <section className={styles.overview} aria-label={t("at-a-glance")}>
         <div className={styles.counts}>
           {[
-            [hazards.length, "hazards", translate("across-today-and-2050")],
-            [sectors.length, "sectors", translate("in-key-sectors", { value1: contextSectors(form).length })],
-            [groups.length, "groups", translate("vulnerable-groups")],
-            [priorities.length, translate("priority-risks-2"), translate("from-key-risks", { keyRisksCount: form.keyRisks.length })],
+            [hazards.length, "hazards", t("across-today-and-2050")],
+            [sectors.length, "sectors", t("in-key-sectors", { value1: contextSectors(form).length })],
+            [groups.length, "groups", t("vulnerable-groups")],
+            [priorities.length, t("priority-risks-2"), t("from-key-risks", { keyRisksCount: form.keyRisks.length })],
           ].map(([count, label, caption]) => (
             <article className={styles.card} key={label}>
               <strong className={styles.big}>{count}</strong>
@@ -294,172 +192,119 @@ export function Dashboard(props: ResultProps) {
         </div>
         <div className={styles.readiness}>
           <article className={styles.card}>
-            <span className={styles.kicker}>{translate("gcom-reporting")}</span>
-            <b>{staleSources ? translate("generate-a-new-version") : progress.ready ? translate("ready-to-report-2") : translate("not-ready-yet")}</b>
+            <span className={styles.kicker}>{t("gcom-reporting")}</span>
+            <b>{staleSources ? t("generate-a-new-version") : progress.ready ? t("ready-to-report-2") : t("not-ready-yet")}</b>
             <p className={styles.small}>
-              {staleSources ? translate("source-documents-changed-or-could-not-be-verified") : progress.ready
-                ? translate("core-inputs-are-complete-and-confirmed-review-the")
-                : translate("required-steps-and-answer-confirmations-need-attention-you", { missingCount: progress.missing.length, unconfirmedCount: progress.unconfirmed.length })}
+              {staleSources ? t("source-documents-changed-or-could-not-be-verified") : progress.ready
+                ? t("core-inputs-are-complete-and-confirmed-review-the")
+                : t("required-steps-and-answer-confirmations-need-attention-you", { missingCount: progress.missing.length, unconfirmedCount: progress.unconfirmed.length })}
             </p>
-            <button
-              className="secondary"
-              disabled={staleSources || (readOnly && !progress.ready)}
-              onClick={() => form.go(progress.ready ? "gcom" : "review")}
-            >
-              {progress.ready ? translate("report-to-gcom") : translate("see-whats-missing")}
+            <button className="secondary" disabled={staleSources || (readOnly && !progress.ready)}
+              onClick={() => form.go(progress.ready ? "gcom" : "review")}>
+              {progress.ready ? t("report-to-gcom") : t("see-whats-missing")}
             </button>
           </article>
           <article className={styles.card}>
-            <span className={styles.kicker}>{translate("c40-guideline")}</span>
-            <b>
-              {addedSupporting} {translate("of")} {supporting.length} {translate("tracked-supporting-inputs")}
-            </b>
-            <p className={styles.small}>
-              {translate("supporting-and-context-inputs-strengthen-the-written-assessment")}
-            </p>
-            <button className="secondary" onClick={() => jump("improve")}>
-              {translate("see-whats-missing-2")}
-            </button>
+            <span className={styles.kicker}>{t("c40-guideline")}</span>
+            <b>{addedSupporting} {t("of")} {supporting.length} {t("tracked-supporting-inputs")}</b>
+            <p className={styles.small}>{t("supporting-and-context-inputs-strengthen-the-written-assessment")}</p>
+            <button className="secondary" onClick={() => jump("improve")}>{t("see-whats-missing-2")}</button>
           </article>
           <article className={styles.card}>
-            <span className={styles.kicker}>{translate("next-module")}</span>
-            <b>{translate("prioritise-actions")}</b>
+            <span className={styles.kicker}>{t("next-module")}</span>
+            <b>{t("prioritise-actions")}</b>
             <p className={styles.small}>
-              {translate("prepare-your")} {priorities.length} {translate("priority-risks-for-the-high-impact-action-prioritizer")}
+              {t("prepare-your")} {priorities.length} {t("priority-risks-for-the-high-impact-action-prioritizer")}
             </p>
-            <button className="secondary" onClick={() => setDialog("hiap")}>
-              {translate("open-hiap")}
-            </button>
+            <button className="secondary" onClick={() => setDialog("hiap")}>{t("open-hiap")}</button>
           </article>
         </div>
       </section>
       <section className={styles.section} id="results-matrix">
         <div className={styles.sectionHead}>
-          <h2>{translate("risk-matrix-2")}</h2>
-          <YearSwitch future={futureMatrix} onChange={setFutureMatrix} label={translate("risk-matrix-2")} />
+          <h2>{t("risk-matrix-2")}</h2>
+          <YearSwitch future={futureMatrix} onChange={setFutureMatrix} label={t("risk-matrix-2")} />
         </div>
         <div className={styles.matrixPair}>
           <div className={styles.card}>
-            <RiskMatrix
-              form={form}
-              future={futureMatrix}
-              selectedId={selected}
-              onSelect={setSelectedRiskId}
-            />
+            <RiskMatrix form={form} future={futureMatrix} selectedId={selected} onSelect={setSelectedRiskId} />
           </div>
-          <div className={styles.card}>
-            <RiskDetail form={form} selectedId={selected} future={futureMatrix} />
-          </div>
+          <div className={styles.card}><RiskDetail form={form} selectedId={selected} future={futureMatrix} /></div>
         </div>
       </section>
       <section className={styles.section} id="results-city">
-        <h2>{translate("city-context")}</h2>
+        <h2>{t("city-context")}</h2>
         <div className={styles.card}>
-          <span className={styles.kicker}>{translate("population")}</span>
-          <p>
-            <b>{displayNumber(RIVERTON_POPULATION, translate("people"))}</b> {translate("census-2022-provided-by-oef")}
-          </p>
+          <span className={styles.kicker}>{t("population")}</span>
+          <p><b>{displayNumber(RIVERTON_POPULATION, t("people"))}</b> {t("census-2022-provided-by-oef")}</p>
+          <p className={styles.small}>{t("women")} {displayNumber(gender.women, "%")} {t("men")} {displayNumber(gender.men, "%")}</p>
           <p className={styles.small}>
-            {translate("women")} {displayNumber(gender.women, "%")} {translate("men")} {displayNumber(gender.men, "%")}
-          </p>
-          <p className={styles.small}>
-            {translate("life-expectancy")} {displayNumber(life.average, translate("years"))} {translate("women-2")} {displayNumber(life.women)}{translate("men-2")}{" "}
+            {t("life-expectancy")} {displayNumber(life.average, t("years"))} {t("women-2")} {displayNumber(life.women)}{t("men-2")}{" "}
             {displayNumber(life.men)})
           </p>
           <SourceLabel form={form} name={`a22.${CONTEXT_AREA}.gender`} />
         </div>
         <div className={styles.card}>
-          <span className={styles.kicker}>
-            {sectors.length} {translate("sectors-2")} {contextSectors(form).length} {translate("key-sectors")}
-          </span>
+          <span className={styles.kicker}>{sectors.length} {t("sectors-2")} {contextSectors(form).length} {t("key-sectors")}</span>
           {contextSectors(form).map((selected) => (
             <p className={styles.small} key={selected.keySector}>
               <b>
-                {form.taxonomy.keySectors.find((sector) => sector.id === selected.keySector)?.label ??
-                  selected.keySector}
+                {form.taxonomy.keySectors.find((sector) => sector.id === selected.keySector)?.label ?? selected.keySector}
                 :
               </b>{" "}
-              {selected.subSectors
-                .map((id) => sectors.find((sector) => sector.id === id)?.label ?? id)
-                .join(" · ")}
+              {selected.subSectors.map((id) => sectors.find((sector) => sector.id === id)?.label ?? id).join(" · ")}
             </p>
           ))}
-          {!sectors.length && <p className={styles.small}>{translate("no-sectors-selected")}</p>}
+          {!sectors.length && <p className={styles.small}>{t("no-sectors-selected")}</p>}
         </div>
         <div className={styles.card}>
-          <span className={styles.kicker}>{translate("vulnerable-groups-2")} {groups.length}</span>
-          {groups.map((group) => (
-            <p key={group.id} className={styles.small}>
-              {group.label}
-            </p>
-          ))}
-          {!groups.length && <p className={styles.small}>{translate("no-vulnerable-groups-selected")}</p>}
+          <span className={styles.kicker}>{t("vulnerable-groups-2")} {groups.length}</span>
+          {groups.map((group) => (<p key={group.id} className={styles.small}>{group.label}</p>))}
+          {!groups.length && <p className={styles.small}>{t("no-vulnerable-groups-selected")}</p>}
         </div>
       </section>
       <section className={styles.section} id="results-population">
-        <h2>{translate("population-profile")}</h2>
+        <h2>{t("population-profile")}</h2>
         <div className={styles.twoColumns}>
           <div className={styles.card}>
-            <h3>{translate("gender")}</h3>
-            <GenderChart
-              data={[
-                { label: translate("women"), value: resultNumber(gender.women) },
-                { label: translate("men-3"), value: resultNumber(gender.men) },
+            <h3>{t("gender")}</h3>
+            <GenderChart data={[
+                { label: t("women"), value: resultNumber(gender.women) },
+                { label: t("men-3"), value: resultNumber(gender.men) },
                 {
-                  label: translate("other"),
-                  value: resultNumber(gender.otherOrNotReported),
+                  label: t("other"), value: resultNumber(gender.otherOrNotReported),
                   displayValue: resultBoundedValue(gender.otherOrNotReported),
-                },
-              ]}
-            />
+                }]} />
           </div>
           <div className={styles.card}>
-            <h3>{translate("life-expectancy-2")}</h3>
-            <BarChart
-              label={translate("life-expectancy-in-years")}
-              unit=" years"
-              data={[
-                { label: translate("women"), value: resultNumber(life.women) },
-                { label: translate("men-3"), value: resultNumber(life.men) },
-              ]}
+            <h3>{t("life-expectancy-2")}</h3>
+            <BarChart label={t("life-expectancy-in-years")} unit=" years"
+              data={[{ label: t("women"), value: resultNumber(life.women) }, { label: t("men-3"), value: resultNumber(life.men) }]}
             />
           </div>
         </div>
         <div className={styles.card}>
           <div className={styles.sectionHead}>
-            <h3>{translate("age")}</h3>
-            <span className={styles.small}>{age.year ? translate("census-year", { year: age.year }) : translate("year-not-provided")}</span>
+            <h3>{t("age")}</h3>
+            <span className={styles.small}>{age.year ? t("census-year", { year: age.year }) : t("year-not-provided")}</span>
           </div>
-          <BarChart
-            label={translate("age-profile-share-of-residents-in-each-age")}
-            unit="%"
-            selected={chartSelection}
+          <BarChart label={t("age-profile-share-of-residents-in-each-age")} unit="%" selected={chartSelection}
             onSelect={setChartSelection}
-            data={(age.bands ?? []).map((band) => ({ label: band.band, value: resultNumber(band.percent) }))}
-          />
+            data={(age.bands ?? []).map((band) => ({ label: band.band, value: resultNumber(band.percent) }))} />
           {chartSelection && (
             <p role="status" className={styles.small}>
               {chartSelection}:{" "}
-              {displayNumber(
-                age.bands?.find((band) => band.band === chartSelection)?.percent,
-                translate("of-residents"),
-              )}
+              {displayNumber(age.bands?.find((band) => band.band === chartSelection)?.percent, t("of-residents"))}
             </p>
           )}
         </div>
       </section>
       <section className={styles.section} id="results-priorities">
-        <h2>{translate("priority-risks")}</h2>
+        <h2>{t("priority-risks")}</h2>
         <div className={styles.tableScroll}>
           <table>
             <thead>
-              <tr>
-                <th>#</th>
-                <th>{translate("risk")}</th>
-                <th>{translate("today-2")}</th>
-                <th>{translate("in-2050-2")}</th>
-                <th>{translate("why-it-matters")}</th>
-              </tr>
+              <tr><th>#</th><th>{t("risk")}</th><th>{t("today-2")}</th><th>{t("in-2050-2")}</th><th>{t("why-it-matters")}</th></tr>
             </thead>
             <tbody>
               {priorities.map((risk, index) => {
@@ -467,116 +312,79 @@ export function Dashboard(props: ResultProps) {
                 return (
                   <tr key={risk.id}>
                     <td>{index + 1}</td>
-                    <td>
-                      <b>{risk.name}</b>
-                      <div className={styles.small}>
-                        {names.hazard} → {names.receptors.join(" · ")}
-                      </div>
-                    </td>
-                    <td>
-                      <LevelPill form={form} value={form.levels[`e1.${risk.id}.today`]?.value} />
-                    </td>
-                    <td>
-                      <LevelPill form={form} value={form.levels[`e1.${risk.id}.in_2050`]?.value} />
-                    </td>
-                    <td>{resultText(form, `e2.${risk.id}.why_it_matters`, translate("no-reason-given"))}</td>
+                    <td><b>{risk.name}</b><div className={styles.small}>{names.hazard} → {names.receptors.join(" · ")}</div></td>
+                    <td><LevelPill form={form} value={form.levels[`e1.${risk.id}.today`]?.value} /></td>
+                    <td><LevelPill form={form} value={form.levels[`e1.${risk.id}.in_2050`]?.value} /></td>
+                    <td>{resultText(form, `e2.${risk.id}.why_it_matters`, t("no-reason-given"))}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        {!priorities.length && (
-          <p className={styles.empty}>{translate("no-priority-risks-selected-choose-and-order-them")}</p>
-        )}
+        {!priorities.length && (<p className={styles.empty}>{t("no-priority-risks-selected-choose-and-order-them")}</p>)}
       </section>
       <section className={styles.section} id="results-climate">
         <div className={styles.sectionHead}>
-          <h2>{translate("climate-today-and-in-2050")}</h2>
-          <span className={styles.small}>{translate("low-medium-and-high-scenarios")}</span>
+          <h2>{t("climate-today-and-in-2050")}</h2>
+          <span className={styles.small}>{t("low-medium-and-high-scenarios")}</span>
         </div>
         <div className={styles.twoColumns}>
           <div className={styles.card}>
-            <span className={styles.kicker}>{translate("temperature")}</span>
+            <span className={styles.kicker}>{t("temperature")}</span>
             <p>
               <b>{displayNumber(form.value(`b11.${CONTEXT_AREA}.temperature_average`, null), " °C")}</b>{" "}
-              <span className={styles.small}>{translate("yearly-average-today")}</span>
+              <span className={styles.small}>{t("yearly-average-today")}</span>
             </p>
-            <BarChart
-              label={translate("very-hot-days-a-year-today-and-in")}
-              unit=""
-              data={[
-                { label: translate("today-2"), value: resultFigure(form, `b21.${CONTEXT_AREA}.very_hot_days_today`) },
-                ...["low", "medium", "high"].map((scenario) => ({
-                  label: scenario[0].toUpperCase() + scenario.slice(1),
-                  value: resultFigure(form, `b21.${scenario}.very_hot_days`),
-                })),
-              ]}
-            />
-            <p className={styles.small}>{translate("very-hot-days-a-year-2050-by-scenario")}</p>
+            <BarChart label={t("very-hot-days-a-year-today-and-in")} data={heat} />
+            <p className={styles.small}>{t("very-hot-days-a-year-2050-by-scenario")}</p>
             <SourceLabel form={form} name="b21.medium.temperature_change" />
           </div>
           <div className={styles.card}>
-            <span className={styles.kicker}>{translate("rainfall")}</span>
+            <span className={styles.kicker}>{t("rainfall")}</span>
             <p>
-              <b>{displayNumber(form.value(`b11.${CONTEXT_AREA}.rainfall_year`, null), translate("mm"))}</b>{" "}
-              <span className={styles.small}>{translate("a-year-today")}</span>
+              <b>{displayNumber(form.value(`b11.${CONTEXT_AREA}.rainfall_year`, null), t("mm"))}</b>{" "}
+              <span className={styles.small}>{t("a-year-today")}</span>
             </p>
-            <BarChart
-              label={translate("change-in-yearly-rainfall-by-2050-by-scenario")}
-              unit="%"
-              data={["low", "medium", "high"].map((scenario) => ({
-                label: scenario[0].toUpperCase() + scenario.slice(1),
-                value: resultFigure(form, `b21.${scenario}.rainfall_change`),
-              }))}
-            />
-            <p className={styles.small}>{translate("change-in-yearly-rain-by-2050-by-scenario")}</p>
+            <BarChart label={t("change-in-yearly-rainfall-by-2050-by-scenario")} unit="%" data={rain} />
+            <p className={styles.small}>{t("change-in-yearly-rain-by-2050-by-scenario")}</p>
             <SourceLabel form={form} name="b21.medium.rainfall_change" />
           </div>
         </div>
       </section>
       <section className={styles.section} id="results-hazards">
         <div className={styles.sectionHead}>
-          <h2>{translate("hazards-today-and-in-2050")}</h2>
-          <span className={styles.small}>{translate("levels-set-by-the-city")}</span>
+          <h2>{t("hazards-today-and-in-2050")}</h2>
+          <span className={styles.small}>{t("levels-set-by-the-city")}</span>
         </div>
         <HazardSummary form={form} />
       </section>
-      {[
-        [false, "groups", translate("impact-on-vulnerable-groups"), futureGroups, setFutureGroups],
-        [true, "sectors", translate("impact-on-sectors"), futureSectors, setFutureSectors],
-      ].map(([isSectors, id, title, future, change]) => (
-        <section className={styles.section} key={String(id)} id={`results-${id}`}>
+      {([
+        [false, "groups", t("impact-on-vulnerable-groups"), futureGroups, setFutureGroups],
+        [true, "sectors", t("impact-on-sectors"), futureSectors, setFutureSectors],
+      ] as const).map(([isSectors, id, title, future, change]) => (
+        <section className={styles.section} key={id} id={`results-${id}`}>
           <div className={styles.sectionHead}>
-            <h2>{String(title)}</h2>
+            <h2>{title}</h2>
             <div className={styles.actions}>
-              <span className={styles.small}>{translate("impact-level-set-by-the-city")}</span>
-              <YearSwitch
-                future={future as boolean}
-                onChange={change as (future: boolean) => void}
-                label={String(title)}
-              />
+              <span className={styles.small}>{t("impact-level-set-by-the-city")}</span>
+              <YearSwitch future={future} onChange={change} label={title} />
             </div>
           </div>
-          <ImpactHeatmap form={form} sectors={isSectors as boolean} future={future as boolean} />
-          <p className={styles.small}>
-            {future ? "" : translate("higher-by-2050")}{translate("low-confidence-n-a-left-out-of-the")}
-          </p>
+          <ImpactHeatmap form={form} sectors={isSectors} future={future} />
+          <p className={styles.small}>{future ? "" : t("higher-by-2050")}{t("low-confidence-n-a-left-out-of-the")}</p>
         </section>
       ))}
       <section className={styles.section} id="results-adapt">
-        <h2>{translate("ability-to-adapt")}</h2>
+        <h2>{t("ability-to-adapt")}</h2>
         <div className={styles.twoColumns}>
           {(["helps", "holds"] as const).map((effect) => (
             <div className={styles.card} key={effect}>
               <div className={styles.sectionHead}>
-                <h3>{effect === "helps" ? translate("helps-the-city-adapt") : translate("holds-the-city-back")}</h3>
-                <span className={styles.small}>
-                  {effect === "helps" ? translate("helps") : translate("holds-back")} {translate("by-strength")}
-                </span>
+                <h3>{effect === "helps" ? t("helps-the-city-adapt") : t("holds-the-city-back")}</h3>
+                <span className={styles.small}>{effect === "helps" ? t("helps") : t("holds-back")} {t("by-strength")}</span>
               </div>
-              {form.adaptiveFactors
-                .filter((factor) => factor.effect === effect)
+              {form.adaptiveFactors.filter((factor) => factor.effect === effect)
                 .sort(
                   (a, b) =>
                     resultLevelRank(form.levels[`d1.${b.id}.strength`]?.value) -
@@ -587,38 +395,30 @@ export function Dashboard(props: ResultProps) {
                     <div className={styles.sectionHead}>
                       <b>{factor.name}</b>
                       <span className="tag">
-                        {form.taxonomy.factorCategories.find((category) => category.id === factor.categoryId)
-                          ?.label ?? factor.categoryId}
+                        {form.taxonomy.factorCategories.find((category) => category.id === factor.categoryId)?.label ?? factor.categoryId}
                       </span>
                     </div>
                     <div className={styles.actions}>
-                      <LevelMeter
-                        form={form}
-                        value={form.levels[`d1.${factor.id}.strength`]?.value}
-                        label={translate("strength", { name: factor.name })}
-                      />
-                      <span className={styles.small}>
-                        {resultLevelLabel(form, form.levels[`d1.${factor.id}.strength`]?.value)}
-                      </span>
+                      <LevelMeter form={form} value={form.levels[`d1.${factor.id}.strength`]?.value} label={t("strength", { name: factor.name })} />
+                      <span className={styles.small}>{resultLevelLabel(form, form.levels[`d1.${factor.id}.strength`]?.value)}</span>
                     </div>
-                    <p>{resultText(form, `d1.${factor.id}.description`, translate("no-description-given"))}</p>
+                    <p>{resultText(form, `d1.${factor.id}.description`, t("no-description-given"))}</p>
                     <SourceLabel form={form} name={`d1.${factor.id}.description`} />
                   </article>
                 ))}
               {!form.adaptiveFactors.some((factor) => factor.effect === effect) && (
-                <p className={styles.empty}>{translate("no-factors-added")}</p>
+                <p className={styles.empty}>{t("no-factors-added")}</p>
               )}
             </div>
           ))}
         </div>
         <div className={styles.card}>
-          <span className={styles.kicker}>{translate("by-category")}</span>
+          <span className={styles.kicker}>{t("by-category")}</span>
           <div className={styles.categoryGrid}>
             {form.taxonomy.factorCategories.map((category) => (
               <div className={styles.softCard} key={category.id}>
                 <b>{category.label}</b>
-                {form.adaptiveFactors
-                  .filter((factor) => factor.categoryId === category.id)
+                {form.adaptiveFactors.filter((factor) => factor.categoryId === category.id)
                   .map((factor) => (
                     <p className={styles.small} key={factor.id}>
                       {factor.effect === "helps" ? "↑" : "↓"} {factor.name} ·{" "}
@@ -626,7 +426,7 @@ export function Dashboard(props: ResultProps) {
                     </p>
                   ))}
                 {!form.adaptiveFactors.some((factor) => factor.categoryId === category.id) && (
-                  <p className={styles.small}>{translate("no-factors-added-2")}</p>
+                  <p className={styles.small}>{t("no-factors-added-2")}</p>
                 )}
               </div>
             ))}
@@ -635,41 +435,31 @@ export function Dashboard(props: ResultProps) {
       </section>
       {notApplicable.length > 0 && (
         <section className={styles.section}>
-          <h2>{translate("not-applicable-2")}</h2>
-          <p className={styles.small}>
-            {notApplicable.length} {translate("data-points-are-left-out-of-the-matrix")}
-          </p>
-          <ul>
-            {notApplicable.map(([key, level]) => (
-              <li key={key}>
-                <code>{key}</code> · {level.naReason || translate("no-reason-given")}
-              </li>
-            ))}
-          </ul>
+          <h2>{t("not-applicable-2")}</h2>
+          <p className={styles.small}>{notApplicable.length} {t("data-points-are-left-out-of-the-matrix")}</p>
+          <ul>{notApplicable.map(([key, level]) => (<li key={key}><code>{key}</code> · {level.naReason || t("no-reason-given")}</li>))}</ul>
         </section>
       )}
       <section className={styles.section} id="results-terms">
         <details className={styles.improvement}>
           <summary>
-            <h2>{translate("how-terms-were-converted-to-ipcc-terms")}</h2>
+            <h2>{t("how-terms-were-converted-to-ipcc-terms")}</h2>
             <span className={styles.small}>
-              {form.terms.mappings.length} {translate("terms")}{" "}
-              {form.terms.confirmed ? translate("confirmed-by-the-city") : translate("confirmation-pending")}
+              {form.terms.mappings.length} {t("terms")}{" "}
+              {form.terms.confirmed ? t("confirmed-by-the-city") : t("confirmation-pending")}
             </span>
           </summary>
           <div className={styles.improvementBody}>
-            <p className={styles.small}>
-              {translate("the-assessment-keeps-the-original-wording-and-its")}
-            </p>
+            <p className={styles.small}>{t("the-assessment-keeps-the-original-wording-and-its")}</p>
             <div className={styles.tableScroll}>
               <table>
                 <thead>
                   <tr>
-                    <th>{translate("term-in-your-sources")}</th>
-                    <th>{translate("where-it-appears")}</th>
-                    <th>{translate("ipcc-term")}</th>
-                    <th>{translate("kind")}</th>
-                    <th>{translate("status")}</th>
+                    <th>{t("term-in-your-sources")}</th>
+                    <th>{t("where-it-appears")}</th>
+                    <th>{t("ipcc-term")}</th>
+                    <th>{t("kind")}</th>
+                    <th>{t("status")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -679,16 +469,15 @@ export function Dashboard(props: ResultProps) {
                       <td>
                         {form.documents.find((document) => document.documentId === mapping.where.documentId)
                           ?.details.title ||
-                          (mapping.where.documentId ? translate("source-document") : translate("added-by-the-city"))}
+                          (mapping.where.documentId ? t("source-document") : t("added-by-the-city"))}
                         {mapping.where.page ? ` · p. ${mapping.where.page}` : ""}
                       </td>
                       <td>
-                        {form.taxonomy.ipccTerms.find((term) => term.id === mapping.ipccTerm)?.label ||
-                          mapping.ipccTerm ||
-                          translate("needs-your-choice")}
+                        {form.taxonomy.ipccTerms.find((term) => term.id === mapping.ipccTerm)?.label || mapping.ipccTerm ||
+                          t("needs-your-choice")}
                       </td>
-                      <td>{mapping.kind === "riskConcept" ? translate("risk-concept") : translate("hazard-type")}</td>
-                      <td>{form.terms.confirmed && mapping.ipccTerm ? translate("confirmed") : translate("review-needed")}</td>
+                      <td>{mapping.kind === "riskConcept" ? t("risk-concept") : t("hazard-type")}</td>
+                      <td>{form.terms.confirmed && mapping.ipccTerm ? t("confirmed") : t("review-needed")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -698,28 +487,21 @@ export function Dashboard(props: ResultProps) {
         </details>
       </section>
       <section className={styles.section} id="results-improve">
-        <h2>{translate("how-to-improve-this-assessment")}</h2>
+        <h2>{t("how-to-improve-this-assessment")}</h2>
         <p className="notice">
           {progress.ready
-            ? translate("core-inputs-are-complete-and-confirmed-supporting-and")
-            : translate("complete-and-confirm-required-inputs-before-marking-the")}
-          {readOnly
-            ? translate("open-the-current-editable-assessment-to-make-changes")
-            : translate("add-missing-inputs-at-any-time-then-generate")}
+            ? t("core-inputs-are-complete-and-confirmed-supporting-and")
+            : t("complete-and-confirm-required-inputs-before-marking-the")}
+          {readOnly ? t("open-the-current-editable-assessment-to-make-changes") : t("add-missing-inputs-at-any-time-then-generate")}
         </p>
         {lowConfidence.length > 0 && (
           <details className={styles.improvement} open>
-            <summary>
-              <b>{translate("answers-with-low-confidence")}</b>
-              <span>{lowConfidence.length} {translate("to-review")}</span>
-            </summary>
+            <summary><b>{t("answers-with-low-confidence")}</b><span>{lowConfidence.length} {t("to-review")}</span></summary>
             <ul className={styles.improvementList}>
               {lowConfidence.map(([key]) => (
                 <li key={key}>
                   <code>{key}</code>
-                  <span className="tag" data-tone="warn">
-                    {translate("low-confidence")}
-                  </span>
+                  <span className="tag" data-tone="warn">{t("low-confidence")}</span>
                   {isStep(key.split(".")[0]) && edit(key.split(".")[0] as Step)}
                 </li>
               ))}
@@ -728,44 +510,22 @@ export function Dashboard(props: ResultProps) {
         )}
         {progress.progress.map((part) => (
           <details className={styles.improvement} key={part.id} open={part.done < part.total || undefined}>
-            <summary>
-              <b>
-                {part.id} · {part.title}
-              </b>
-              <span>
-                {part.done} {translate("of")} {part.total} {translate("core-steps-done")}
-              </span>
-            </summary>
+            <summary><b>{part.id} · {part.title}</b><span>{part.done} {t("of")} {part.total} {t("core-steps-done")}</span></summary>
             <ul className={styles.improvementList}>
               {part.steps.map((step) => (
                 <li key={step}>
                   <code>{step.toUpperCase().replace(/^([A-Z])(\d)(\d)$/, "$1$2.$3")}</code>
                   <span>{stepNames[step]}</span>
-                  {progress.complete.includes(step) ? (
-                    <span className="tag" data-tone="good">
-                      {translate("added")}
-                    </span>
-                  ) : (
-                    <span className="tag" data-tone="warn">
-                      {translate("missing")}
-                    </span>
-                  )}
-                  {edit(step, progress.complete.includes(step) ? translate("review") : translate("add"))}
+                  {progress.complete.includes(step) ? (<span className="tag" data-tone="good">{t("added")}</span>) : (<span className="tag" data-tone="warn">{t("missing")}</span>)}
+                  {edit(step, progress.complete.includes(step) ? t("review") : t("add"))}
                 </li>
               ))}
-              {supporting
-                .filter((item) => item.step.startsWith(part.id.toLowerCase()))
+              {supporting.filter((item) => item.step.startsWith(part.id.toLowerCase()))
                 .map((item) => (
                   <li key={item.title}>
                     <span>{item.title}</span>
-                    <span className="tag">{translate("supporting")}</span>
-                    {item.added ? (
-                      <span className="tag" data-tone="good">
-                        {translate("added")}
-                      </span>
-                    ) : (
-                      edit(item.step, translate("add"))
-                    )}
+                    <span className="tag">{t("supporting")}</span>
+                    {item.added ? (<span className="tag" data-tone="good">{t("added")}</span>) : (edit(item.step, t("add")))}
                   </li>
                 ))}
             </ul>
@@ -773,121 +533,76 @@ export function Dashboard(props: ResultProps) {
         ))}
         <details className={styles.improvement}>
           <summary>
-            <b>{translate("across-the-assessment")}</b>
-            <span>{form.coverage.total - form.coverage.covered} {translate("source-gaps")}</span>
+            <b>{t("across-the-assessment")}</b>
+            <span>{form.coverage.total - form.coverage.covered} {t("source-gaps")}</span>
           </summary>
           <ul className={styles.improvementList}>
             <li>
-              <span>{translate("essential-source-coverage")}</span>
-              <span>
-                {form.coverage.covered} {translate("of")} {form.coverage.total} {translate("covered")}
-              </span>
-              <button className="link" disabled={readOnly} onClick={() => form.go("sources")}>
-                {translate("review-sources")}
-              </button>
+              <span>{t("essential-source-coverage")}</span>
+              <span>{form.coverage.covered} {t("of")} {form.coverage.total} {t("covered")}</span>
+              <button className="link" disabled={readOnly} onClick={() => form.go("sources")}>{t("review-sources")}</button>
             </li>
             <li>
-              <span>{translate("ipcc-terminology")}</span>
-              <span>{form.terms.confirmed ? translate("confirmed-2") : translate("not-confirmed")}</span>
+              <span>{t("ipcc-terminology")}</span>
+              <span>{form.terms.confirmed ? t("confirmed-2") : t("not-confirmed")}</span>
               {edit("a1")}
             </li>
           </ul>
         </details>
       </section>
       {dialog === "contents" && (
-        <Dialog title={translate("contents")} onClose={() => setDialog(null)} className={styles.contentsDialog}>
-          <nav className={styles.contents} aria-label={translate("dashboard-contents")}>
-            {SECTIONS.map(([id, title]) => (
-              <button className="link" key={id} onClick={() => jump(id)}>
-                {title}
-              </button>
-            ))}
+        <Dialog title={t("contents")} onClose={() => setDialog(null)} className={styles.contentsDialog}>
+          <nav className={styles.contents} aria-label={t("dashboard-contents")}>
+            {SECTIONS.map(([id, title]) => (<button className="link" key={id} onClick={() => jump(id)}>{title}</button>))}
           </nav>
         </Dialog>
       )}
       {dialog === "share" && (
-        <Dialog title={translate("share-this-assessment")} onClose={() => setDialog(null)} wide>
-          <p>{translate("share-a-link-to-this-assessment-with-someone")}</p>
-          <p className="muted">
-            {translate("copying-a-link-does-not-change-permissions-publish")}
-          </p>
+        <Dialog title={t("share-this-assessment")} onClose={() => setDialog(null)} wide>
+          <p>{t("share-a-link-to-this-assessment-with-someone")}</p>
+          <p className="muted">{t("copying-a-link-does-not-change-permissions-publish")}</p>
           <div className={styles.shareRows}>
+            <div><b>{t("your-crva-team")}</b><span>{t("assessment-answers-drafts-and-version-history")}</span></div>
             <div>
-              <b>{translate("your-crva-team")}</b>
-              <span>{translate("assessment-answers-drafts-and-version-history")}</span>
+              <b>{t("reviewers")}</b>
+              <span>{t("use-the-reviewer-report-preview-to-inspect-the")}</span>
+              <button className="link" onClick={() => form.go("report-reviewer")}>{t("preview-reviewer-report")}</button>
             </div>
             <div>
-              <b>{translate("reviewers")}</b>
-              <span>{translate("use-the-reviewer-report-preview-to-inspect-the")}</span>
-              <button className="link" onClick={() => form.go("report-reviewer")}>
-                {translate("preview-reviewer-report")}
-              </button>
-            </div>
-            <div>
-              <b>{translate("public")}</b>
-              <span>{translate("nothing-is-published-the-public-report-is-a")}</span>
-              <button className="link" onClick={() => form.go("report-public")}>
-                {translate("preview-public-report")}
-              </button>
+              <b>{t("public")}</b>
+              <span>{t("nothing-is-published-the-public-report-is-a")}</span>
+              <button className="link" onClick={() => form.go("report-public")}>{t("preview-public-report")}</button>
             </div>
           </div>
           <div className={styles.actions}>
-            <button
-              className="secondary"
-              onClick={async () => {
+            <button className="secondary" onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(window.location.href);
-                  setCopyState(translate("link-copied"));
+                  setCopyState(t("link-copied"));
                 } catch {
-                  setCopyState(translate("couldnt-copy-automatically-copy-the-address-from-your"));
-                }
-              }}
-            >
-              {translate("copy-link")}
+                  setCopyState(t("couldnt-copy-automatically-copy-the-address-from-your"));
+                } }}>
+              {t("copy-link")}
             </button>
-            <button className="primary" onClick={() => setDialog(null)}>
-              {translate("done")}
-            </button>
+            <button className="primary" onClick={() => setDialog(null)}>{t("done")}</button>
           </div>
-          {copyState && (
-            <p role="status" className="muted">
-              {copyState}
-            </p>
-          )}
+          {copyState && (<p role="status" className="muted">{copyState}</p>)}
         </Dialog>
       )}
       {dialog === "hiap" && (
-        <Dialog title={translate("send-priority-risks-to-hiap")} onClose={() => setDialog(null)} wide>
-          <p className="notice">{translate("demo-preview-no-connection-to-hiap-is-configured")}</p>
-          <p>{translate("these")} {priorities.length} {translate("priority-risks-are-ready-to-include-in-a")}</p>
-          <ol>
-            {priorities.map((risk) => (
-              <li key={risk.id}>{risk.name}</li>
-            ))}
-          </ol>
-          {!priorities.length && <p>{translate("no-priority-risks-selected-yet")}</p>}
+        <Dialog title={t("send-priority-risks-to-hiap")} onClose={() => setDialog(null)} wide>
+          <p className="notice">{t("demo-preview-no-connection-to-hiap-is-configured")}</p>
+          <p>{t("these")} {priorities.length} {t("priority-risks-are-ready-to-include-in-a")}</p>
+          <ol>{priorities.map((risk) => (<li key={risk.id}>{risk.name}</li>))}</ol>
+          {!priorities.length && <p>{t("no-priority-risks-selected-yet")}</p>}
           <div className={styles.actions}>
-            <button className="secondary" onClick={() => setDialog(null)}>
-              {translate("cancel")}
-            </button>
-            <button
-              className="primary"
-              disabled={!priorities.length}
-              onClick={() => {
-                downloadFile(
-                  JSON.stringify(
-                    { title: form.crva.title, version: version.version, priorityRisks: priorities },
-                    null,
-                    2,
-                  ),
-                  `crva-hiap-version-${version.version}.json`,
-                  "application/json",
-                );
-                setExportMessage(translate("hiap-handoff-downloaded-no-data-was-sent"));
-                setDialog(null);
-              }}
-            >
-              {translate("download-handoff-json")}
+            <button className="secondary" onClick={() => setDialog(null)}>{t("cancel")}</button>
+            <button className="primary" disabled={!priorities.length} onClick={() => {
+                const handoff = { title: form.crva.title, version: version.version, priorityRisks: priorities };
+                downloadJson(handoff, `crva-hiap-version-${version.version}.json`);
+                setExportMessage(t("hiap-handoff-downloaded-no-data-was-sent"));
+                setDialog(null); }}>
+              {t("download-handoff-json")}
             </button>
           </div>
         </Dialog>

@@ -26,15 +26,7 @@ def test_validate_then_coverage_has_13_rows(client, crva_id):
     done = [r for r in body["rows"] if r["status"] in ("covered", "provided")]
     assert body["covered"] == len(done) > 0
     row = body["rows"][0]
-    assert set(row) == {
-        "n",
-        "name",
-        "usualNames",
-        "helper",
-        "status",
-        "matchedDocs",
-        "notFoundIn",
-    }
+    assert set(row) == {"n", "name", "usualNames", "helper", "status", "matchedDocs", "notFoundIn"}
 
 
 def test_idle_before_validation_has_pending_rows(client, crva_id):
@@ -107,15 +99,8 @@ def test_delete_crva_drops_coverage_state(client, crva_id):
 
 def test_coverage_other_city_404(client, crva_id):
     other = {"X-City-Id": "city-2"}
-    assert (
-        client.get(f"/crva/{crva_id}/source-coverage", headers=other).status_code == 404
-    )
-    assert (
-        client.post(
-            f"/crva/{crva_id}/source-coverage/validate", headers=other
-        ).status_code
-        == 404
-    )
+    assert client.get(f"/crva/{crva_id}/source-coverage", headers=other).status_code == 404
+    assert client.post(f"/crva/{crva_id}/source-coverage/validate", headers=other).status_code == 404
     body = json.dumps({"coreSource": 1, "toName": "a", "toEmail": "b", "message": "c"})
     r = client.post(
         f"/crva/{crva_id}/source-requests",

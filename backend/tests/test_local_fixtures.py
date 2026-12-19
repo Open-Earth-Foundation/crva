@@ -3,9 +3,7 @@ import json
 from crva_ai import adapter
 
 
-def test_upload_of_matching_file_gets_the_local_result(
-    client, crva_id, tmp_path, monkeypatch
-):
+def test_upload_of_matching_file_gets_the_local_result(client, crva_id, tmp_path, monkeypatch):
     from tests.conftest import upload
 
     monkeypatch.setattr(adapter, "LOCAL", tmp_path)

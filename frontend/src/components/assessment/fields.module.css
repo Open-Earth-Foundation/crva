@@ -1,137 +1,36 @@
-.heading,
-.references,
-.check,
-.scale,
-.confidence {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.heading, .references, .check, .scale, .confidence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.heading { justify-content: space-between; align-items: start; gap: 12px; }
+.heading > div { flex: 1 1 26rem; }
+.heading p, .references { color: var(--muted); }
+.heading h1 { line-height: 1.2; }
+.source { font-size: 0.875rem; display: grid; gap: 6px; color: var(--muted); }
+.source select { width: auto; max-width: 100%; }
+.badge { max-width: 100%; text-align: left; }
+.badge:hover { border-color: var(--ink); }
+.level { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); border-top: 1px solid var(--line);
+  padding-block: 12px; line-height: 1.3; gap: 16px; container-type: inline-size;
 }
-.heading {
-  justify-content: space-between;
-  align-items: start;
-  gap: 12px;
-}
-.heading > div {
-  flex: 1 1 26rem;
-}
-.heading p,
-.references {
-  color: var(--muted);
-}
-.heading h1 {
-  line-height: 1.2;
-}
-.source {
-  font-size: 0.875rem;
-  display: grid;
-  gap: 6px;
-  color: var(--muted);
-}
-.source select {
-  width: auto;
-  max-width: 100%;
-}
-.badge {
-  max-width: 100%;
-  text-align: left;
-}
-.badge:hover {
-  border-color: var(--ink);
-}
-.level {
-  display: grid;
-  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
-  border-top: 1px solid var(--line);
-  padding-block: 12px;
-  line-height: 1.3;
-  gap: 16px;
-  container-type: inline-size;
-}
-.level[data-stacked] {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.inputs {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  font-size: 0.875rem;
-  align-content: start;
-}
-.inputs textarea {
-  min-height: 74px;
-}
-.scale {
-  gap: 0;
-  width: fit-content;
-  border: 1px solid var(--strong-line);
-  border-radius: 6px;
-  overflow: hidden;
-}
-.scale label,
-.confidence label {
-  position: relative;
-  flex: 1 0 auto;
-  display: grid;
-}
-.scale label + label {
-  border-left: 1px solid var(--line);
-}
-.scale input,
-.confidence input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
+.level[data-stacked] { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.inputs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-size: 0.875rem; align-content: start; }
+.inputs textarea { min-height: 74px; }
+.scale { gap: 0; width: fit-content; border: 1px solid var(--strong-line); border-radius: 6px; overflow: hidden; }
+.scale label, .confidence label { position: relative; flex: 1 0 auto; display: grid; }
+.scale label + label { border-left: 1px solid var(--line); }
+.scale input, .confidence input { position: absolute; inset: 0; margin: 0; opacity: 0; width: 100%; height: 100%;
   cursor: pointer;
 }
-.scale span {
-  padding: 4px 12px;
-  text-align: center;
-}
-.confidence {
-  justify-content: start;
-  margin-top: 4px;
-}
-.confidence label {
-  flex-grow: 0;
-}
-.confidence span {
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-.inputs input:checked + span {
-  background: var(--ink);
-  color: white;
-}
-.inputs input:hover:not(:checked) + span {
-  background: var(--soft);
-}
-.inputs input:focus-visible + span {
-  outline: 2px solid #3475ce;
-  outline-offset: -2px;
-}
-.inputs input:disabled + span {
-  opacity: 0.5;
-}
+.scale span { padding: 4px 12px; text-align: center; }
+.confidence { justify-content: start; margin-top: 4px; }
+.confidence label { flex-grow: 0; }
+.confidence span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.inputs input:checked + span { background: var(--ink); color: white; }
+.inputs input:hover:not(:checked) + span { background: var(--soft); }
+.inputs input:focus-visible + span { outline: 2px solid #3475ce; outline-offset: -2px; }
+.inputs input:disabled + span { opacity: 0.5; }
 @media (max-width: 1160px) {
-  .level {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
+  .level { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 @media (max-width: 620px) {
-  .scale {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    width: 100%;
-  }
-  .scale span {
-    padding: 8px 4px;
-  }
+  .scale { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .scale span { padding: 8px 4px; }
 }

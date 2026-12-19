@@ -10,9 +10,7 @@ from app.deps import city_id, require_bearer
 from app.mock.fixtures.loader import load_fixture
 from app.mock.scenarios import Scenario, scenario, simulate_latency
 
-router = APIRouter(
-    tags=["reference"], dependencies=[Depends(require_bearer), Depends(city_id)]
-)
+router = APIRouter(tags=["reference"], dependencies=[Depends(require_bearer), Depends(city_id)])
 
 
 @router.get("/crva/taxonomy", response_model=Taxonomy)
