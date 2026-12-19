@@ -2,14 +2,16 @@ import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import common from "./locales/en/common.json";
+import hub from "./locales/en/hub.json";
 
-/** English only for now; other languages are added as keys are translated. */
+const en = { common, hub };
+
 export const i18n = i18next.createInstance();
 void i18n.use(initReactI18next).init({
   lng: "en",
   fallbackLng: "en",
-  ns: ["common"],
+  ns: Object.keys(en),
   defaultNS: "common",
-  resources: { en: { common } },
+  resources: { en },
   interpolation: { escapeValue: false },
 });
