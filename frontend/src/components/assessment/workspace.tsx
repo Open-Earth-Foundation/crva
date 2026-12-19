@@ -4,6 +4,7 @@ import { crvaClient } from "@/api/client";
 import { result } from "@/api/assessment-api";
 import { currentSourceInventory, generateVersion } from "@/api/versions";
 import { versionValues } from "@domain/version-data";
+import { sourceVersionStatus } from "@domain/source-version";
 import { progressFor } from "@domain/progress";
 import {
   isScreen,
@@ -17,6 +18,7 @@ import { AppFrame } from "../app-frame";
 import { CityContext } from "../context";
 import { ClimateSteps } from "../climate";
 import { PrioritySteps } from "../priorities";
+import { Dashboard } from "../results";
 import { ClimaChat } from "../clima/chat";
 import { Help } from "./help";
 import { Demo, StepFooter, Stepper } from "./navigation";
@@ -66,6 +68,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   });
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [rail, setRail] = useState(false);
   const busy = useRef(false);
   const api = useMemo(() => crvaClient(data.cityId), [data.cityId]);
   const path = { crva_id: crva.id };
@@ -134,6 +137,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     window.history.pushState(null, "", viewUrl(next));
     setLocation(next);
     setError("");
+    setRail(false);
     window.scrollTo(0, 0);
   }
 
@@ -153,6 +157,9 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   }
 
   const frozen = !editing && snapshot.data ? versionValues(snapshot.data, crva) : null;
+  const sourceStatus = snapshot.data
+    ? sourceVersionStatus(snapshot.data, inventory.data.documents)
+    : "unverified";
   const values = frozen ?? inputs;
   const form: AssessmentForm = {
     ...data,
@@ -189,6 +196,16 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     }
   }
 
+  const resultProps = {
+    form,
+    progress,
+    version,
+    current,
+    sourceStatus,
+    onGenerate: createVersion,
+    generating: pending,
+    selectVersion: (n: number) => navigate(screen, n),
+  };
   const report = screen.startsWith("report");
   const guide = form.clima ? <ClimaChat form={form} screen={screen} progress={progress} /> : <Help />;
   return (
@@ -258,7 +275,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
             <button className="secondary" onClick={() => go("dash")}>
               {translate("back-to-results")}
             </button>
-            <button className="primary" disabled onClick={createVersion}>
+            <button className="primary" disabled={pending} onClick={createVersion}>
               {translate("save-as-new-version")}
             </button>
           </div>
@@ -283,7 +300,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
               </>
             )}
             {screen === "review" && (
-              <Review form={form} progress={progress} onGenerate={createVersion} pending={pending} canGenerate={false} />
+              <Review form={form} progress={progress} onGenerate={createVersion} pending={pending} />
             )}
           </section>
           {!form.clima && guide}
@@ -297,6 +314,19 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
         </div>
       ) : !snapshot.data ? (
         <p role="status">{translate("opening-the-saved-version")}</p>
+      ) : screen === "dash" ? (
+        <div className={styles.results} data-expanded={rail}>
+          <div className={styles.rail}>
+            <button className="secondary" aria-expanded={rail} onClick={() => setRail(!rail)}>
+              {rail ? translate("hide") : ""}
+              {form.clima ? translate("clima") : translate("help")}
+            </button>
+            {rail && guide}
+          </div>
+          <div className={styles.panel}>
+            <Dashboard {...resultProps} />
+          </div>
+        </div>
       ) : (
         <p className="notice">{translate("upcoming-step")}</p>
       )}

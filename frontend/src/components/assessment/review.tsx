@@ -8,9 +8,9 @@ import { i18n } from "@/i18n";
 
 const translate = i18n.getFixedT(null, "assessment");
 
-type Props = { form: AssessmentForm; progress: Progress; onGenerate: () => void; canGenerate?: boolean; pending: boolean };
+type Props = { form: AssessmentForm; progress: Progress; onGenerate: () => void; pending: boolean };
 
-export function Review({ form, progress, onGenerate, pending, canGenerate = true }: Props) {
+export function Review({ form, progress, onGenerate, pending }: Props) {
   const [confirmPart, setConfirmPart] = useState<string | null>(null);
   const years = form.documents.flatMap((d) => (d.details.year ? [d.details.year] : []));
   const oldest = Math.min(...years);
@@ -142,7 +142,7 @@ export function Review({ form, progress, onGenerate, pending, canGenerate = true
         <button type="button" className="secondary" onClick={() => form.go("e2")}>
           {translate("back")}
         </button>
-        <button type="button" className="primary" onClick={onGenerate} disabled={pending || !canGenerate}>
+        <button type="button" className="primary" onClick={onGenerate} disabled={pending}>
           {pending ? translate("generating") : form.versions.length ? translate("generate-a-new-version") : translate("generate-crva")} →
         </button>
       </footer>
