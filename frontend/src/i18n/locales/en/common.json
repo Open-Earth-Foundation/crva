@@ -14,7 +14,7 @@
   "try-again": "Try again",
   "status-draft": "In progress",
   "status-generated": "Results ready",
-  "status-submitted": "Submitted to GCoM",
+  "status-ready_to_report": "Ready to report",
   "mode-clima": "With Clima",
   "mode-manual": "Without AI",
   "no-city-title": "No city selected",
