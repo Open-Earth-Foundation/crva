@@ -7,9 +7,9 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, Upl
 from pydantic import ValidationError
 
 from app.contract.documents import Document, DocumentCheck, DocumentDetails, UploadAccepted
-from app.deps import city_id, require_bearer
+from app.deps import city_id
 from app.mock.fixtures.loader import load_fixture
-from app.mock.scenarios import Scenario, scenario, simulate_latency
+from app.mock.scenarios import Scenario, scenario
 from app.mock.store import store
 from app.routes.assessment import allows_ai, get_owned_crva
 from app.routes.coverage import reset_validation
@@ -22,7 +22,7 @@ MAX_AGE_YEARS = 10
 MAX_DOCUMENTS = 50
 MAX_FILE_BYTES = 20 * 1024 * 1024  # no limit decided yet; 20 MB as in the prototype
 
-router = APIRouter(tags=["documents"], dependencies=[Depends(require_bearer), Depends(city_id)])
+router = APIRouter(tags=["documents"])
 
 
 def compute_checks(details: dict) -> list[dict]:
@@ -91,7 +91,6 @@ async def upload_document(
     city: str = Depends(city_id),
     sc: Scenario = Depends(scenario),
 ) -> dict:
-    await simulate_latency(sc)
     crva = get_owned_crva(crva_id, city)
     if file.content_type != "application/pdf":
         raise HTTPException(status_code=422, detail="Only PDF files are accepted")
@@ -115,6 +114,7 @@ async def upload_document(
         "details": parsed.model_dump(),
     }
     store.documents[doc["document_id"]] = doc
+    reset_validation(crva_id)
     source = {"document_id": doc["document_id"], "version": doc["version"]}
     if not allows_ai(crva):
         return {"document": build_document(doc), "source": source, "jobs": []}
@@ -135,28 +135,19 @@ async def upload_document(
 
 
 @router.get("/crva/{crva_id}/documents", response_model=list[Document])
-async def list_documents(
-    crva_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> list[dict]:
-    await simulate_latency(sc)
+async def list_documents(crva_id: str, city: str = Depends(city_id)) -> list[dict]:
     get_owned_crva(crva_id, city)
     docs = [d for d in store.documents.values() if d["crva_id"] == crva_id]
     return [build_document(d) for d in reversed(docs)]
 
 
 @router.get("/documents/{document_id}", response_model=Document)
-async def get_document(
-    document_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> dict:
-    await simulate_latency(sc)
+async def get_document(document_id: str, city: str = Depends(city_id)) -> dict:
     return build_document(get_owned_document(document_id, city))
 
 
 @router.patch("/documents/{document_id}", response_model=Document)
-async def update_document(
-    document_id: str, body: DocumentDetails, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> dict:
-    await simulate_latency(sc)
+async def update_document(document_id: str, body: DocumentDetails, city: str = Depends(city_id)) -> dict:
     doc = get_owned_document(document_id, city)
     doc["details"] = {**doc["details"], **body.model_dump(exclude_unset=True)}
     reset_validation(doc["crva_id"])
@@ -164,10 +155,8 @@ async def update_document(
 
 
 @router.delete("/documents/{document_id}", status_code=204)
-async def delete_document(
-    document_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> Response:
-    await simulate_latency(sc)
-    get_owned_document(document_id, city)
+async def delete_document(document_id: str, city: str = Depends(city_id)) -> Response:
+    doc = get_owned_document(document_id, city)
     store.delete_document(document_id)
+    reset_validation(doc["crva_id"])
     return Response(status_code=204)

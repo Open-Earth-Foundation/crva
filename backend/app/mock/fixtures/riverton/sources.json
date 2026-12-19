@@ -21,5 +21,14 @@
     {"n": 11, "status": "covered", "matchedDocs": ["heat_health_report.pdf"], "notFoundIn": []},
     {"n": 12, "status": "pending", "matchedDocs": [], "notFoundIn": []},
     {"n": 13, "status": "pending", "matchedDocs": [], "notFoundIn": []}
+  ],
+  "terms": [
+    {"term": "Threat level", "where": {"file": "climate_action_plan_2020.pdf", "page": 12}, "ipccTerm": "hazard", "kind": "riskConcept", "status": "ok"},
+    {"term": "Amenaza", "where": {"file": null, "page": 18}, "ipccTerm": "hazard", "kind": "riskConcept", "status": "ok"},
+    {"term": "Susceptibilidad", "where": {"file": "social_vulnerability_index.pdf", "page": 6}, "ipccTerm": "sensitivity", "kind": "riskConcept", "status": "ok"},
+    {"term": "Capacidad de respuesta", "where": {"file": "climate_action_plan_2020.pdf", "page": 52}, "ipccTerm": "adaptive_capacity", "kind": "riskConcept", "status": "ok"},
+    {"term": "Ola de calor", "where": {"file": "heat_health_report.pdf", "page": 4}, "ipccTerm": "extreme_heat", "kind": "hazardType", "status": "ok"},
+    {"term": "Riesgo hídrico", "where": {"file": null, "page": 3}, "ipccTerm": null, "kind": "hazardType", "status": "choose", "choices": ["river_flood", "risk"]},
+    {"term": "Anegamientos por lluvias intensas", "where": {"file": "climate_action_plan_2020.pdf", "page": 33}, "ipccTerm": "pluvial_flood", "kind": "hazardType", "status": "ok"}
   ]
 }

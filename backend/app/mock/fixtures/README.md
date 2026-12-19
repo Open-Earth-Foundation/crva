@@ -11,8 +11,7 @@ The content comes from the CRVA prototype, Risk v1 (`modules/risk/v1/` on protot
 | File | Origin in the prototype | Served by |
 |---|---|---|
 | `taxonomy.json` | `content.js`: `HAZARDS` + `MORE_HAZARDS`, `KEY_SECTORS` + `MORE_KEY_SECTORS`, `GROUP_OPTIONS`, `IPCC_TERMS`, `LEVELS` with `SCALE_GUIDE`, `TIMESCALES`, `SCENARIOS`, `AREAS`, `LANGUAGES`, `LICENCES`, `FEATURE_TYPES`, `EFFECTS`, the `HELPS`/`HOLDS` categories, `CORE_SOURCES` (the 13 essential sources) | `GET /crva/taxonomy` |
-| `sources.json` | Six sample uploads with declared coverage and the checklist results after validation. The results link back to uploads by filename. | Document uploads and `GET /crva/{id}/source-coverage` |
-| `terms.json` | `content.js` `TERMS` | `POST /terms/map` |
+| `sources.json` | Six sample uploads, checklist results and term mappings from `content.js` linked by filename. | Document uploads, `GET /crva/{id}/source-coverage` and `POST /terms/map` |
 | `suggestions.json` | `content.js` step content, see below; figures from `data.json` | `GET /crva/{id}/suggestions` |
 | `ai/crva_ai/riverton.json` | Synthetic #3504 checked result for the Climate Action Plan 2020, written from the same content | `GET /extraction-runs/{runId}/result` |
 

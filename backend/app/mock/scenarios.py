@@ -20,9 +20,11 @@ def resolve_scenario(header: str | None) -> Scenario:
     return value if value in _SCENARIOS else "happy"  # type: ignore[return-value]
 
 
-def scenario(x_mock_scenario: str | None = Header(None)) -> Scenario:
+async def scenario(x_mock_scenario: str | None = Header(None)) -> Scenario:
     """FastAPI dependency resolving the active scenario."""
-    return resolve_scenario(x_mock_scenario)
+    active = resolve_scenario(x_mock_scenario)
+    await simulate_latency(active)
+    return active
 
 
 async def simulate_latency(scenario: Scenario) -> None:
