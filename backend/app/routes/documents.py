@@ -6,12 +6,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pydantic import ValidationError
 
-from app.contract.documents import (
-    Document,
-    DocumentCheck,
-    DocumentDetails,
-    UploadAccepted,
-)
+from app.contract.documents import Document, DocumentCheck, DocumentDetails, UploadAccepted
 from app.deps import city_id, require_bearer
 from app.mock.fixtures.loader import load_fixture
 from app.mock.scenarios import Scenario, scenario, simulate_latency
@@ -27,9 +22,7 @@ MAX_AGE_YEARS = 10
 MAX_DOCUMENTS = 50
 MAX_FILE_BYTES = 20 * 1024 * 1024  # no limit decided yet; 20 MB as in the prototype
 
-router = APIRouter(
-    tags=["documents"], dependencies=[Depends(require_bearer), Depends(city_id)]
-)
+router = APIRouter(tags=["documents"], dependencies=[Depends(require_bearer), Depends(city_id)])
 
 
 def compute_checks(details: dict) -> list[dict]:
@@ -70,11 +63,7 @@ def compute_checks(details: dict) -> list[dict]:
             {
                 "kind": "licence",
                 "ok": ok,
-                "message": (
-                    "Can be shared."
-                    if ok
-                    else "The licence does not allow sharing this document."
-                ),
+                "message": ("Can be shared." if ok else "The licence does not allow sharing this document."),
             }
         )
     return checks
@@ -91,11 +80,7 @@ def build_document(doc: dict) -> dict:
         "details": doc["details"],
         "checks": compute_checks(doc["details"]),
         "latest_run": (
-            {
-                "run_id": latest["run_id"],
-                "status": current_status(latest),
-                "error": run_error(latest),
-            }
+            {"run_id": latest["run_id"], "status": current_status(latest), "error": run_error(latest)}
             if latest
             else None
         ),
@@ -120,9 +105,7 @@ def prototype_details(filename: str) -> DocumentDetails:
     return DocumentDetails()
 
 
-@router.post(
-    "/crva/{crva_id}/documents", response_model=UploadAccepted, status_code=202
-)
+@router.post("/crva/{crva_id}/documents", response_model=UploadAccepted, status_code=202)
 async def upload_document(
     crva_id: str,
     file: UploadFile = File(...),
@@ -137,10 +120,7 @@ async def upload_document(
     if len(await file.read()) > MAX_FILE_BYTES:
         raise HTTPException(status_code=422, detail="Files are limited to 20 MB")
     if sum(d["crva_id"] == crva_id for d in store.documents.values()) >= MAX_DOCUMENTS:
-        raise HTTPException(
-            status_code=422,
-            detail=f"A CRVA holds at most {MAX_DOCUMENTS} documents",
-        )
+        raise HTTPException(status_code=422, detail=f"A CRVA holds at most {MAX_DOCUMENTS} documents")
     try:
         parsed = (
             DocumentDetails.model_validate_json(details)
@@ -172,14 +152,7 @@ async def upload_document(
     return {
         "document": build_document(doc),
         "source": source,
-        "jobs": [
-            {
-                "run_id": run["run_id"],
-                "categories": CATEGORIES,
-                "adapter": ADAPTER,
-                "status": "queued",
-            }
-        ],
+        "jobs": [{"run_id": run["run_id"], "categories": CATEGORIES, "adapter": ADAPTER, "status": "queued"}],
     }
 
 
@@ -203,10 +176,7 @@ async def get_document(
 
 @router.patch("/documents/{document_id}", response_model=Document)
 async def update_document(
-    document_id: str,
-    body: DocumentDetails,
-    city: str = Depends(city_id),
-    sc: Scenario = Depends(scenario),
+    document_id: str, body: DocumentDetails, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
 ) -> dict:
     await simulate_latency(sc)
     doc = get_owned_document(document_id, city)

@@ -14,25 +14,18 @@ export function climateHazards(form: AssessmentState, future = false): ClimateIt
 }
 
 export function climateAllHazards(form: AssessmentState) {
-  return [
-    ...new Map(
-      [...climateHazards(form), ...climateHazards(form, true)].map((hazard) => [hazard.id, hazard]),
-    ).values(),
-  ];
+  return [...new Map([...climateHazards(form), ...climateHazards(form, true)].map((hazard) => [hazard.id, hazard])).values()];
 }
 
 export function climateReceptors(form: AssessmentState, sectors: boolean): ClimateItem[] {
   if (!sectors) {
     const custom = form.value<ClimateItem[]>(`a25.${AREA}.custom_groups`, []);
-    return form
-      .value<string[]>(`a25.${AREA}.vulnerable_groups`, [])
+    return form.value<string[]>(`a25.${AREA}.vulnerable_groups`, [])
       .map((id) => [...form.taxonomy.groupOptions, ...custom].find((g) => g.id === id) ?? { id, label: id });
   }
   const selected = form.value<SelectedSector[]>(`a24.${AREA}.key_sectors`, []);
   const lookup = form.taxonomy.keySectors.flatMap((s) => s.subSectors);
-  return [...new Set(selected.flatMap((s) => s.subSectors))].map(
-    (id) => lookup.find((s) => s.id === id) ?? { id, label: id },
-  );
+  return [...new Set(selected.flatMap((s) => s.subSectors))].map((id) => lookup.find((s) => s.id === id) ?? { id, label: id });
 }
 
 export function impactBase(step: string, hazard: string, receptor: string, scenario = "medium"): string {
@@ -48,11 +41,8 @@ export function matrixIsSet(form: AssessmentState, step: string, scenario = "med
   const hazards = climateHazards(form, step.startsWith("c2"));
   const receptors = climateReceptors(form, step.endsWith("2"));
   return (
-    hazards.length > 0 &&
-    receptors.length > 0 &&
-    hazards.every((h) =>
-      receptors.every((r) => levelIsSet(form, `${impactBase(step, h.id, r.id, scenario)}.impact`)),
-    )
+    hazards.length > 0 && receptors.length > 0 &&
+    hazards.every((h) => receptors.every((r) => levelIsSet(form, `${impactBase(step, h.id, r.id, scenario)}.impact`)))
   );
 }
 

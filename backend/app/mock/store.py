@@ -23,9 +23,7 @@ class Store:
     def delete_document(self, document_id: str) -> None:
         """Remove a document and the extraction runs that read it."""
         self.documents.pop(document_id, None)
-        for run_id in [
-            r for r, run in self.runs.items() if run["document_id"] == document_id
-        ]:
+        for run_id in [r for r, run in self.runs.items() if run["document_id"] == document_id]:
             del self.runs[run_id]
 
     def delete_crva(self, crva_id: str) -> None:
@@ -33,9 +31,7 @@ class Store:
         self.crvas.pop(crva_id, None)
         for name in ("coverage", "answers", "levels", "risks", "terms", "versions"):
             getattr(self, name).pop(crva_id, None)
-        for doc_id in [
-            d for d, doc in self.documents.items() if doc["crva_id"] == crva_id
-        ]:
+        for doc_id in [d for d, doc in self.documents.items() if doc["crva_id"] == crva_id]:
             self.delete_document(doc_id)
 
     def clear(self) -> None:

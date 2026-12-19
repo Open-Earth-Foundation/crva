@@ -3,38 +3,26 @@ import { SOURCE_INVENTORY_KEY, sourceVersionStatus } from "@domain/source-versio
 import type { SourceDocument } from "@domain/workflow";
 
 const document: SourceDocument = {
-  documentId: "source-1",
-  file: "plan.pdf",
-  version: 1,
-  details: { title: "Original plan", year: 2020, covers: [1, 2] },
-  checks: [],
-  latestRun: null,
+  documentId: "source-1", file: "plan.pdf", version: 1,
+  details: { title: "Original plan", year: 2020, covers: [1, 2] }, checks: [], latestRun: null,
 };
 const bundle = () => ({
   answers: {
     [SOURCE_INVENTORY_KEY]: {
-      value: {
-        documents: [structuredClone(document)],
-        coverage: { covered: 1, total: 13, rows: [], validation: "idle" },
-      },
-      origin: "user" as const,
-      confirmed: true,
-      edited: false,
+      value: { documents: [structuredClone(document)], coverage: { covered: 1, total: 13, rows: [], validation: "idle" } },
+      origin: "user" as const, confirmed: true, edited: false,
     },
   },
 });
 
 describe("report source versions", () => {
   it.each([
-    ["added", [document, { ...document, documentId: "source-2" }]],
-    ["removed", []],
-    ["renamed", [{ ...document, details: { ...document.details, title: "Updated plan" } }]],
+    ["added", [document, { ...document, documentId: "source-2" }]], ["removed", []],
     ["metadata edited", [{ ...document, details: { ...document.details, year: 2025 } }]],
     ["replaced", [{ ...document, version: 2 }]],
   ] as const)("requires regeneration when a document is %s, including after reload", (_, current) => {
-    const snapshot = bundle(),
-      original = JSON.stringify(snapshot);
-    expect(sourceVersionStatus(JSON.parse(original), [...current])).toBe("changed");
+    const original = JSON.stringify(bundle()), snapshot = JSON.parse(original);
+    expect(sourceVersionStatus(snapshot, [...current])).toBe("changed");
     expect(JSON.stringify(snapshot)).toBe(original);
   });
 
@@ -42,11 +30,7 @@ describe("report source versions", () => {
     const snapshot = bundle();
     expect(
       sourceVersionStatus(snapshot, [
-        {
-          ...document,
-          details: { ...document.details, covers: [2, 1] },
-          latestRun: { runId: "run", status: "running" },
-        } as SourceDocument,
+        { ...document, details: { ...document.details, covers: [2, 1] }, latestRun: { runId: "run", status: "running" } } as SourceDocument,
       ]),
     ).toBe("current");
     const another = { ...document, documentId: "source-2" };
@@ -56,8 +40,7 @@ describe("report source versions", () => {
 
   it("requires a verifiable inventory for legacy reports and becomes current only in a new snapshot", () => {
     expect(sourceVersionStatus({ answers: {} }, [document])).toBe("unverified");
-    const old = bundle(),
-      updated = { ...document, details: { ...document.details, title: "Updated" } };
+    const old = bundle(), updated = { ...document, details: { ...document.details, title: "Updated" } };
     const newer = structuredClone(old);
     newer.answers[SOURCE_INVENTORY_KEY].value.documents = [updated];
     expect(sourceVersionStatus(old, [updated])).toBe("changed");

@@ -5,46 +5,21 @@ import { type SourceDocument } from "@domain/sources";
 import styles from "./sources.module.css";
 import { i18n } from "@/i18n";
 
-const translate = i18n.getFixedT(null, "sources");
+const t = i18n.getFixedT(null, "sources");
 
 export function Icon({ name }: { name: "file" | "upload" | "trash" }) {
   return (
-    <svg
-      className={styles.icon}
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
+    <svg className={styles.icon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {name === "file" ? (
-        <>
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <path d="M14 2v6h6M8 13h8M8 17h6" />
-        </>
-      ) : name === "trash" ? (
-        <>
-          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
-        </>
-      ) : (
-        <>
-          <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
-        </>
-      )}
+        <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h6" /></>
+      ) : name === "trash" ? (<><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></>) : (<><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></>)}
     </svg>
   );
 }
 
 export function Tag({ status, children }: { status?: "ok" | "warn"; children: React.ReactNode }) {
-  return (
-    <span className={`${styles.tag} ${status === "ok" ? styles.ok : status === "warn" ? styles.warn : ""}`}>
-      {children}
-    </span>
-  );
+  return (<span className={`${styles.tag} ${status === "ok" ? styles.ok : status === "warn" ? styles.warn : ""}`}>{children}</span>);
 }
 
 export function documentName(document: SourceDocument): string {
@@ -55,6 +30,6 @@ export function shortSource(name: string): string {
 }
 export function fileSize(file: File): string {
   return file.size < 1024 * 1024
-    ? translate("kb", { value1: Math.max(1, Math.round(file.size / 1024)) })
-    : translate("mb", { value1: (file.size / (1024 * 1024)).toFixed(1) });
+    ? t("kb", { value1: Math.max(1, Math.round(file.size / 1024)) })
+    : t("mb", { value1: (file.size / (1024 * 1024)).toFixed(1) });
 }

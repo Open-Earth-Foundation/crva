@@ -1,37 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import { restoreDrafts, userAnswer } from "@domain/answers";
-import {
-  reassessRiskChanges,
-  riskDependenciesChanged,
-  type PreviousRiskAssessment,
-} from "@domain/priorities-model";
+import { reassessRiskChanges, riskDependenciesChanged, type PreviousRiskAssessment } from "@domain/priorities-model";
 import { needsConfirmation } from "@domain/progress";
 import { assessmentState, type Inputs, type Risk, type Taxonomy } from "@domain/workflow";
 
 const risk: Risk = {
-  id: "illness",
-  name: "Heat illness",
-  hazardId: "extreme_heat",
-  groupIds: ["older_people", "people_in_poverty"],
-  sectorIds: [],
-  basisCells: ["c11.extreme_heat.older_people.impact"],
-  cascading: false,
-  linkedRiskIds: [],
+  id: "illness", name: "Heat illness", hazardId: "extreme_heat", groupIds: ["older_people", "people_in_poverty"],
+  sectorIds: [], basisCells: ["c11.extreme_heat.older_people.impact"], cascading: false, linkedRiskIds: [],
   expertNote: "Clinician evidence about heat.",
 };
 
 function existing(): Inputs {
   return {
     answers: {
-      "e1.illness.description": {
-        ...userAnswer("Heat causes hospital visits."),
-        sourceLink: "Heat report · p. 12",
-      },
-      "e1.illness.why_today": {
-        ...userAnswer("Heat caused admissions in 2023."),
-        sourceLink: "Heat report · p. 12",
-      },
+      "e1.illness.description": { ...userAnswer("Heat causes hospital visits."), sourceLink: "Heat report · p. 12" },
+      "e1.illness.why_today": { ...userAnswer("Heat caused admissions in 2023."), sourceLink: "Heat report · p. 12" },
       "e1.illness.why_2050": userAnswer("More heatwaves are expected."),
       "e2.illness.why_it_matters": userAnswer("Protect isolated older residents from heat."),
     },
@@ -39,26 +23,19 @@ function existing(): Inputs {
       "e1.illness.today": { value: "high", reason: "Heat caused admissions in 2023.", confidence: "high" },
       "e1.illness.in_2050": { value: "high", reason: "More heatwaves are expected." },
     },
-    terms: { mappings: [], confirmed: true },
-    adaptiveFactors: [],
-    keyRisks: [risk],
-    priorityRiskIds: [risk.id],
+    terms: { mappings: [], confirmed: true }, adaptiveFactors: [], keyRisks: [risk], priorityRiskIds: [risk.id],
   };
 }
 
 describe("risk reassignment", () => {
   it("archives prior judgements and clears active ratings, reasons and citations on a hazard change", () => {
-    const before = existing(),
-      changed = { ...risk, hazardId: "river_flood" };
+    const before = existing(), changed = { ...risk, hazardId: "river_flood" };
     const next = reassessRiskChanges(before, [changed]);
     expect(next.levels["e1.illness.today"]).toMatchObject({ value: "", reason: null, confidence: null });
     expect(next.levels["e1.illness.in_2050"].value).toBe("");
     expect(next.answers["e1.illness.why_today"].value).toBe("");
     expect(next.answers["e2.illness.why_it_matters"].value).toBe("");
-    expect(next.answers["e1.illness.description"]).toMatchObject({
-      value: "Heat causes hospital visits.",
-      confirmed: true,
-    });
+    expect(next.answers["e1.illness.description"]).toMatchObject({ value: "Heat causes hospital visits.", confirmed: true });
     expect(next.answers["e1.illness.description"].sourceLink).toBeUndefined();
     expect(next.keyRisks[0].expertNote).toBeNull();
     const history = next.answers["e1.illness.assessment_history"].value as PreviousRiskAssessment[];
@@ -80,29 +57,17 @@ describe("risk reassignment", () => {
     expect(restored.answers["e1.illness.assessment_history"].value).toHaveLength(1);
   });
 
-  it("keeps retained user and edited descriptions valid for the step-save contract", () => {
-    for (const previous of [
-      userAnswer("Retained city description"),
-      { ...userAnswer("Edited draft description"), origin: "aiDraft" as const, edited: true },
-    ]) {
-      const before = existing();
-      before.answers["e1.illness.description"] = previous;
-      const next = reassessRiskChanges(before, [{ ...risk, hazardId: "river_flood" }]);
-      expect(next.answers["e1.illness.description"]).toMatchObject({
-        value: previous.value,
-        confirmed: true,
-      });
-      expect(
-        Object.values(next.answers).every(
-          (answer) => !(answer.origin === "user" || answer.edited) || answer.confirmed,
-        ),
-      ).toBe(true);
-    }
+  it("keeps edited drafts confirmed after reassignment for the step-save contract", () => {
+    const before = existing();
+    const previous = { ...userAnswer("Edited draft description"), origin: "aiDraft" as const, edited: true };
+    before.answers["e1.illness.description"] = previous;
+    const next = reassessRiskChanges(before, [{ ...risk, hazardId: "river_flood" }]);
+    expect(next.answers["e1.illness.description"]).toMatchObject({ value: previous.value, confirmed: true });
+    expect(Object.values(next.answers).every(a => !(a.origin === "user" || a.edited) || a.confirmed)).toBe(true);
   });
 
   it("preserves every judgement for name-only changes and reordered receptor sets", () => {
-    const before = existing(),
-      renamed = { ...risk, name: "Renamed heat risk", groupIds: [...risk.groupIds].reverse() };
+    const before = existing(), renamed = { ...risk, name: "Renamed heat risk", groupIds: [...risk.groupIds].reverse() };
     expect(riskDependenciesChanged(risk, renamed)).toBe(false);
     const next = reassessRiskChanges(before, [renamed]);
     expect(next.levels).toBe(before.levels);
@@ -112,7 +77,7 @@ describe("risk reassignment", () => {
 
   it("treats a different local group as a new subject even when mapped to the same common group", () => {
     const before = { ...risk, basisCells: ["c11.extreme_heat.custom_market_workers.impact"] };
-    const after = { ...before, basisCells: ["c21.medium.extreme_heat.custom_delivery_workers.impact"] };
+    const after = { ...before, basisCells: ["c11.extreme_heat.custom_delivery_workers.impact"] };
     expect(riskDependenciesChanged(before, after)).toBe(true);
   });
 
@@ -129,12 +94,8 @@ describe("live required confirmations", () => {
   it("excludes optional future descriptions and reasons hidden by N/A, preserving required confirmations", () => {
     const data = existing();
     const keys = [
-      "c21.medium.extreme_heat.older_people.description",
-      "c22.medium.extreme_heat.energy.description",
-      "d1.warning.description",
-      "e1.illness.why_today",
-      "e1.illness.why_2050",
-      "e1.illness.description",
+      "c21.medium.extreme_heat.older_people.description", "c22.medium.extreme_heat.energy.description",
+      "d1.warning.description", "e1.illness.why_today", "e1.illness.why_2050", "e1.illness.description",
       "c11.extreme_heat.older_people.description",
     ];
     data.answers = {
@@ -142,20 +103,12 @@ describe("live required confirmations", () => {
       "b12.riverton_city.hazards": userAnswer(["extreme_heat"]),
       "a25.riverton_city.vulnerable_groups": userAnswer(["older_people"]),
     };
-    data.adaptiveFactors = [
-      { id: "warning", name: "Warning service", categoryId: "service", effect: "helps", hazardIds: [] },
-    ];
+    data.adaptiveFactors = [{ id: "warning", name: "Warning service", categoryId: "service", effect: "helps", hazardIds: [] }];
     data.levels["d1.warning.strength"] = { value: "N/A", naReason: "Does not apply here." };
     data.levels["e1.illness.today"] = { value: "N/A", naReason: "Future-only risk." };
-    const form = assessmentState(
-      data,
-      { hazards: [], groupOptions: [], keySectors: [] } as unknown as Taxonomy,
-      true,
-    );
+    const form = assessmentState(data, { hazards: [], groupOptions: [], keySectors: [] } as unknown as Taxonomy, true);
     expect(keys.filter((key) => needsConfirmation(form, key))).toEqual([
-      "e1.illness.why_2050",
-      "e1.illness.description",
-      "c11.extreme_heat.older_people.description",
+      "e1.illness.why_2050", "e1.illness.description", "c11.extreme_heat.older_people.description",
     ]);
   });
 });

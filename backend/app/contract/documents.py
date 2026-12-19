@@ -2,10 +2,9 @@
 
 from typing import Annotated, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import Field
 
-from app.contract import examples
-from app.contract.base import ApiModel
+from app.contract.base import ApiModel, example
 from app.contract.shared import AdapterRef, SourceRef
 
 RunStatus = Literal["queued", "running", "completed", "failed"]
@@ -41,7 +40,7 @@ class RunSummary(ApiModel):
 
 
 class Document(ApiModel):
-    model_config = ConfigDict(json_schema_extra={"examples": [examples.DOCUMENT]})
+    model_config = example("Document")
 
     document_id: str
     version: int
@@ -63,9 +62,7 @@ class JobAccepted(ApiModel):
 class UploadAccepted(ApiModel):
     """Body of the 202 returned by POST /crva/{id}/documents."""
 
-    model_config = ConfigDict(
-        json_schema_extra={"examples": [examples.UPLOAD_ACCEPTED]}
-    )
+    model_config = example("UploadAccepted")
 
     document: Document
     source: SourceRef

@@ -16,10 +16,7 @@ export async function currentSourceInventory(
     result(api.GET("/crva/{crva_id}/documents", options)),
     result(api.GET("/crva/{crva_id}/source-coverage", options)),
   ]);
-  return {
-    documents,
-    coverage: calculateSourceCoverage(documents, coverage, data.taxonomy.essentialSources, assessmentMode(data.crva)),
-  };
+  return { documents, coverage: calculateSourceCoverage(documents, coverage, data.taxonomy.essentialSources, assessmentMode(data.crva)) };
 }
 
 /** The version contract freezes answers, but omits the document catalogue.

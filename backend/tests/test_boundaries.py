@@ -4,13 +4,10 @@ from app.mock.store import store
 from tests.conftest import upload
 
 
-@pytest.mark.parametrize(
-    "mode,consent", [("manual", False), ("manual", True), ("clima", False)]
-)
+@pytest.mark.parametrize("mode,consent", [("manual", False), ("manual", True), ("clima", False)])
 def test_no_extraction_or_suggestions_without_assisted_opt_in(client, mode, consent):
     crva = client.post(
-        "/crva",
-        json={"cityId": "city-1", "title": "Plan", "mode": mode, "aiConsent": consent},
+        "/crva", json={"cityId": "city-1", "title": "Plan", "mode": mode, "aiConsent": consent}
     ).json()
     doc = upload(client, crva["id"])
     assert doc["jobs"] == [] and doc["document"]["latestRun"] is None
@@ -25,10 +22,7 @@ def test_direct_handoff_checks_frozen_sources(client, crva_id):
     document = upload(client, crva_id)["document"]
     assert client.post(root + "/generate").status_code == 200
     assert (
-        client.patch(
-            "/documents/" + document["documentId"], json={"title": "New title"}
-        ).status_code
-        == 200
+        client.patch("/documents/" + document["documentId"], json={"title": "New title"}).status_code == 200
     )
     assert client.post(root + "/ready-to-report").status_code == 409
     assert client.post(root + "/generate").status_code == 200
@@ -37,11 +31,7 @@ def test_direct_handoff_checks_frozen_sources(client, crva_id):
 
 def test_verified_draft_links_to_its_document_without_writing_answers(client, crva_id):
     root = f"/crva/{crva_id}"
-    doc = upload(
-        client,
-        crva_id,
-        file=("climate_action_plan_2020.pdf", b"%PDF-1.4", "application/pdf"),
-    )
+    doc = upload(client, crva_id, file=("climate_action_plan_2020.pdf", b"%PDF-1.4", "application/pdf"))
     items = client.get(root + "/suggestions?step=a1").json()["items"]
     field = next(i for i in items if i["key"].endswith(".description"))
     assert field["citation"]["documentId"] == doc["document"]["documentId"]
@@ -51,9 +41,7 @@ def test_verified_draft_links_to_its_document_without_writing_answers(client, cr
 
 
 @pytest.mark.parametrize("reason", ["unverified", "missing_quote", "failed"])
-def test_unusable_extraction_does_not_fall_back_to_sample_draft(
-    client, crva_id, monkeypatch, reason
-):
+def test_unusable_extraction_does_not_fall_back_to_sample_draft(client, crva_id, monkeypatch, reason):
     from crva_ai import adapter
 
     result = adapter.extraction_for("plan.pdf")

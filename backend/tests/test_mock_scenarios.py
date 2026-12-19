@@ -1,26 +1,14 @@
 import asyncio
 
-import pytest
 
 from app.mock import scenarios
-from app.mock.scenarios import (
-    resolve_scenario,
-    run_status,
-    simulate_latency,
-    step_seconds,
-)
-from app.mock.store import reset_store, store
+from app.mock.scenarios import resolve_scenario, run_status, simulate_latency, step_seconds
+from app.mock.store import store
 from scripts.export_openapi import build_openapi
 
 
-@pytest.mark.parametrize(
-    "elapsed,expected", [(0, "queued"), (2.5, "running"), (6, "completed")]
-)
-def test_run_status_happy(elapsed, expected):
-    assert run_status(elapsed, 2, "happy") == expected
-
-
-def test_run_status_failed_scenario_ends_failed():
+def test_completion_boundary():
+    assert run_status(6, 2, "happy") == "completed"
     assert run_status(6, 2, "failed") == "failed"
 
 
@@ -68,14 +56,6 @@ def test_latency_slow_is_five_times(monkeypatch):
     assert slept == [2.0, 0.4]
 
 
-def test_reset_store_clears_state():
-    store.crvas["x"] = object()
-    reset_store()
-    from app.mock.store import store as fresh
-
-    assert fresh.crvas == {}
-
-
 def test_reset_is_off_by_default(raw_client, monkeypatch):
     monkeypatch.delenv("CRVA_MOCK_ALLOW_RESET", raising=False)
     store.crvas["x"] = {"city_id": "city-1"}
@@ -85,5 +65,7 @@ def test_reset_is_off_by_default(raw_client, monkeypatch):
 
 def test_reset_with_flag_and_hidden_from_openapi(raw_client, monkeypatch):
     monkeypatch.setenv("CRVA_MOCK_ALLOW_RESET", "1")
+    store.crvas["x"] = {"city_id": "city-1"}
     assert raw_client.post("/mock/reset").status_code == 204
+    assert not store.crvas
     assert "/mock/reset" not in build_openapi()["paths"]

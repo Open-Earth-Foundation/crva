@@ -9,31 +9,22 @@ from app.mock.scenarios import Scenario, scenario, simulate_latency
 from app.mock.store import store
 from app.routes.assessment import get_owned_crva
 
-router = APIRouter(
-    tags=["terms"], dependencies=[Depends(require_bearer), Depends(city_id)]
-)
+router = APIRouter(tags=["terms"], dependencies=[Depends(require_bearer), Depends(city_id)])
 
 
 @router.post("/terms/map", response_model=list[TermMapping])
 async def map_terms(
-    body: TermsMapRequest,
-    city: str = Depends(city_id),
-    sc: Scenario = Depends(scenario),
+    body: TermsMapRequest, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
 ) -> list[dict]:
     await simulate_latency(sc)
     get_owned_crva(body.crva_id, city)
     document_ids = {
-        d["file"]: d["document_id"]
-        for d in store.documents.values()
-        if d["crva_id"] == body.crva_id
+        d["file"]: d["document_id"] for d in store.documents.values() if d["crva_id"] == body.crva_id
     }
     return [
         {
             "term": row["term"],
-            "where": {
-                "document_id": document_ids.get(row["where"]["file"]),
-                "page": row["where"]["page"],
-            },
+            "where": {"document_id": document_ids.get(row["where"]["file"]), "page": row["where"]["page"]},
             "ipcc_term": row["ipccTerm"],
             "kind": row["kind"],
             "status": row["status"],
@@ -54,10 +45,7 @@ async def get_terms(
 
 @router.put("/crva/{crva_id}/terms", response_model=TermsSave)
 async def save_terms(
-    crva_id: str,
-    body: TermsSave,
-    city: str = Depends(city_id),
-    sc: Scenario = Depends(scenario),
+    crva_id: str, body: TermsSave, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
 ) -> TermsSave:
     await simulate_latency(sc)
     get_owned_crva(crva_id, city)
