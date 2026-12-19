@@ -16,6 +16,7 @@ import {
 import { AppFrame } from "../app-frame";
 import { CityContext } from "../context";
 import { ClimateSteps } from "../climate";
+import { PrioritySteps } from "../priorities";
 import { ClimaChat } from "../clima/chat";
 import { Help } from "./help";
 import { Demo, StepFooter, Stepper } from "./navigation";
@@ -276,7 +277,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
                 ) : /^[bc]/.test(screen) ? (
                   <ClimateSteps form={form} />
                 ) : (
-                  <p className="notice">{translate("upcoming-step")}</p>
+                  <PrioritySteps form={form} />
                 )}
                 <StepFooter form={form} progress={progress} />
               </>

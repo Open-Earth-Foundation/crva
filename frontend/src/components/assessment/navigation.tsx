@@ -11,6 +11,7 @@ import {
 } from "@domain/workflow";
 import { contextDemo } from "@/lib/crva/context-demo";
 import { climateDemo } from "@/lib/crva/climate-demo";
+import { prioritiesDemo } from "@/lib/crva/priorities-demo";
 import styles from "./workspace.module.css";
 import { i18n } from "@/i18n";
 
@@ -112,8 +113,7 @@ export function Demo({ form }: Pick<Props, "form">) {
     ? contextDemo
     : /^(b|c)/.test(form.step)
       ? climateDemo
-      : undefined;
-  if (!fill) return null;
+      : prioritiesDemo;
   return (
     <div className={styles.demo}>
       <span>
