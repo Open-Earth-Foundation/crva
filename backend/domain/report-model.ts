@@ -4,11 +4,12 @@ import { stepNames, type Answer, type AssessmentForm } from "./workflow";
 
 export const RESULT_LEVELS: readonly string[] = ["very_low", "low", "medium", "high", "very_high"];
 
+export function canShare(form: AssessmentForm, document: AssessmentForm["documents"][number]) {
+  return form.taxonomy.licences.find(lic => lic.id === document.details.licence)?.shareable === true;
+}
+
 export function redactPrivateSourceNames<T>(form: AssessmentForm, value: T): T {
-  const names = form.documents
-    .filter(
-      (document) => !form.taxonomy.licences.find((licence) => licence.id === document.details.licence)?.shareable,
-    )
+  const names = form.documents.filter(doc => !canShare(form, doc))
     .flatMap((document) => [document.file, document.details.title])
     .filter((name): name is string => !!name?.trim())
     .sort((a, b) => b.length - a.length);
@@ -92,11 +93,10 @@ export function reportLevel(form: AssessmentForm, key: string) {
 
 export function gcomLevel(value?: string) {
   if (value === "dont_know") return "Unknown";
-  return value === "very_low" || value === "low"
-    ? "Low"
-    : value === "medium"
-      ? "Moderate"
-      : value === "high" || value === "very_high" ? "High" : value === "N/A" ? "Not applicable" : "Not set";
+  if (value === "very_low" || value === "low") return "Low";
+  if (value === "medium") return "Moderate";
+  if (value === "high" || value === "very_high") return "High";
+  return value === "N/A" ? "Not applicable" : "Not set";
 }
 
 export function reportRisks(form: AssessmentForm) {
@@ -241,31 +241,15 @@ export function reportExport(props: ReportProps) {
     completeness: { ready: progress.ready, missing: progress.missing, unconfirmedCount: progress.unconfirmed.length },
     dataQuality: { unknownAnswerCount: unknownAnswers.length, ...(publicView ? {} : { unknownAnswers }) },
   };
-  return redactPrivateSourceNames(
-    props.form,
-    publicView
-      ? result
-      : {
-          ...result,
-          levels:
-            screen === "report-reviewer"
-              ? Object.fromEntries(Object.entries(form.levels).map(([key, level]) => [key, { value: level.value }]))
-              : form.levels,
-          adaptiveFactors: form.adaptiveFactors,
-          sources:
-            screen === "report-reviewer"
-              ? []
-              : form.documents
-                  .filter(
-                    (document) => form.taxonomy.licences.find((licence) => licence.id === document.details.licence)?.shareable,
-                  )
-                  .map((document) => ({
-                    title: document.details.title || document.file, publisher: document.details.publisher,
-                    year: document.details.year,
-                  })),
-          gaps: reportGaps(props),
-        },
-  );
+  if (publicView) return redactPrivateSourceNames(props.form, result);
+  const reviewer = screen === "report-reviewer";
+  const levels = reviewer
+    ? Object.fromEntries(Object.entries(form.levels).map(([key, level]) => [key, { value: level.value }]))
+    : form.levels;
+  const sources = reviewer ? [] : form.documents.filter(doc => canShare(form, doc)).map(({ file, details }) => ({
+    title: details.title || file, publisher: details.publisher, year: details.year,
+  }));
+  return redactPrivateSourceNames(form, { ...result, levels, adaptiveFactors: form.adaptiveFactors, sources, gaps: reportGaps(props) });
 }
 
 export function reportCsv(props: ReportProps) {

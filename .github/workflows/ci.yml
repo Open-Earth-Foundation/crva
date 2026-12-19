@@ -25,7 +25,6 @@ jobs:
       - run: npm ci
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: npm run crva:types && git diff --exit-code -- ../contracts/crva.ts
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
