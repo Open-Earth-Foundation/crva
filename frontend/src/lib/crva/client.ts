@@ -1,6 +1,6 @@
 import createClient from "openapi-fetch";
 
-import type { components, paths } from "./contract";
+import type { components, paths } from "@contracts/crva";
 
 export type Crva = components["schemas"]["Crva"];
 
