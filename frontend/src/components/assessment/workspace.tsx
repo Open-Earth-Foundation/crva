@@ -1,13 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { crvaClient, result } from "@/api/client";
+import { currentSourceInventory, generateVersion } from "@/api/versions";
 import { versionValues } from "@domain/version-data";
+import { sourceVersionStatus } from "@domain/source-version";
 import { progressFor } from "@domain/progress";
 import { isScreen, isStep, type AssessmentData, type AssessmentForm, type Inputs, type Screen } from "@domain/workflow";
 import { AppFrame } from "../app-frame";
 import { CityContext } from "../context";
 import { ClimateSteps } from "../climate";
 import { PrioritySteps } from "../priorities";
+import { Dashboard } from "../results";
+import { Report } from "../report";
 import { ClimaChat } from "../clima/chat";
 import { Help } from "./help";
 import { Demo, StepFooter, Stepper } from "./navigation";
@@ -43,11 +47,16 @@ function viewUrl({ screen, version, impactKey }: Location) {
 }
 
 export function Workspace({ data, saved, home, initial, initialVersion, initialImpact }: WorkspaceProps) {
-  const { crva, versions } = data;
+  const [crva, setCrva] = useState(data.crva);
+  const [versions, setVersions] = useState(data.versions);
   const [location, setLocation] = useState<Location>({ screen: viewFor(initial, data), version: initialVersion, impactKey: initialImpact });
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [rail, setRail] = useState(false);
+  const busy = useRef(false);
   const api = useMemo(() => crvaClient(data.cityId), [data.cityId]);
   const path = { crva_id: crva.id };
-  const screen = viewFor(location.screen, data);
+  const screen = viewFor(location.screen, { ...data, crva, versions });
   const impactKey =
     location.impactKey?.startsWith(screen + ".") && /^c[12][12]\.(?:[\w-]+\.){2,3}impact$/.test(location.impactKey)
       ? location.impactKey
@@ -56,6 +65,13 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   const version = versions.find((v) => v.version === location.version) ?? versions[0];
   const current = version === versions[0];
   const { inputs, methods, status, flush } = useAnswers(data, saved, isStep(screen) ? screen : undefined);
+  const inventory = useQuery({
+    queryKey: ["crva", data.cityId, crva.id, "current-source-inventory"],
+    queryFn: ({ signal }) => currentSourceInventory(api, crva.id, data, signal),
+    initialData: { documents: data.documents, coverage: data.coverage }, enabled: versions.length > 0,
+    staleTime: 0, retry: 1,
+  });
+
   const snapshot = useQuery({
     queryKey: ["crva", data.cityId, crva.id, "version", version?.version], enabled: !editing && !!version,
     queryFn: ({ signal }) =>
@@ -77,6 +93,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
         screen: isScreen(target) ? target : initial, impactKey: params.get("impact") ?? undefined,
         version: Number(params.get("version")) || undefined,
       });
+      setError("");
     };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -86,24 +103,28 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     const next = { screen: target, version: number, impactKey };
     window.history.pushState(null, "", viewUrl(next));
     setLocation(next);
+    setError("");
+    setRail(false);
     window.scrollTo(0, 0);
   }
 
   async function go(target: Screen, impactKey?: string) {
+    if (pending) return;
     if (editing && !(await flush())) return;
     if (target === "sources") {
       window.location.assign(viewUrl({ screen: "sources" }));
       return;
     }
-    const next = viewFor(target, data);
+    const next = viewFor(target, { ...data, crva, versions });
     navigate(next, isStep(next) || next === "review" ? undefined : version?.version, impactKey);
   }
 
   async function leave() {
-    if (!editing || (await flush())) window.location.assign(home);
+    if (!pending && (!editing || (await flush()))) window.location.assign(home);
   }
 
   const frozen = !editing && snapshot.data ? versionValues(snapshot.data, crva) : null;
+  const sourceStatus = snapshot.data ? sourceVersionStatus(snapshot.data, inventory.data.documents) : "unverified";
   const values = frozen ?? inputs;
   const form: AssessmentForm = {
     ...data, ...values, ...methods, crva: frozen?.crva ?? crva, versions,
@@ -113,7 +134,59 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   };
   const progress = progressFor(form);
 
-  const report = screen.startsWith("report");
+  async function refreshInventory() {
+    const { data, isError } = await inventory.refetch();
+    if (isError || !data) throw new Error(t("could-not-verify-source-documents"));
+    return data;
+  }
+
+  async function updateVersion(action: "generate" | "ready") {
+    if (busy.current || crva.status === "ready_to_report") return;
+    if (action === "ready" && (!progress.ready || !current || crva.status !== "generated" || sourceStatus !== "current")) return;
+    busy.current = true;
+    setPending(true);
+    setError("");
+    try {
+      if (action === "generate" && !(await flush())) return;
+      const sources = await refreshInventory();
+      if (action === "generate") {
+        const generated = await generateVersion(api, crva.id, sources);
+        setVersions(previous => [generated, ...previous]);
+        setCrva(previous => ({ ...previous, status: "generated" }));
+        navigate("dash", generated.version);
+        return;
+      }
+      if (!snapshot.data || sourceVersionStatus(snapshot.data, sources.documents) !== "current") {
+        setError(t("source-documents-have-changed-generate-a-new-version"));
+        return;
+      }
+      const latest = await result(api.GET("/crva/{crva_id}/versions", { params: { path } }));
+      if (latest[0]?.version !== version.version) {
+        setError(t("a-newer-version-is-available-refresh-to-review"));
+        return;
+      }
+      const marked = await result(api.POST("/crva/{crva_id}/ready-to-report", { params: { path } }));
+      setVersions(previous => previous.map(v => v.version === marked.version ? { ...v, readyAt: marked.readyAt } : v));
+      setCrva(previous => ({ ...previous, status: "ready_to_report" }));
+      navigate("submitted", marked.version);
+    } catch {
+      if (action === "ready") void inventory.refetch();
+      setError(t(action === "ready" ? "this-version-could-not-be-marked-ready-to" : "we-couldnt-generate-the-results-your-answers-are"));
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
+  const createVersion = () => updateVersion("generate");
+  const resultProps = {
+    form, progress, version, current, sourceStatus, onGenerate: createVersion, generating: pending,
+    selectVersion: (n: number) => navigate(screen, n),
+  };
+  const fullPageReport = screen.startsWith("report");
+  const report = !editing && screen !== "sources" && screen !== "dash" ? (
+    <Report key={screen} {...resultProps} screen={screen} onReady={() => updateVersion("ready")} pending={pending} />
+  ) : null;
   const guide = form.clima ? <ClimaChat form={form} screen={screen} progress={progress} /> : <Help />;
   return (
     <AppFrame home={home} onHome={leave}>
@@ -142,6 +215,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           <button className="secondary" onClick={() => flush()}>{t("retry-saving")}</button>
         </div>
       )}
+      {error && (<div className="notice" role="alert">{error}</div>)}
       {frozen && !frozen.hasInventory && (<p className="notice">{t("this-version-was-generated-before-source-details-were")}</p>)}
       {editing && form.clima && data.documents.some((doc) => doc.latestRun?.status === "failed") && (
         <p className="notice">{t("a-document-could-not-be-read-check-your")}</p>
@@ -149,19 +223,28 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
       {editing && form.clima && !!form.suggestions.length && form.suggestions.every((s) => s.noEvidence) && (
         <p className="notice">{t("no-supporting-evidence-was-found-enter-the-answers")}</p>
       )}
+      {editing && versions.length > 0 && (
+        <div className={styles.improve}>
+          <div><strong>{t("improving-your-crva")}</strong><p>{t("changes-are-saved-to-the-draft-generate-a")}</p></div>
+          <div className="actions">
+            <button className="secondary" onClick={() => go("dash")}>{t("back-to-results")}</button>
+            <button className="primary" disabled={pending} onClick={createVersion}>{t("save-as-new-version")}</button>
+          </div>
+        </div>
+      )}
       {isStep(screen) && (!form.clima || /^(c[12][12]|d1|e1)$/.test(screen)) && <Demo form={form} />}
-      {!report && <Stepper key={screen} screen={screen} form={form} progress={progress} />}
+      {!fullPageReport && <Stepper key={screen} screen={screen} form={form} progress={progress} />}
       {editing ? (
         <div className={styles.work} data-clima={form.clima}>
           {form.clima && guide}
-          <section className={styles.panel} key={impactKey ?? screen}>
+          <section className={styles.panel} key={impactKey ?? screen} aria-busy={pending}>
             {isStep(screen) && (
               <>
                 {screen.startsWith("a") ? (<CityContext form={form} />) : /^[bc]/.test(screen) ? (<ClimateSteps form={form} />) : (<PrioritySteps form={form} />)}
                 <StepFooter form={form} progress={progress} />
               </>
             )}
-            {screen === "review" && (<Review form={form} progress={progress} />)}
+            {screen === "review" && (<Review form={form} progress={progress} onGenerate={createVersion} pending={pending} />)}
           </section>
           {!form.clima && guide}
         </div>
@@ -170,7 +253,26 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           {t("couldnt-load-the-saved-version")}{" "}
           <button className="link" onClick={() => snapshot.refetch()}>{t("retry")}</button>
         </div>
-      ) : !snapshot.data ? (<p role="status">{t("opening-the-saved-version")}</p>) : (<p className="notice">{t("upcoming-step")}</p>)}
+      ) : !snapshot.data ? (<p role="status">{t("opening-the-saved-version")}</p>) : screen === "dash" ? (
+        <div className={styles.results} data-expanded={rail}>
+          <div className={styles.rail}>
+            <button className="secondary" aria-expanded={rail} onClick={() => setRail(!rail)}>
+              {rail ? t("hide") : ""}
+              {form.clima ? t("clima") : t("help")}
+            </button>
+            {rail && guide}
+          </div>
+          <div className={styles.panel}><Dashboard {...resultProps} /></div>
+        </div>
+      ) : fullPageReport ? (report) : (
+        report && (
+          <div className={styles.work} data-clima={form.clima}>
+            {form.clima && guide}
+            <div className={styles.panel}>{report}</div>
+            {!form.clima && guide}
+          </div>
+        )
+      )}
     </AppFrame>
   );
 }

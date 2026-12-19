@@ -8,7 +8,7 @@ import { i18n } from "@/i18n";
 
 const t = i18n.getFixedT(null, "assessment");
 
-type Props = { form: AssessmentForm; progress: Progress; onGenerate?: () => void; pending?: boolean };
+type Props = { form: AssessmentForm; progress: Progress; onGenerate: () => void; pending: boolean };
 
 export function Review({ form, progress, onGenerate, pending }: Props) {
   const [confirmPart, setConfirmPart] = useState<string | null>(null);
@@ -113,7 +113,7 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
       {!progress.ready && (<p className="notice">{t("you-can-generate-and-export-a-draft-with-2")}</p>)}
       <footer className={styles.footer}>
         <button type="button" className="secondary" onClick={() => form.go("e2")}>{t("back")}</button>
-        <button type="button" className="primary" onClick={onGenerate} disabled={pending || !onGenerate}>
+        <button type="button" className="primary" onClick={onGenerate} disabled={pending}>
           {pending ? t("generating") : form.versions.length ? t("generate-a-new-version") : t("generate-crva")} →
         </button>
       </footer>

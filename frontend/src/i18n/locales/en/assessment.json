@@ -72,6 +72,5 @@
   "changes-are-saved-to-the-draft-generate-a": "Changes are saved to the draft. Generate a new version to update the results.",
   "back-to-results": "Back to results", "save-as-new-version": "Save as new version →",
   "couldnt-load-the-saved-version": "Couldn’t load the saved version.", "retry": "Retry",
-  "opening-the-saved-version": "Opening the saved version…", "hide": "Hide ", "clima": "✦ Clima", "help": "? Help",
-  "upcoming-step": "This step is not available in this preview yet."
+  "opening-the-saved-version": "Opening the saved version…", "hide": "Hide ", "clima": "✦ Clima", "help": "? Help"
 }

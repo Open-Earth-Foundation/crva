@@ -6,7 +6,7 @@ Climate Risk and Vulnerability Assessment for the GCoM Digital Service. The asse
 
 | Directory | Responsibility |
 | --- | --- |
-| [frontend](frontend) | Next.js 16, React Query, the typed API client and the manual and assisted screens. |
+| [frontend](frontend) | Next.js 16, React Query, the typed API client and the manual and assisted screens. Clima chat, citations and draft controls live in [components/clima](frontend/src/components/clima). |
 | [backend/app](backend/app) | FastAPI development service, city-scoped assessments, documents, suggestions, answers and frozen report versions. Adapted from the [CityCatalyst mock at 0ac351a1](https://github.com/Open-Earth-Foundation/CityCatalyst/tree/0ac351a1aac5bd3da833bfb1643c42a938cdeac4/crva). |
 | [backend/domain](backend/domain) | Shared TypeScript rules for A–E progress, restoring drafts, source changes, risk matrices and report data. Next.js uses these rules for interactive previews and server-side readiness checks. |
 | [ai](ai) | Python package for checked extraction results and offline evaluation conversion. FastAPI installs it locally through uv. It has no access to the assessment store. |
@@ -32,6 +32,21 @@ npm --prefix frontend run dev
 ```
 
 Open [the Riverton hub](http://localhost:3000/cities/riverton/crva). The home page uses `CRVA_DEV_CITY_ID`. A separate CityCatalyst checkout is optional.
+
+## Walk through the assessment
+
+Use a WGS84 GeoJSON FeatureCollection up to 2 MB with 1–200 uniquely named Polygon or MultiPolygon features and up to 50,000 positions. Use the property `name` for district names. The browser converts boundaries to drawing paths. The mock saves these paths, names and the file name as assessment metadata, including in its raw version snapshots. The app excludes this metadata from report downloads. Replacing boundaries keeps existing area entries and matches them by name.
+
+Open [Riverton](http://localhost:3000/cities/riverton/crva) and choose **Start a new CRVA**. Use fictional material. The mock retains file metadata in memory and uses Riverton examples for suggestions. Clima’s help panel uses local explanations. No live model or GIS service is connected.
+
+1. Choose manual entry or select **Work with Clima** to consent. Neither method is preselected. Continue creates the assessment. Only assisted assessments with consent start extraction jobs and receive suggestions. Manual uploads return an empty jobs list. Upload a test PDF (up to 20 MB) or use the sample documents. Edit the details and declare coverage for each file. In assisted mode, validate coverage before continuing.
+2. Follow **Next** through the 13 required steps. The step navigation also opens six optional steps. Try the explicit **Autofill this screen** action for sample data. Confirm the terminology in A1. Sectors, groups and hazards determine the impact grids. In assisted mode the city sets ratings, reviews suggestions and orders its own priorities.
+3. **Review** shows missing steps and unconfirmed core answers. You can generate a draft with gaps. After adding, editing or removing source documents, select **Generate new version** before marking the report ready. Earlier downloads keep their original data. The report offers official, reviewer and public previews, downloads and print to PDF.
+4. A complete current version can be marked **Ready to report** after confirmation. The mock locks that assessment. The handoff does not submit to GCoM, publish a report, send email or update HIAP.
+
+With the sample Climate Action Plan, the backend maps checked observations A1.1 and A2.1a to the area description and location. The citation links to the document version, page and quote. Missing or unverified evidence leaves the draft empty. Other sample suggestions still come from the Riverton fixtures. The city owns the ratings and ranking. Loading a suggestion never writes an answer.
+
+The detail URL uses `?step=` for navigation, `?impact=` for a linked impact cell and `?version=` for generated results.
 
 ## How it talks to the CRVA API
 
