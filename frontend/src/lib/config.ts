@@ -1,6 +1,6 @@
 import "server-only";
 
-/** Where the CRVA API lives: David's mock today, the real services later (CC-1381). */
+/** Where the CRVA API lives: the local mock today, the real services later (CC-1381). */
 export function crvaApiUrl(): string {
   return process.env.CRVA_API_URL ?? "http://localhost:8082";
 }

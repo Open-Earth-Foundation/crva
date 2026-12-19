@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from crva_ai.adapter import checked_result
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.contract.extraction import ExtractionResult, ExtractionRun
@@ -33,7 +34,14 @@ def run_error(run: dict) -> str | None:
 
 
 def build_result(run: dict) -> dict[str, Any]:
-    raise HTTPException(status_code=503, detail="Extraction adapter is unavailable")
+    """The checked result for a run: the fixture for its file name, or an empty one."""
+    return checked_result(
+        store.documents[run["document_id"]]["file"],
+        run["run_id"],
+        run["document_id"],
+        run["version"],
+        no_evidence=run["scenario"] == "no_evidence",
+    )
 
 
 def build_run(run: dict) -> dict[str, Any]:

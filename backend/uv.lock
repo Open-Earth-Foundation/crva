@@ -233,6 +233,7 @@ name = "crva"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "crva-ai" },
     { name = "fastapi" },
     { name = "pydantic" },
     { name = "python-multipart" },
@@ -249,6 +250,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "crva-ai", editable = "../ai" },
     { name = "fastapi" },
     { name = "pydantic", specifier = ">=2" },
     { name = "python-multipart" },
@@ -262,6 +264,16 @@ dev = [
     { name = "pytest" },
     { name = "schemathesis", specifier = ">=4" },
 ]
+
+[[package]]
+name = "crva-ai"
+version = "0.1.0"
+source = { editable = "../ai" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest" }]
 
 [[package]]
 name = "fastapi"
