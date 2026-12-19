@@ -8,8 +8,9 @@ import clima from "./locales/en/clima.json";
 import sources from "./locales/en/sources.json";
 import context from "./locales/en/context.json";
 import climate from "./locales/en/climate.json";
+import districts from "./locales/en/districts.json";
 
-const en = { common, hub, assessment, clima, sources, context, climate };
+const en = { common, hub, assessment, clima, sources, context, climate, districts };
 
 export const i18n = i18next.createInstance();
 void i18n.use(initReactI18next).init({

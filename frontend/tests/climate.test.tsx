@@ -279,6 +279,72 @@ describe("climate decisions", () => {
     });
   });
 
+  it("uses the same district map with independent hazards, scenarios and existing manual notes", async () => {
+    const latest = renderStep(makeForm({ step: "c23" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Area 1" }), { target: { value: "Riverside" } });
+    fireEvent.change(screen.getByLabelText("Why area 1 is affected"), {
+      target: { value: "Low-lying streets" },
+    });
+    const file = {
+      name: "districts.geojson",
+      size: 190,
+      text: async () =>
+        JSON.stringify({
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              properties: { name: "Riverside" },
+              geometry: {
+                type: "Polygon",
+                coordinates: [
+                  [
+                    [0, 0],
+                    [1, 0],
+                    [1, 1],
+                    [0, 0],
+                  ],
+                ],
+              },
+            },
+          ],
+        }),
+    };
+    const input = screen.getByLabelText("District boundary file");
+    fireEvent.change(input, { target: { files: [file] } });
+    const district = await screen.findByRole("checkbox", { name: "Riverside" });
+    fireEvent.click(district);
+    const hazard = screen.getByRole("combobox", { name: "Hazard" });
+    fireEvent.change(hazard, { target: { value: "river_flood" } });
+    expect(district).not.toBeChecked();
+    fireEvent.click(district);
+    expect(latest().value("c23.medium.affected_areas", [])).toEqual([
+      { name: "Riverside", hazards: ["extreme_heat", "river_flood"], reason: "Low-lying streets" },
+    ]);
+    fireEvent.click(district);
+    fireEvent.click(screen.getByRole("radio", { name: "High · recommended" }));
+    expect(district).not.toBeChecked();
+    fireEvent.click(district);
+    expect(latest().value("c23.high.affected_areas", [])).toEqual([
+      { name: "Riverside", hazards: ["river_flood"], reason: "" },
+    ]);
+    expect(latest().value("c23.medium.affected_areas", [])).toEqual([
+      { name: "Riverside", hazards: ["extreme_heat"], reason: "Low-lying streets" },
+    ]);
+    fireEvent.change(input, { target: { files: [{ ...file, text: async () => "broken" }] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("not valid GeoJSON");
+    expect(district).toBeChecked();
+  });
+
+  it("keeps manual entry available when there are no boundaries or hazards", async () => {
+    const latest = renderStep(makeForm({ step: "c13", answers: {} }));
+    fireEvent.change(screen.getByLabelText("District boundary file"), {
+      target: { files: [{ size: 2000001 }] },
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("2 MB");
+    fireEvent.change(screen.getByLabelText("Area 1"), { target: { value: "Dockside" } });
+    expect(latest().value("c13.riverton_city.affected_areas", [])).toMatchObject([{ name: "Dockside" }]);
+  });
   it("preserves affected-area edits independently by scenario", () => {
     const latest = renderStep(makeForm({ step: "c23" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Area 1" }), { target: { value: "Lowmoor" } });

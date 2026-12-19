@@ -105,6 +105,8 @@
   "c1-3-most-affected-areas-today": "C1.3 · Most affected areas today",
   "where-impacts-are-likely-to-be-felt-most": "Where impacts are likely to be felt most by 2050, for each scenario.",
   "where-in-the-city-climate-impacts-are-felt": "Where in the city climate impacts are felt the most today.",
+  "district-boundaries-2050-scenario": "District boundaries · 2050, {{scenario}} scenario",
+  "district-boundaries": "District boundaries",
   "selected-areas-scenario": "Selected areas · {{scenario}} scenario",
   "selected-areas": "Selected areas",
   "area": "Area",

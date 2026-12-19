@@ -14,6 +14,7 @@ import {
   matrixIsSet,
   type AffectedArea,
 } from "@domain/climate-model";
+import { DistrictPicker } from "./districts";
 import styles from "./climate.module.css";
 
 import { Icon, Card, Text, Sources, TextCard, Strengthening } from "./fields";
@@ -345,6 +346,17 @@ export function AffectedAreas({ form }: Props) {
           <ScenarioSwitch form={form} selected={scenario} change={setScenario} />
         </Card>
       )}
+      <Card
+        title={future ? translate("district-boundaries-2050-scenario", { scenario }) : translate("district-boundaries")}
+        optional
+      >
+        <DistrictPicker
+          form={form}
+          areas={areas}
+          hazards={hazards}
+          onChange={(next) => form.set(name, next)}
+        />
+      </Card>
       <Card
         title={future ? translate("selected-areas-scenario", { scenario }) : translate("selected-areas")}
         optional

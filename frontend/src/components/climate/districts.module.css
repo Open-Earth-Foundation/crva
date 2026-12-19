@@ -1,0 +1,146 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  font-size: 14px;
+}
+.root[data-dragging="true"] {
+  outline: 2px solid #007ca7;
+  outline-offset: 3px;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 24px 14px;
+  text-align: center;
+  border: 1px dashed var(--strong-line);
+  border-radius: 8px;
+  background: #f7fafc;
+}
+.empty strong {
+  font-size: 17px;
+}
+.empty svg {
+  color: #007aa3;
+}
+.empty button {
+  margin: 5px 0;
+}
+.root small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.toolbar,
+.hazard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.toolbar {
+  justify-content: space-between;
+}
+.toolbar > div {
+  flex: 1 1 232px;
+}
+.hazard {
+  font-weight: 600;
+}
+.hazard select {
+  width: auto;
+  max-width: 100%;
+  font-weight: 400;
+}
+.atlas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(185px, 1fr);
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.drawing {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  background: #eef5f8;
+  padding: 12px;
+}
+.drawing svg {
+  width: 100%;
+  max-height: 350px;
+}
+.drawing path {
+  fill: #fff;
+  stroke: #7d99ac;
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+.drawing path[data-active="true"] {
+  fill: #00759a;
+  stroke: #dbeaf2;
+}
+.drawing path[data-focus="true"] {
+  stroke: #182f5a;
+  stroke-width: 3;
+}
+.drawing text {
+  fill: var(--ink);
+  font-size: 18px;
+  font-weight: 650;
+  pointer-events: none;
+}
+.drawing text[data-active="true"] {
+  fill: white;
+}
+.list {
+  min-width: 0;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.list > div {
+  max-height: 280px;
+  overflow-y: auto;
+}
+.list label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 5px;
+  border-bottom: 1px solid var(--line);
+}
+.list label:last-child {
+  border-bottom: 0;
+}
+.list label:hover,
+.list label:focus-within {
+  background: #eef5f8;
+}
+.list input[type="checkbox"] {
+  flex-shrink: 0;
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #00759a;
+}
+.list span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.error {
+  color: var(--critical);
+}
+@media (max-width: 680px) {
+  .atlas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list > div {
+    max-height: 212px;
+  }
+}
