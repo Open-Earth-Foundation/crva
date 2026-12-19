@@ -1,20 +1,6 @@
-from crva_ai.adapter import sample
+from crva_ai.adapter import FIELD_IDS, sample
 from app.mock.fixtures.loader import load_fixture
 
-FIELD_IDS = {
-    "A1.1",
-    "A1.2a",
-    "A2.1a",
-    "A2.1b",
-    "A2.4a",
-    "A2.5a",
-    "B1.2a",
-    "C1.1a",
-    "C1.2a",
-    "D1.1a",
-    "D1.2a",
-    "E1.1a",
-}
 NEW_CRVA = {"cityId": "city-1", "title": "Riverton CRVA", "mode": "clima", "aiConsent": True}
 
 
@@ -172,25 +158,15 @@ def test_taxonomy_has_13_essential_sources(client):
     assert shareable == {"public": True, "open_cc_by": True, "internal": False}
 
 
-def _taxonomy_ids():
-    ids = set()
+def test_suggestion_keys_use_taxonomy_entity_ids():
+    suggestions = load_fixture("suggestions")
+    ids = {i["value"]["id"] for i in suggestions["e1"] + suggestions["d1"] if i["kind"] == "listItem"}
     for values in load_fixture("taxonomy").values():
         for item in values:
             if "id" in item:
                 ids.add(item["id"])
             ids.update(sub["id"] for sub in item.get("subSectors", []))
-    return ids
-
-
-def _proposed_list_ids():
-    """Ids of the key risks and factors Clima proposes: E1, E2 and D1 keys use them."""
-    s = load_fixture("suggestions")
-    return {i["value"]["id"] for i in s["e1"] + s["d1"] if i["kind"] == "listItem"}
-
-
-def test_suggestion_keys_use_taxonomy_entity_ids():
-    ids = _taxonomy_ids() | _proposed_list_ids()
-    for step, items in load_fixture("suggestions").items():
+    for step, items in suggestions.items():
         assert items, step
         for item in items:
             first, *entities, _field = item["key"].split(".")
@@ -206,24 +182,17 @@ def test_suggestion_items_have_the_contract_shape():
         for item in items:
             parsed = SuggestionItem.model_validate(item)
             assert parsed.model_dump(by_alias=True, exclude_unset=True) == item
-            assert item["kind"] in {"field", "listItem", "evidence"}
             if item["noEvidence"]:
                 assert item["value"] is None and item["citation"] is None
                 continue
-            citation = item["citation"]
-            assert citation["kind"] in {"document", "provided", "answer"}
-            assert citation["label"]
+            assert parsed.citation.label
             assert parsed.citation.document_id is None
 
 
 def test_field_and_evidence_keys_are_unique_per_kind():
     for items in load_fixture("suggestions").values():
-        seen = set()
-        for item in items:
-            if item["kind"] == "listItem":
-                continue
-            assert (item["key"], item["kind"]) not in seen, item["key"]
-            seen.add((item["key"], item["kind"]))
+        keys = [(i["key"], i["kind"]) for i in items if i["kind"] != "listItem"]
+        assert len(keys) == len(set(keys))
 
 
 def test_uploads_coverage_and_terms_fixtures():
@@ -239,7 +208,7 @@ def test_uploads_coverage_and_terms_fixtures():
         for filename in row["matchedDocs"] + row["notFoundIn"]:
             assert row["n"] in uploads[filename]["covers"]
     ipcc = {t["id"] for t in taxonomy["ipccTerms"]}
-    for row in load_fixture("terms"):
+    for row in sources["terms"]:
         assert row["status"] in {"ok", "choose"}
         assert (row["ipccTerm"] is None) == (row["status"] == "choose")
         assert {row["ipccTerm"], *row.get("choices", [])} - {None} <= ipcc
@@ -251,7 +220,7 @@ def test_extraction_fixture_is_a_3504_checked_result():
     assert result["adapter"] == {"id": "crva.risk_fields", "version": "0.1.0"}
     observed = {o["fieldId"] for o in result["observations"]}
     states = {f["fieldId"]: f["state"] for f in result["coverage"]["fields"]}
-    assert set(states) == FIELD_IDS
+    assert set(states) == set(FIELD_IDS)
     assert {f for f, s in states.items() if s == "found"} == observed
     evidence_ids = {e["id"] for e in result["evidence"]}
     assert {o["claimEvidence"]["value"] for o in result["observations"]} == (evidence_ids)

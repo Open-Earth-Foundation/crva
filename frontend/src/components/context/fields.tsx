@@ -10,8 +10,8 @@ import { i18n } from "@/i18n";
 
 const t = i18n.getFixedT(null, "context");
 
-export function ContextCard({ title, note = t("required"), form, name, status, children }: {
-  title: string; note?: string; form?: AssessmentForm; name?: string; status?: ReactNode; children: ReactNode;
+export function ContextCard({ title, note = t("required"), form, name, status, sourceHint, children }: {
+  title: string; note?: string; form?: AssessmentForm; name?: string; status?: ReactNode; sourceHint?: string; children: ReactNode;
 }) {
   return (
     <section className="field-card">
@@ -20,6 +20,7 @@ export function ContextCard({ title, note = t("required"), form, name, status, c
         {status ?? (form && name ? <Draft form={form} name={name} /> : null)}
       </div>
       {children}
+      {form && name && sourceHint && <SourceLink form={form} name={name} hint={sourceHint} />}
     </section>
   );
 }

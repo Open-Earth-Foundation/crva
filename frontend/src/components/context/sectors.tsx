@@ -94,15 +94,13 @@ export function Sectors({ form }: { form: AssessmentForm }) {
       {receptor ? (
         <>
           <p className="muted">{t("describe-at-least-one-included-sector-and-its")}</p>
-          <ContextCard title={t("description")} form={form} name={descriptionKey}>
+          <ContextCard title={t("description")} form={form} name={descriptionKey} sourceHint={t("the-climate-action-plan-sector-reports-or-plans")}>
             <TextAnswer form={form} name={descriptionKey} label={t("description")} rows={6}
               placeholder={t("describe-this-sector-in-the-city")} />
-            <SourceLink form={form} name={descriptionKey} hint={t("the-climate-action-plan-sector-reports-or-plans")} />
           </ContextCard>
-          <ContextCard title={t("key-assets-and-infrastructure")} form={form} name={assetsKey}>
+          <ContextCard title={t("key-assets-and-infrastructure")} form={form} name={assetsKey} sourceHint={t("the-climate-action-plan-sector-reports-or-plans")}>
             <TextAnswer form={form} name={assetsKey} label={t("key-assets")} list rows={6}
               placeholder={t("list-the-key-assets-and-infrastructure-one-per")} />
-            <SourceLink form={form} name={assetsKey} hint={t("the-climate-action-plan-sector-reports-or-plans")} />
           </ContextCard>
         </>
       ) : (<p className="notice">{t("choose-at-least-one-sector-to-assess-then")}</p>)}

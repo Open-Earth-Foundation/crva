@@ -75,8 +75,7 @@ export async function persist(
     group[key] = answer;
     changes.set(step, group);
   }
-  // The mock does not calculate partProgress on CRVA summaries. Save one small
-  // projection when counts change so the hub needn't load six resources per card.
+  // Send the hub summary only when a part percentage changes.
   if (progress) changes.set("a1", { ...changes.get("a1"), [progressKey]: userAnswer(progress) });
   const writes: Promise<unknown>[] = [];
   if (next.terms !== previous.terms)

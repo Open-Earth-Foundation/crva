@@ -1,6 +1,6 @@
 import { testForm } from "./form";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sources } from "@/components/sources";
 import type { Crva } from "@/api/client";
@@ -21,7 +21,6 @@ const crva: Crva = { ...testForm().crva, id: "assessment-1", resumeStep: null };
 let documents: SourceDocument[];
 let coverage: SourceCoverage;
 let api: ReturnType<typeof sourcesApi>;
-const clients: QueryClient[] = [];
 
 beforeEach(() => {
   documents = [];
@@ -52,25 +51,17 @@ beforeEach(() => {
   vi.mocked(sourcesApi).mockReturnValue(api);
 });
 
-afterEach(() => {
-  cleanup();
-  clients.forEach((client) => client.clear());
-  clients.length = 0;
-  sessionStorage.clear();
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-});
+afterEach(() => sessionStorage.clear());
 
 function renderSources(mode: "manual" | "clima" = "manual", aiConsent = mode === "clima") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-  clients.push(client);
   const onContinue = vi.fn();
   render(
     <QueryClientProvider client={client}>
       <Sources cityId="riverton" crva={{ ...crva, mode, aiConsent }} taxonomy={taxonomy} onExit={vi.fn()} onContinue={onContinue} />
     </QueryClientProvider>,
   );
-  return { client, onContinue };
+  return { onContinue };
 }
 
 async function chooseAndComplete(
@@ -172,6 +163,14 @@ describe("Sources workflow", () => {
     expect(api.update).toHaveBeenCalledWith("doc-1", expect.objectContaining({ title: "Edited city plan" }));
     expect(screen.getByRole("button", { name: "Start with what I have →" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Remove Edited city plan" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(
+      "Review any answers that relied on it. This demo does not automatically flag or update existing drafts.",
+    );
+    expect(dialog).not.toHaveTextContent("are flagged");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(api.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Edited city plan" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove document" }));
     await waitFor(() => expect(screen.getByText("2 of 13 essential requirements covered")).toBeInTheDocument());
     expect(api.remove).toHaveBeenCalledWith("doc-1");
@@ -218,20 +217,5 @@ describe("Sources workflow", () => {
     expect(screen.getByRole("region", { name: "Essential sources checklist table" })).toHaveAccessibleDescription("Swipe or scroll sideways to see every checklist column →");
     expect(within(region).getByRole("button", { name: "Edit details for My city plan" })).toBeInTheDocument();
     expect(within(region).getByRole("button", { name: "Edit details for Second plan" })).toBeInTheDocument();
-  });
-
-  it("explains that removing a source does not automatically flag or rewrite demo drafts", async () => {
-    documents = [documentFixture()];
-    coverage = remoteCoverage("completed");
-    renderSources("clima");
-    fireEvent.click(await screen.findByRole("button", { name: "Remove My city plan" }));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(
-      "Review any answers that relied on it. This demo does not automatically flag or update existing drafts.",
-    );
-    expect(dialog).not.toHaveTextContent("are flagged");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(api.remove).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Remove My city plan" })).toBeInTheDocument();
   });
 });

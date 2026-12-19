@@ -6,13 +6,13 @@ from crva_ai.adapter import checked_result
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.contract.extraction import ExtractionResult, ExtractionRun
-from app.deps import city_id, require_bearer
-from app.mock.scenarios import Scenario, run_status, scenario, simulate_latency, step_seconds
+from app.deps import city_id
+from app.mock.scenarios import run_status, step_seconds
 from app.mock.store import store
 
 FAILED_MESSAGE = "Mock extraction failed (scenario: failed)."
 
-router = APIRouter(tags=["extraction"], dependencies=[Depends(require_bearer), Depends(city_id)])
+router = APIRouter(tags=["extraction"])
 
 
 def current_status(run: dict) -> str:
@@ -87,14 +87,12 @@ def get_owned_run(run_id: str, city: str) -> dict:
 
 
 @router.get("/extraction-runs/{run_id}", response_model=ExtractionRun)
-async def get_run(run_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)) -> dict:
-    await simulate_latency(sc)
+async def get_run(run_id: str, city: str = Depends(city_id)) -> dict:
     return build_run(get_owned_run(run_id, city))
 
 
 @router.get("/extraction-runs/{run_id}/result", response_model=ExtractionResult)
-async def get_result(run_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)) -> dict:
-    await simulate_latency(sc)
+async def get_result(run_id: str, city: str = Depends(city_id)) -> dict:
     run = get_owned_run(run_id, city)
     status = current_status(run)
     if status == "failed":

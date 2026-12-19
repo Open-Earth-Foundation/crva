@@ -4,7 +4,7 @@ import os
 
 from fastapi import APIRouter, HTTPException, Response
 
-from app.mock.store import reset_store
+from app.mock.store import store
 
 router = APIRouter()
 
@@ -18,5 +18,5 @@ def reset() -> Response:
     """
     if os.getenv("CRVA_MOCK_ALLOW_RESET") != "1":
         raise HTTPException(status_code=404)
-    reset_store()
+    store.clear()
     return Response(status_code=204)

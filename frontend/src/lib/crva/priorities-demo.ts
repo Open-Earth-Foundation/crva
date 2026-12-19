@@ -1,88 +1,65 @@
+import { uniqueRecordId } from "@domain/context-model";
 import { demoFields } from "./demo";
 import type { AssessmentForm, Factor, Risk } from "@domain/workflow";
 
-type FactorSample = { factor: Factor; description: string; strength: string };
-const factorSamples: FactorSample[] = [
-  {
-    factor: { id: "heat_early_warning_system", name: "Heat early warning system",
-      effect: "helps", categoryId: "service", hazardIds: ["extreme_heat"] },
-    description: "Alerts reach residents and health centres before heatwaves.", strength: "high",
-  },
-  {
-    factor: { id: "parks_and_green_corridors", name: "Parks and green corridors",
-      effect: "helps", categoryId: "physical_environmental", hazardIds: [] },
-    description: "Green areas lower temperatures and absorb heavy rain in some neighbourhoods.",
-    strength: "medium",
-  },
-  {
-    factor: { id: "a_dedicated_climate_team", name: "A dedicated climate team",
-      effect: "helps", categoryId: "governmental", hazardIds: [] },
-    description: "The Climate Change Directorate leads climate work across departments.", strength: "high",
-  },
-  {
-    factor: { id: "heat_shelters", name: "Heat shelters",
-      effect: "helps", categoryId: "service", hazardIds: ["extreme_heat"] },
-    description: "Air-conditioned public buildings open as shelters during heatwaves.", strength: "medium",
-  },
-  {
-    factor: { id: "informal_settlements_in_flood_prone_areas", name: "Informal settlements in flood-prone areas",
-      effect: "holds", categoryId: "physical_environmental", hazardIds: ["river_flood"] },
-    description: "About 7% of residents live in informal settlements, many in low-lying areas.", strength: "high",
-  },
-  {
-    factor: { id: "many_informal_jobs", name: "Many informal jobs",
-      effect: "holds", categoryId: "socio_economic", hazardIds: [] },
-    description: "A third of workers are informal, with no sick pay or protection when hazards hit.",
-    strength: "high",
-  },
-  {
-    factor: { id: "no_dedicated_adaptation_budget", name: "No dedicated adaptation budget",
-      effect: "holds", categoryId: "governmental", hazardIds: [] },
-    description: "There is no budget line for adaptation, so projects compete with other spending.",
-    strength: "high",
-  },
-  {
-    factor: { id: "old_drainage_network", name: "Old drainage network",
-      effect: "holds", categoryId: "physical_environmental", hazardIds: ["pluvial_flood"] },
-    description: "Storm drains were built for less rain than falls today and overflow during heavy rain.",
-    strength: "high",
-  },
+function factorSample(name: string, effect: Factor["effect"], categoryId: string, strength: string, description: string, hazard?: string) {
+  const factor: Factor = { id: uniqueRecordId(name, []), name, effect, categoryId, hazardIds: hazard ? [hazard] : [] };
+  return { factor, description, strength };
+}
+
+const factorSamples = [
+  factorSample("Heat early warning system", "helps", "service", "high",
+    "Alerts reach residents and health centres before heatwaves.", "extreme_heat"),
+  factorSample("Parks and green corridors", "helps", "physical_environmental", "medium",
+    "Green areas lower temperatures and absorb heavy rain in some neighbourhoods."),
+  factorSample("A dedicated climate team", "helps", "governmental", "high",
+    "The Climate Change Directorate leads climate work across departments."),
+  factorSample("Heat shelters", "helps", "service", "medium",
+    "Air-conditioned public buildings open as shelters during heatwaves.", "extreme_heat"),
+  factorSample("Informal settlements in flood-prone areas", "holds", "physical_environmental", "high",
+    "About 7% of residents live in informal settlements, many in low-lying areas.", "river_flood"),
+  factorSample("Many informal jobs", "holds", "socio_economic", "high",
+    "A third of workers are informal, with no sick pay or protection when hazards hit."),
+  factorSample("No dedicated adaptation budget", "holds", "governmental", "high",
+    "There is no budget line for adaptation, so projects compete with other spending."),
+  factorSample("Old drainage network", "holds", "physical_environmental", "high",
+    "Storm drains were built for less rain than falls today and overflow during heavy rain.", "pluvial_flood"),
 ];
 
 const riskSamples = [
   {
     id: "heat_illness_older_people", name: "Heat illness among older people",
-    hazard: "extreme_heat", group: "older_people", sector: "",
+    hazard: "extreme_heat", group: "older_people",
     description: "Hospital visits among people over 65 rise during heatwaves, and heatwaves are expected to double by 2050.",
     today: "high",
   },
   {
     id: "flooding_informal_settlements", name: "River flooding of homes in informal settlements",
-    hazard: "river_flood", group: "people_in_poverty", sector: "",
+    hazard: "river_flood", group: "people_in_poverty",
     description:
       "Many settlements sit in low-lying areas along the Lowmoor channel that flood often, and flooding is expected to increase.",
     today: "high",
   },
   {
     id: "lost_income_informal_workers", name: "Lost income for informal workers in heatwaves",
-    hazard: "extreme_heat", group: "informal_workers", sector: "",
+    hazard: "extreme_heat", group: "informal_workers",
     description: "Outdoor informal workers lose working days during heatwaves, with no sick pay.", today: "medium",
   },
   {
     id: "heat_informal_settlements", name: "Heat in informal settlements",
-    hazard: "extreme_heat", group: "people_in_poverty", sector: "",
+    hazard: "extreme_heat", group: "people_in_poverty",
     description: "Dense housing with little shade traps heat, and many households cannot afford cooling.",
     today: "high",
   },
   {
     id: "power_cuts_heatwaves", name: "Power cuts during heatwaves",
-    hazard: "extreme_heat", group: "", sector: "energy",
+    hazard: "extreme_heat", sector: "energy",
     description: "Peak demand during heatwaves causes grid failures, which also stop water pumping and strain hospitals.",
     today: "medium",
   },
   {
     id: "transport_disruption_heavy_rain", name: "Transport disruption from heavy rain",
-    hazard: "pluvial_flood", group: "", sector: "transport",
+    hazard: "pluvial_flood", sector: "transport",
     description: "Heavy rain floods streets and underpasses, stopping buses and slowing traffic for hours.",
     today: "medium",
   },

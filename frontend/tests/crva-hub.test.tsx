@@ -28,11 +28,11 @@ describe("CRVA hub", () => {
   });
 
   it("lists the city's CRVAs with their status", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json([
         {
           id: "1", cityId: "city-1", title: "CRVA 2026", status: "draft", mode: "clima", aiConsent: true,
-          partProgress: { A: 0, B: 0, C: 0, D: 0, E: 0 }, resumeStep: null, createdAt: "2026-12-09T10:00:00Z",
+          partProgress: { A: 0, B: 0, C: 0, D: 0, E: 0 }, resumeStep: "a1", createdAt: "2026-12-09T10:00:00Z",
         },
       ]),
     );
@@ -40,6 +40,7 @@ describe("CRVA hub", () => {
     expect(await screen.findByText("CRVA 2026")).toBeInTheDocument();
     expect(screen.getByText("In progress")).toBeInTheDocument();
     expect(screen.getByText("With Clima")).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it("requires an explicit method choice and resets it when cancelled", async () => {

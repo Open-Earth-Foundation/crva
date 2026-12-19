@@ -1,7 +1,6 @@
-from crva_ai.adapter import sample
+from crva_ai.adapter import FIELD_IDS, sample
 from app.mock.store import store
-from tests.test_assessment import FIELD_IDS
-from tests.test_documents import PDF, upload
+from tests.conftest import upload
 
 
 def run_of(client, crva_id, **kwargs):
@@ -9,9 +8,7 @@ def run_of(client, crva_id, **kwargs):
 
 
 def test_upload_then_poll_to_result(client, crva_id):
-    r = client.post(f"/crva/{crva_id}/documents", files={"file": PDF})
-    assert r.status_code == 202
-    body = r.json()
+    body = upload(client, crva_id)
     job = body["jobs"][0]
     assert job["status"] == "queued"
     assert job["adapter"] == {"id": "crva.risk_fields", "version": "0.1.0"}
@@ -23,23 +20,18 @@ def test_upload_then_poll_to_result(client, crva_id):
     assert run["coverage"]["requestedScope"] == "full_document"
     assert run["coverage"]["documentPages"] == 96
     assert run["coverage"]["modelReportedReviewed"] == 96
-    pages = {
-        e["page"]
-        for e in sample()["evidence"]
-        if e["id"]
-        in {
-            o["claimEvidence"]["value"]
-            for o in sample()["observations"]
-            if o["verification"]["status"] == "verified"
-        }
+    data = sample()
+    verified = {
+        o["claimEvidence"]["value"] for o in data["observations"] if o["verification"]["status"] == "verified"
     }
+    pages = {e["page"] for e in data["evidence"] if e["id"] in verified}
     assert run["coverage"]["pagesWithVerifiedEvidence"] == len(pages) > 0
     result = client.get(f"/extraction-runs/{job['runId']}/result").json()
     assert result["contractVersion"] == "1"
     assert result["runId"] == job["runId"]
     assert result["source"]["documentId"] == body["source"]["documentId"]
     fields = {o["fieldId"] for o in result["observations"]}
-    assert fields <= {f["fieldId"] for f in result["coverage"]["fields"]} == FIELD_IDS
+    assert fields <= {f["fieldId"] for f in result["coverage"]["fields"]} == set(FIELD_IDS)
 
 
 def test_results_are_independent_and_fixture_untouched(client, crva_id):
@@ -88,7 +80,7 @@ def test_no_evidence_scenario_has_no_observations(client, crva_id):
     result = client.get(f"/extraction-runs/{run_id}/result").json()
     assert result["observations"] == [] and result["evidence"] == []
     assert [f["state"] for f in result["coverage"]["fields"]] == ["not_found_in_scope"] * 12
-    assert {f["fieldId"] for f in result["coverage"]["fields"]} == FIELD_IDS
+    assert {f["fieldId"] for f in result["coverage"]["fields"]} == set(FIELD_IDS)
     run = client.get(f"/extraction-runs/{run_id}").json()
     assert run["counts"] == {"candidates": 0, "verified": 0, "needsReview": 0}
     assert run["reviewRequired"] is False

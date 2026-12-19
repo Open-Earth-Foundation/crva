@@ -30,26 +30,6 @@ describe("City context", () => {
     expect(contextComplete(form(), "a1")).toBe(true);
   });
 
-  it("scans terms only when requested and leaves ambiguous matches for the city", async () => {
-    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json([
-        {
-          term: "Riesgo hídrico", ipccTerm: null, choices: ["river_flood", "risk"], status: "choose",
-          kind: "hazardType", where: { documentId: null, page: 3 },
-        },
-      ]),
-    );
-    const form = renderContext("a1");
-    expect(fetch).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /Scan my documents/ }));
-    await screen.findByText("“Riesgo hídrico”");
-    const request = fetch.mock.calls[0][0] as Request;
-    expect(new URL(request.url).pathname).toContain("/terms/map");
-    expect(await request.json()).toEqual({ crvaId: "crva-1" });
-    expect(form().terms.confirmed).toBe(false);
-    expect(screen.getByLabelText("IPCC term for Riesgo hídrico")).toHaveValue("");
-  });
-
   it("requires explicit assisted terminology confirmation and resets it after a correction", () => {
     const form = renderContext("a1", {
       clima: true,
@@ -68,14 +48,18 @@ describe("City context", () => {
 
   it("merges a pending term scan with the latest manual additions and mapping corrections", async () => {
     let finish!: (response: Response) => void;
-    vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; }));
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; }));
     const form = renderContext("a1", {
       terms: {
         confirmed: false,
         mappings: [{ term: "Threat", ipccTerm: "hazard", kind: "riskConcept", status: "ok", where: { documentId: null, page: null } }],
       },
     });
+    expect(fetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Scan my documents/ }));
+    const request = fetch.mock.calls[0][0] as Request;
+    expect(new URL(request.url).pathname).toContain("/terms/map");
+    expect(await request.json()).toEqual({ crvaId: "crva-1" });
     fireEvent.change(screen.getByLabelText("IPCC term for Threat"), { target: { value: "risk" } });
     fireEvent.change(screen.getByLabelText("Add a term"), { target: { value: "Local heat" } });
     fireEvent.click(screen.getByRole("button", { name: "Add term" }));
@@ -86,13 +70,16 @@ describe("City context", () => {
       Response.json([
         { term: "Threat", ipccTerm: "hazard", kind: "riskConcept", status: "ok", where: { documentId: null, page: 1 } },
         { term: "Local heat", ipccTerm: "risk", kind: "riskConcept", status: "ok", where: { documentId: null, page: 2 } },
+        { term: "Riesgo hídrico", ipccTerm: null, choices: ["river_flood", "risk"], status: "choose",
+          kind: "hazardType", where: { documentId: null, page: 3 } },
         { term: "New scanned term", ipccTerm: "hazard", kind: "riskConcept", status: "ok", where: { documentId: null, page: 3 } },
       ]),
     );
     await screen.findByText("“New scanned term”");
+    expect(screen.getByLabelText("IPCC term for Riesgo hídrico")).toHaveValue("");
     expect(form().terms.mappings.map(({ term, ipccTerm }) => ({ term, ipccTerm }))).toEqual([
       { term: "Threat", ipccTerm: "risk" }, { term: "Local heat", ipccTerm: "hazard" },
-      { term: "New scanned term", ipccTerm: "hazard" },
+      { term: "Riesgo hídrico", ipccTerm: null }, { term: "New scanned term", ipccTerm: "hazard" },
     ]);
     expect(form().terms.confirmed).toBe(false);
   });

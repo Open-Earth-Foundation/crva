@@ -81,13 +81,19 @@ def test_source_request_out_of_range_is_422(client, crva_id, n):
     assert request_source(client, crva_id, n).status_code == 422
 
 
-def test_patch_details_resets_coverage_validation(client, crva_id):
+def test_document_changes_reset_validation_but_keep_requests(client, crva_id):
+    request_source(client, crva_id)
+    validate(client, crva_id)
     doc_id = upload(client, crva_id)["document"]["documentId"]
+    assert coverage(client, crva_id)["validation"] == "idle"
     validate(client, crva_id)
     assert coverage(client, crva_id)["validation"] == "completed"
-    r = client.patch(f"/documents/{doc_id}", json={"title": "New"})
-    assert r.status_code == 200
+    assert client.patch(f"/documents/{doc_id}", json={"title": "New"}).status_code == 200
     assert coverage(client, crva_id)["validation"] == "idle"
+    validate(client, crva_id)
+    assert client.delete(f"/documents/{doc_id}").status_code == 204
+    result = coverage(client, crva_id)
+    assert result["validation"] == "idle" and result["rows"][3]["status"] == "requested"
 
 
 def test_delete_crva_drops_coverage_state(client, crva_id):

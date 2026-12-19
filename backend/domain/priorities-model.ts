@@ -106,14 +106,7 @@ export function movePriority(ids: string[], id: string, index: number): string[]
   return next;
 }
 
-export function uniqueRecordId(name: string, ids: string[]): string {
-  const stem =
-    name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "city_record";
-  let id = stem;
-  let index = 2;
-  while (ids.includes(id)) id = `${stem}_${index++}`;
-  return id;
-}
+export { uniqueRecordId } from "./context-model";
 
 export function basisLabel(form: AssessmentState, key: string) {
   const parts = key.split(".");
