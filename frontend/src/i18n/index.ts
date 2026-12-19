@@ -3,8 +3,10 @@ import { initReactI18next } from "react-i18next";
 
 import common from "./locales/en/common.json";
 import hub from "./locales/en/hub.json";
+import assessment from "./locales/en/assessment.json";
+import clima from "./locales/en/clima.json";
 
-const en = { common, hub };
+const en = { common, hub, assessment, clima };
 
 export const i18n = i18next.createInstance();
 void i18n.use(initReactI18next).init({
