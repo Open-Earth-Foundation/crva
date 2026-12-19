@@ -252,16 +252,22 @@ export function reportExport(props: ReportProps) {
   return redactPrivateSourceNames(form, { ...result, levels, adaptiveFactors: form.adaptiveFactors, sources, gaps: reportGaps(props) });
 }
 
+export function exportCsv(form: AssessmentForm, rows: unknown[][]) {
+  function escape(value: unknown) {
+    const raw = String(value ?? "");
+    const safe = /^\s*[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replaceAll('"', '""')}"`;
+  }
+  return redactPrivateSourceNames(form, rows).map(row => row.map(escape).join(",")).join("\r\n");
+}
+
 export function reportCsv(props: ReportProps) {
-  const escape = (value: string | number) => `"${String(value).replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""')}"`;
-  return redactPrivateSourceNames(props.form, [
+  return exportCsv(props.form, [
     ["Rank", "Priority risk", "Hazard", "Today", "2050"],
     ...reportRisks(props.screen === "report-public" ? publicReportForm(props.form) : props.form).map(
       (risk) => [risk.rank, risk.name, risk.hazard, risk.today, risk.future],
     ),
-  ])
-    .map((row) => row.map(escape).join(","))
-    .join("\r\n");
+  ]);
 }
 
 /** Derive report figures from the same redacted snapshot as the written answers. */

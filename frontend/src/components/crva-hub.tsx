@@ -6,7 +6,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { crvaClient, result, type Crva } from "@/api/client";
-import { progressKey } from "@domain/answers";
 import { assessmentMode, parts, required, stepNames } from "@domain/workflow";
 import { AppFrame } from "./app-frame";
 import { Dialog } from "./dialog";
@@ -120,22 +119,9 @@ export function CrvaHub({ cityId }: { cityId: string }) {
 function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRemove: () => void }) {
   const { t } = useTranslation();
   const draft = crva.status === "draft";
-  const savedProgress = useQuery({
-    queryKey: ["crva", cityId, crva.id, "part-progress"],
-    enabled: !!crva.resumeStep && Object.values(crva.partProgress).every((value) => !value),
-    queryFn: async ({ signal }) => {
-      const answers = await result(
-        crvaClient(cityId).GET("/crva/{crva_id}/answers", { params: { path: { crva_id: crva.id }, query: { step: "a1" } }, signal }),
-      );
-      const summary = answers[progressKey]?.value;
-      if (!summary || typeof summary !== "object") return null;
-      return Object.fromEntries(Object.entries(summary).filter(([, n]) => typeof n === "number" && n >= 0 && n <= 100)) as Crva["partProgress"];
-    },
-    retry: 1, staleTime: 30_000,
-  });
   const progress = parts.map((part) => {
     const total = part.steps.filter(required).length;
-    const done = Math.round((((savedProgress.data ?? crva.partProgress)[part.id] ?? 0) / 100) * total);
+    const done = Math.round(((crva.partProgress[part.id] ?? 0) / 100) * total);
     return { ...part, total, done };
   });
   const total = progress.reduce((n, p) => n + p.total, 0);

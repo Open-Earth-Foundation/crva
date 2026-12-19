@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SOURCE_INVENTORY_KEY, sourceVersionStatus } from "@domain/source-version";
+import { userAnswer } from "@domain/answers";
 import type { SourceDocument } from "@domain/workflow";
 
 const document: SourceDocument = {
@@ -7,12 +8,7 @@ const document: SourceDocument = {
   details: { title: "Original plan", year: 2020, covers: [1, 2] }, checks: [], latestRun: null,
 };
 const bundle = () => ({
-  answers: {
-    [SOURCE_INVENTORY_KEY]: {
-      value: { documents: [structuredClone(document)], coverage: { covered: 1, total: 13, rows: [], validation: "idle" } },
-      origin: "user" as const, confirmed: true, edited: false,
-    },
-  },
+  answers: { [SOURCE_INVENTORY_KEY]: { ...userAnswer(null), value: { documents: [structuredClone(document)] } } },
 });
 
 describe("report source versions", () => {

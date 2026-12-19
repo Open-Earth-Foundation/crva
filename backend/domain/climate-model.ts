@@ -2,7 +2,6 @@ import { CONTEXT_AREA as AREA, contextGroups, contextSectors, groupName } from "
 import type { AssessmentState } from "./workflow";
 
 export type ClimateItem = { id: string; label: string };
-export type { ContextSector as SelectedSector } from "./context-model";
 export type AffectedArea = { name: string; hazards: string[]; reason: string; source?: string };
 export { AREA };
 export const districtMapKey = `c13.${AREA}.district_map`;

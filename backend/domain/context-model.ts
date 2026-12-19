@@ -66,12 +66,14 @@ export function groupName(form: AssessmentState, id: string) {
   );
 }
 
-export function customGroupId(label: string, existing: string[]) {
-  const stem = `custom_${
-    label.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "group"
-  }`;
-  let id = stem;
-  let counter = 2;
-  while (existing.includes(id)) id = `${stem}_${counter++}`;
+export function uniqueRecordId(name: string, ids: string[], prefix = "", fallback = "city_record") {
+  const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const stem = prefix + (slug || fallback);
+  let id = stem, index = 2;
+  while (ids.includes(id)) id = `${stem}_${index++}`;
   return id;
+}
+
+export function customGroupId(label: string, existing: string[]) {
+  return uniqueRecordId(label, existing, "custom_", "group");
 }

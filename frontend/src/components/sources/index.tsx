@@ -56,22 +56,20 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [needsValidation, setNeedsValidation] = useState(false);
-  const [validating, setValidating] = useState(false);
   const [pollExpired, setPollExpired] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const validationRequested = useRef(false);
   const documentPollingStarted = useRef(0);
   const dirtyStorageKey = `crva:${cityId}:${crva.id}:sources-dirty`;
-  // Session storage is optional. The live validation state still works when access is blocked.
-  function storedStatus() {
-    try { return sessionStorage.getItem(dirtyStorageKey); } catch { return null; }
-  }
-  function saveStatus(status: "dirty" | "validating" | null) {
+  // A stale response from an upstream service must not re-enable a changed draft.
+  const [dirty, setDirty] = useState(() => {
+    try { return sessionStorage.getItem(dirtyStorageKey) === "dirty"; } catch { return false; }
+  });
+  function markDirty(value: boolean) {
+    setDirty(value);
     try {
-      if (status) sessionStorage.setItem(dirtyStorageKey, status);
+      if (value) sessionStorage.setItem(dirtyStorageKey, "dirty");
       else sessionStorage.removeItem(dirtyStorageKey);
-    } catch { /* Storage is disabled. */ }
+    } catch { /* Storage is optional. */ }
   }
   const clima = assessmentMode(crva) === "clima";
   const documentsQuery = useQuery({
@@ -91,15 +89,9 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     queryKey: coverageKey,
     queryFn: async ({ signal }) => {
       const result = await api.coverage(signal);
-      const status = storedStatus();
-      if (status === "validating") validationRequested.current = true;
-      if (result.validation === "completed" && validationRequested.current) {
-        validationRequested.current = false;
-        setValidating(false);
-        setNeedsValidation(false);
-        saveStatus(null);
+      if (result.validation === "completed" && queryClient.getQueryData<SourceCoverage>(coverageKey)?.validation === "running") {
         setNotice(t("source-coverage-checked-review-the-checklist-below"));
-      } else if (status) setNeedsValidation(true);
+      }
       return result;
     },
     retry: false,
@@ -107,8 +99,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
   });
   const documents = documentsQuery.data ?? [];
   const coverage = calculateSourceCoverage(documents, coverageQuery.data, taxonomy.essentialSources, assessmentMode(crva));
-  const running = validating || coverageQuery.data?.validation === "running";
-  const validationPending = clima && (needsValidation || coverageQuery.data?.validation !== "completed");
+  const running = coverageQuery.data?.validation === "running";
+  const validationPending = clima && (dirty || coverageQuery.data?.validation !== "completed");
   const complete = documents.length > 0 && documents.every(doc => sourceDetailsComplete(doc.details));
   const ready = complete && !running && !validationPending && !documentsQuery.isError && !coverageQuery.isError;
   const startTip = !documents.length
@@ -160,11 +152,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
 
   function updateDocuments(update: (previous: SourceDocument[]) => SourceDocument[]) {
     queryClient.setQueryData<SourceDocument[]>(documentKey, (previous = []) => update(previous));
-    saveStatus("dirty");
-    validationRequested.current = false;
+    markDirty(true);
     documentPollingStarted.current = Date.now();
-    setNeedsValidation(true);
-    setValidating(false);
     setPollExpired(false);
     queryClient.setQueryData<SourceCoverage>(coverageKey, (previous) => previous ? { ...previous, validation: "idle" } : previous);
   }
@@ -175,13 +164,12 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     try {
       await change();
       await queryClient.invalidateQueries({ queryKey: coverageKey });
-      if (notice !== null) {
+      if (notice) {
         setModal(null);
         setNotice(notice);
       }
     } catch (issue) {
       setError(errorText(issue));
-      if (notice === null) setValidating(false);
     } finally {
       setBusy(false);
     }
@@ -222,9 +210,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     setPollExpired(false);
     return saveChange(async () => {
       await api.validate();
-      saveStatus("validating");
-      validationRequested.current = true;
-      setValidating(true);
+      markDirty(false);
       queryClient.setQueryData<SourceCoverage>(coverageKey, (previous) => previous ? { ...previous, validation: "running" } : previous);
     }, null); // Validation shows its notice only after polling completes.
   }

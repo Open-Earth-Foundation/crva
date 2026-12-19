@@ -4,14 +4,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.mock.store import reset_store
+from app.mock.store import store
 
 
 @pytest.fixture(autouse=True)
 def _mock_env(monkeypatch):
     monkeypatch.setenv("CRVA_MOCK_LATENCY", "0")
     monkeypatch.setenv("CRVA_MOCK_STEP_SECONDS", "0")
-    reset_store()
+    store.clear()
 
 
 @pytest.fixture

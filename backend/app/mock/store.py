@@ -9,7 +9,11 @@ class Store:
     """Plain dicts holding every mock resource, plus an injectable clock."""
 
     def __init__(self, now: Callable[[], float] = time.monotonic) -> None:
+        self.clear()
         self.now = now
+
+    def clear(self) -> None:
+        self.now = time.monotonic
         self.crvas: dict[str, Any] = {}
         self.documents: dict[str, Any] = {}
         self.runs: dict[str, Any] = {}
@@ -34,26 +38,8 @@ class Store:
         for doc_id in [d for d, doc in self.documents.items() if doc["crva_id"] == crva_id]:
             self.delete_document(doc_id)
 
-    def clear(self) -> None:
-        """Drop all resources and restore the default clock."""
-        self.now = time.monotonic
-        for name in (
-            "crvas",
-            "documents",
-            "runs",
-            "answers",
-            "levels",
-            "risks",
-            "terms",
-            "coverage",
-            "versions",
-        ):
-            getattr(self, name).clear()
+    def document_ids(self, crva_id: str) -> dict[str, str]:
+        return {doc["file"]: key for key, doc in self.documents.items() if doc["crva_id"] == crva_id}
 
 
 store = Store()
-
-
-def reset_store() -> None:
-    """Reset the module-level store in place."""
-    store.clear()
