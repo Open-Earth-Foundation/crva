@@ -1,5 +1,7 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
+from app.deps import city_id, require_bearer
+from app.mock.scenarios import scenario
 from app.routes import assessment, coverage, documents, extraction, ops, reference, steps, terms
 
 
@@ -12,13 +14,9 @@ def create_app() -> FastAPI:
 
     app.include_router(ops.router)
     # reference first: /crva/taxonomy and /crva/fields must match before /crva/{crva_id}.
-    app.include_router(reference.router)
-    app.include_router(assessment.router)
-    app.include_router(documents.router)
-    app.include_router(extraction.router)
-    app.include_router(coverage.router)
-    app.include_router(steps.router)
-    app.include_router(terms.router)
+    dependencies = [Depends(require_bearer), Depends(city_id), Depends(scenario)]
+    for module in (reference, assessment, documents, extraction, coverage, steps, terms):
+        app.include_router(module.router, dependencies=dependencies)
 
     return app
 

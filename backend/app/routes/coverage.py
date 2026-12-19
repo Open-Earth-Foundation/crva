@@ -3,13 +3,13 @@
 from fastapi import APIRouter, Depends
 
 from app.contract.coverage import SourceCoverage, SourceRequest, ValidationAccepted
-from app.deps import city_id, require_bearer
+from app.deps import city_id
 from app.mock.fixtures.loader import load_fixture
-from app.mock.scenarios import Scenario, run_status, scenario, simulate_latency, step_seconds
+from app.mock.scenarios import Scenario, run_status, scenario, step_seconds
 from app.mock.store import store
 from app.routes.assessment import get_owned_crva
 
-router = APIRouter(tags=["coverage"], dependencies=[Depends(require_bearer), Depends(city_id)])
+router = APIRouter(tags=["coverage"])
 
 
 def coverage_state(crva_id: str) -> dict:
@@ -36,7 +36,7 @@ def build_coverage(crva_id: str) -> dict:
     """The checklist as it stands now."""
     state = coverage_state(crva_id)
     validation = validation_status(state)
-    file_ids = {d["file"]: d["document_id"] for d in store.documents.values() if d["crva_id"] == crva_id}
+    file_ids = store.document_ids(crva_id)
     results = {r["n"]: r for r in load_fixture("sources")["coverage"]}
     rows = []
     for source in load_fixture("taxonomy")["essentialSources"]:
@@ -63,7 +63,6 @@ def build_coverage(crva_id: str) -> dict:
 async def validate_coverage(
     crva_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
 ) -> dict:
-    await simulate_latency(sc)
     get_owned_crva(crva_id, city)
     state = coverage_state(crva_id)
     state["started_at"] = store.now()
@@ -72,17 +71,15 @@ async def validate_coverage(
 
 
 @router.get("/crva/{crva_id}/source-coverage", response_model=SourceCoverage)
-async def get_coverage(crva_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)) -> dict:
-    await simulate_latency(sc)
+async def get_coverage(crva_id: str, city: str = Depends(city_id)) -> dict:
     get_owned_crva(crva_id, city)
     return build_coverage(crva_id)
 
 
 @router.post("/crva/{crva_id}/source-requests", response_model=SourceRequest, status_code=201)
 async def create_source_request(
-    crva_id: str, body: SourceRequest, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
+    crva_id: str, body: SourceRequest, city: str = Depends(city_id)
 ) -> SourceRequest:
-    await simulate_latency(sc)
     get_owned_crva(crva_id, city)
     coverage_state(crva_id)["requested"].add(body.core_source)
     return body

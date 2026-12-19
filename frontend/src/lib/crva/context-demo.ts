@@ -1,4 +1,4 @@
-import { CONTEXT_AREA, RIVERTON_BOUNDARY, contextGroups, contextSectors, groupListKey, sectorListKey } from "@domain/context-model";
+import { AGE_BANDS, CONTEXT_AREA, RIVERTON_BOUNDARY, groupListKey, sectorListKey } from "@domain/context-model";
 import type { AssessmentForm } from "@domain/workflow";
 
 /** Local demonstration entries: no extraction, inference or network request. */
@@ -51,7 +51,7 @@ export function contextDemo(form: AssessmentForm) {
     );
     fill(
       key("a22", "age_profile"),
-      { bands: ["0–14", "15–29", "30–44", "45–64", "65+"].map((band, i) => ({ band, percent: [15, 22, 23, 22, 18][i] })), year: 2022 },
+      { bands: AGE_BANDS.map((band, i) => ({ band, percent: [15, 22, 23, 22, 18][i] })), year: 2022 },
       "Census 2022 · National Statistics Office",
     );
     fill(
@@ -90,46 +90,34 @@ export function contextDemo(form: AssessmentForm) {
     );
   }
   if (form.step === "a24") {
-    if (!contextSectors(form).length)
-      fill(
-        sectorListKey,
-        [
-          {
-            keySector: "critical_infrastructure",
-            subSectors: ["energy", "transport", "water_sanitation", "solid_waste", "communications"],
-          },
-          { keySector: "public_social_services", subSectors: ["healthcare"] },
-          { keySector: "built_environment", subSectors: ["residential"] },
-        ],
-        "Climate Action Plan 2020 · p. 20–28",
-      );
-    fill(
-      "a24.energy.description",
-      "The city relies on the national grid. Demand peaks in summer heatwaves because of air conditioning, which has led to power cuts.",
-      "Climate Action Plan 2020 · p. 21–22",
-    );
-    fill(
-      "a24.energy.key_assets",
-      ["Power substations and distribution network", "Thermal power plants on the river", "Street lighting network"],
-      "Climate Action Plan 2020 · p. 21–22",
-    );
-    fill(
-      "a24.healthcare.description",
-      "Two public hospitals and 14 health centres serve the city. Emergency visits rise during heatwaves, and the eastern districts have fewer clinics.",
-      "Climate Action Plan 2020 · p. 26–27",
-    );
-    fill("a24.healthcare.key_assets", [
-      "Riverton General and Eastside hospitals", "14 primary health centres",
-      "Ambulance base and emergency coordination centre",
-    ]);
-    fill(
-      "a24.residential.description",
-      "Most homes are low-rise. About 7% of residents live in informal settlements, many of them in low-lying areas along the Lowmoor channel that flood often.",
-    );
-    fill("a24.residential.key_assets", [
-      "Informal settlements in Lowmoor and Dockside", "Social housing estates in Northgate",
-      "Older multi-storey blocks in the centre",
-    ]);
+    fill(sectorListKey, [
+      { keySector: "critical_infrastructure", subSectors: ["energy", "transport", "water_sanitation", "solid_waste", "communications"] },
+      { keySector: "public_social_services", subSectors: ["healthcare"] },
+      { keySector: "built_environment", subSectors: ["residential"] },
+    ], "Climate Action Plan 2020 · p. 20–28");
+    const energySource = "Climate Action Plan 2020 · p. 21–22";
+    for (const [sector, description, assets, source, assetsSource] of [
+      [
+        "energy",
+        "The city relies on the national grid. Demand peaks in summer heatwaves because of air conditioning, which has led to power cuts.",
+        ["Power substations and distribution network", "Thermal power plants on the river", "Street lighting network"],
+        energySource, energySource,
+      ],
+      [
+        "healthcare",
+        "Two public hospitals and 14 health centres serve the city. Emergency visits rise during heatwaves, and the eastern districts have fewer clinics.",
+        ["Riverton General and Eastside hospitals", "14 primary health centres", "Ambulance base and emergency coordination centre"],
+        "Climate Action Plan 2020 · p. 26–27",
+      ],
+      [
+        "residential",
+        "Most homes are low-rise. About 7% of residents live in informal settlements, many of them in low-lying areas along the Lowmoor channel that flood often.",
+        ["Informal settlements in Lowmoor and Dockside", "Social housing estates in Northgate", "Older multi-storey blocks in the centre"],
+      ],
+    ] as const) {
+      fill(`a24.${sector}.description`, description, source);
+      fill(`a24.${sector}.key_assets`, assets, assetsSource);
+    }
     fill(
       key("a24", "sector_growth"),
       "Services and logistics keep growing. Energy demand rises about 30% by 2050, mostly from cooling. Water demand stays stable.",
@@ -137,8 +125,7 @@ export function contextDemo(form: AssessmentForm) {
     );
   }
   if (form.step === "a25") {
-    if (!contextGroups(form).length)
-      fill(groupListKey, ["older_people", "people_in_poverty", "informal_workers", "homeless_people"]);
+    fill(groupListKey, ["older_people", "people_in_poverty", "informal_workers", "homeless_people"]);
     for (const [id, description, location, size] of [
       [
         "older_people", "More at risk in heatwaves, especially if living alone or with health problems.",

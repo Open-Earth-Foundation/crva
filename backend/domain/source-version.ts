@@ -3,28 +3,13 @@ import type { SourceDocument, VersionBundle } from "./workflow";
 export const SOURCE_INVENTORY_KEY = "a1.riverton_city.source_inventory";
 export type SourceVersionStatus = "current" | "changed" | "unverified";
 
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === "object")
-    return Object.fromEntries(
-      Object.entries(value).filter(([, child]) => child !== undefined).sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, child]) => [key, canonical(child)]),
-    );
-  return value;
-}
-
 /** Extraction progress and catalogue ordering do not change a source's identity. */
 function documentSignature(documents: SourceDocument[]) {
-  return JSON.stringify(
-    documents
-      .map((document) =>
-        canonical({
-          documentId: document.documentId, file: document.file, version: document.version,
-          details: { ...document.details, covers: [...(document.details.covers ?? [])].sort((a, b) => a - b) },
-        }),
-      )
-      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
-  );
+  const ordered = [...documents].sort((a, b) => a.documentId.localeCompare(b.documentId));
+  return JSON.stringify(ordered.map(({ documentId, file, version, details }) => {
+    const normalized = { ...details, covers: [...(details.covers ?? [])].sort((a, b) => a - b) };
+    return [documentId, file, version, JSON.stringify(normalized, Object.keys(normalized).sort())];
+  }));
 }
 
 export function sourceVersionStatus(

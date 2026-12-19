@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { prioritiesDemo } from "@/lib/crva/priorities-demo";
 import { movePriority, priorityList } from "@domain/priorities-model";
 import { prioritiesComplete } from "@domain/priorities-progress";
-import type { Factor } from "@domain/workflow";
 import { answer, risks, makeForm } from "./fixtures/priority";
 
 describe("priority rules and demo", () => {
@@ -14,20 +13,13 @@ describe("priority rules and demo", () => {
 
   it("requires four rated factors for each effect", () => {
     const form = makeForm({ step: "d1" });
-    const factors: Factor[] = Array.from({ length: 8 }, (_, i) => ({
-      id: `factor_${i}`, name: `Factor ${i}`, categoryId: "service", effect: i < 4 ? "helps" : "holds",
-      hazardIds: [],
-    }));
-    form.adaptiveFactors = factors;
-    factors.forEach((f) => {
-      form.answers[`d1.${f.id}.description`] = answer("Local evidence");
-      form.levels[`d1.${f.id}.strength`] = { value: "high" };
-    });
+    prioritiesDemo(form);
+    const factors = form.adaptiveFactors;
     expect(prioritiesComplete(form, "d1")).toBe(true);
     form.adaptiveFactors = factors.slice(1);
     expect(prioritiesComplete(form, "d1")).toBe(false);
     form.adaptiveFactors = factors;
-    delete form.levels["d1.factor_1.strength"];
+    delete form.levels[`d1.${factors[1].id}.strength`];
     expect(prioritiesComplete(form, "d1")).toBe(false);
   });
 

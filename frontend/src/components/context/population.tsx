@@ -1,4 +1,4 @@
-import { SourceLink, StepHeading } from "@/components/assessment/fields";
+import { StepHeading } from "@/components/assessment/fields";
 import {
   AGE_BANDS, CONTEXT_AREA, percentageTotalValid, populationFigureIssue, type ContextFeature, type Figure,
 } from "@domain/context-model";
@@ -32,15 +32,14 @@ export function Location({ form }: { form: AssessmentForm }) {
           <div className={styles.map}>{t("map-riverton-within-meridia")}</div>
           <GivenSource>{t("municipal-boundary-shapefile")}</GivenSource>
         </ContextCard>
-        <ContextCard title={t("location-in-the-country")} form={form} name={`a21.${CONTEXT_AREA}.location`}>
+        <ContextCard title={t("location-in-the-country")} form={form} name={`a21.${CONTEXT_AREA}.location`} sourceHint={t("the-climate-action-plan-or-a-national-atlas")}>
           <TextAnswer form={form} name={`a21.${CONTEXT_AREA}.location`} label={t("location-in-the-country")}
             placeholder={t("describe-where-the-city-is-in-the-country")} rows={4} />
-          <SourceLink form={form} name={`a21.${CONTEXT_AREA}.location`} hint={t("the-climate-action-plan-or-a-national-atlas")} />
         </ContextCard>
       </div>
       <Stronger form={form} added={features.some((feature) => !!feature.name)}>
         <ContextCard title={t("natural-features-and-resources")} note={t("optional-raises-your-c40-assessment-level")} form={form}
-          name={key}>
+          name={key} sourceHint={t("the-climate-action-plan-environmental-reports-or-land")}>
           <p className="muted">
             {form.clima
               ? t("clima-listed-the-natural-features-and-resources-in")
@@ -76,7 +75,6 @@ export function Location({ form }: { form: AssessmentForm }) {
               {t("add-a-feature")}
             </button>
           </div>
-          <SourceLink form={form} name={key} hint={t("the-climate-action-plan-environmental-reports-or-land")} />
         </ContextCard>
       </Stronger>
     </>
@@ -114,7 +112,7 @@ export function Population({ form }: { form: AssessmentForm }) {
         <p className="muted">{t("census-year-2022")}</p>
         <GivenSource>{t("census-2022-via-oef")}</GivenSource>
       </ContextCard>
-      <ContextCard title={t("gender-profile")} form={form} name={genderKey}>
+      <ContextCard title={t("gender-profile")} form={form} name={genderKey} sourceHint={t("the-population-census-or-official-statistics-national-statistics")}>
         <div className={styles.figures}>
           {([["women", t("women")], ["men", t("men")], ["otherOrNotReported", t("other-not-reported")]] as const).map(([field, label]) => (
             <FigureInput key={field} validation="percent" label={label} accessibleLabel={t("gender-profile-2", { label })}
@@ -124,9 +122,8 @@ export function Population({ form }: { form: AssessmentForm }) {
             placeholder={t("e-g-2022")} onChange={(year) => form.set(genderKey, { ...gender, year })} />
         </div>
         {totalIssue(genderValues) && (<p className={styles.error}>{t("gender-percentages-should-total-about-100")}</p>)}
-        <SourceLink form={form} name={genderKey} hint={t("the-population-census-or-official-statistics-national-statistics")} />
       </ContextCard>
-      <ContextCard title={t("age-profile")} form={form} name={ageKey}>
+      <ContextCard title={t("age-profile")} form={form} name={ageKey} sourceHint={t("the-population-census-by-age-group")}>
         <div className={styles.figures}>
           {AGE_BANDS.map((band, index) => (
             <FigureInput key={band} validation="percent" label={band} accessibleLabel={t("age-profile-2", { band })} unit="%"
@@ -136,9 +133,8 @@ export function Population({ form }: { form: AssessmentForm }) {
             placeholder={t("e-g-2022")} onChange={(year) => form.set(ageKey, { ...age, year })} />
         </div>
         {totalIssue(ageValues) && <p className={styles.error}>{t("age-percentages-should-total-about-100")}</p>}
-        <SourceLink form={form} name={ageKey} hint={t("the-population-census-by-age-group")} />
       </ContextCard>
-      <ContextCard title={t("life-expectancy")} form={form} name={lifeKey}>
+      <ContextCard title={t("life-expectancy")} form={form} name={lifeKey} sourceHint={t("vital-statistics-life-tables-or-the-health-situation")}>
         <div className={styles.figures}>
           {([["women", t("women")], ["men", t("men")], ["average", t("average")]] as const).map(([field, label]) => (
             <FigureInput key={field} validation="life" label={label} accessibleLabel={t("life-expectancy-2", { label })} unit="years"
@@ -147,18 +143,16 @@ export function Population({ form }: { form: AssessmentForm }) {
           <FigureInput validation="year" label={t("year")} accessibleLabel={t("life-expectancy-year")} value={life.year}
             placeholder={t("e-g-2022")} onChange={(year) => form.set(lifeKey, { ...life, year })} />
         </div>
-        <SourceLink form={form} name={lifeKey} hint={t("vital-statistics-life-tables-or-the-health-situation")} />
       </ContextCard>
       <Stronger form={form} added={!!(pop.value || older.value)}>
         <ContextCard title={t("expected-changes-in-population")} note={t("optional-raises-your-c40-assessment-level")} form={form}
-          name={popKey}>
+          name={popKey} sourceHint={t("national-or-city-population-projections-statistics-office")}>
           <div className={styles.figures}>
             <FigureInput label={t("population-in-2050")} value={pop.value} unit="people"
               onChange={(value) => form.set(popKey, { ...pop, value, unit: "people" })} />
             <FigureInput label={t("people-over-65-in-2050")} value={older.value} unit="%"
               onChange={(value) => form.set(olderKey, { ...older, value, unit: "%" })} />
           </div>
-          <SourceLink form={form} name={popKey} hint={t("national-or-city-population-projections-statistics-office")} />
         </ContextCard>
       </Stronger>
     </>
@@ -177,7 +171,7 @@ export function SocioEconomic({ form }: { form: AssessmentForm }) {
   return (
     <>
       <StepHeading title={t("a2-3-socio-economic-profile")} lead={t("the-citys-economy-and-living-conditions-and-how")} optional />
-      <ContextCard title={t("socio-economic-indicators")} note={t("suggested")} form={form} name={`a23.${CONTEXT_AREA}.poverty`}>
+      <ContextCard title={t("socio-economic-indicators")} note={t("suggested")} form={form} name={`a23.${CONTEXT_AREA}.poverty`} sourceHint={t("the-census-household-surveys-or-a-social-vulnerability")}>
         <div className={styles.indicators}>
           {indicators.map(([id, label, unit]) => {
             const key = `a23.${CONTEXT_AREA}.${id}`, figure = form.value<Figure>(key, {});
@@ -196,23 +190,17 @@ export function SocioEconomic({ form }: { form: AssessmentForm }) {
             );
           })}
         </div>
-        <SourceLink form={form} name={`a23.${CONTEXT_AREA}.poverty`} hint={t("the-census-household-surveys-or-a-social-vulnerability")} />
       </ContextCard>
       {[
         ["livelihoods", t("main-livelihoods"), t("suggested"), t("what-do-most-residents-do-for-a-living")],
         [
           "profile", t("socio-economic-profile-and-trends"), t("optional-raises-your-c40-assessment-level"),
-          t("describe-living-conditions-in-the-city-and-how"),
+          t("describe-living-conditions-in-the-city-and-how"), t("the-climate-action-plan-or-the-city-development"),
         ],
-        ["future", t("future-socio-economic-projections"), t("where-available"), t("how-the-economy-and-population-may-change-by")],
-      ].map(([id, title, note, placeholder]) => (
-        <ContextCard key={id} title={title} note={note} form={form} name={`a23.${CONTEXT_AREA}.${id}`}>
+        ["future", t("future-socio-economic-projections"), t("where-available"), t("how-the-economy-and-population-may-change-by"), t("national-or-city-development-plans")],
+      ].map(([id, title, note, placeholder, hint]) => (
+        <ContextCard key={id} title={title} note={note} sourceHint={hint} form={form} name={`a23.${CONTEXT_AREA}.${id}`}>
           <TextAnswer form={form} name={`a23.${CONTEXT_AREA}.${id}`} label={title} placeholder={placeholder} />
-          {id !== "livelihoods" && (
-            <SourceLink form={form} name={`a23.${CONTEXT_AREA}.${id}`}
-              hint={ id === "future" ? t("national-or-city-development-plans") : t("the-climate-action-plan-or-the-city-development") }
-            />
-          )}
         </ContextCard>
       ))}
     </>

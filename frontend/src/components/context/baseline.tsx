@@ -29,10 +29,9 @@ export function Baseline({ form }: { form: AssessmentForm }) {
           <GivenSource>{t("municipal-boundary-shapefile")}</GivenSource>
           <p className="muted">{t("if-the-assessment-covers-more-than-the-official")}</p>
         </ContextCard>
-        <ContextCard title={t("area-description")} form={form} name={`a1.${CONTEXT_AREA}.description`}>
+        <ContextCard title={t("area-description")} form={form} name={`a1.${CONTEXT_AREA}.description`} sourceHint={t("city-boundary")}>
           <TextAnswer form={form} name={`a1.${CONTEXT_AREA}.description`} label={t("area-description")} rows={4}
             fallback={RIVERTON_BOUNDARY} placeholder={t("describe-the-assessment-area")} />
-          <SourceLink form={form} name={`a1.${CONTEXT_AREA}.description`} hint={t("city-boundary")} />
         </ContextCard>
       </div>
       <TermsEditor form={form} />
