@@ -22,19 +22,13 @@ def test_upload_without_file_is_422(client, crva_id):
 
 
 def test_upload_non_pdf_is_422(client, crva_id):
-    r = client.post(
-        f"/crva/{crva_id}/documents",
-        files={"file": ("notes.txt", b"x", "text/plain")},
-    )
+    r = client.post(f"/crva/{crva_id}/documents", files={"file": ("notes.txt", b"x", "text/plain")})
     assert r.status_code == 422
 
 
 def test_upload_over_20_mb_is_422(client, crva_id):
     big = b"%PDF" + b"0" * (20 * 1024 * 1024)
-    r = client.post(
-        f"/crva/{crva_id}/documents",
-        files={"file": ("big.pdf", big, "application/pdf")},
-    )
+    r = client.post(f"/crva/{crva_id}/documents", files={"file": ("big.pdf", big, "application/pdf")})
     assert r.status_code == 422 and "20 MB" in r.json()["detail"]
 
 
@@ -46,11 +40,7 @@ def test_a_crva_holds_at_most_50_documents(client, crva_id):
 
 
 def test_upload_invalid_details_is_422(client, crva_id):
-    r = client.post(
-        f"/crva/{crva_id}/documents",
-        files={"file": PDF},
-        data={"details": "{not json"},
-    )
+    r = client.post(f"/crva/{crva_id}/documents", files={"file": PDF}, data={"details": "{not json"})
     assert r.status_code == 422
 
 
@@ -69,9 +59,7 @@ def test_known_filename_uses_prototype_details(client, crva_id):
 @pytest.mark.parametrize("covers", [[0], [14]])
 def test_covers_outside_the_13_essential_sources_is_422(client, crva_id, covers):
     r = client.post(
-        f"/crva/{crva_id}/documents",
-        files={"file": PDF},
-        data={"details": json.dumps({"covers": covers})},
+        f"/crva/{crva_id}/documents", files={"file": PDF}, data={"details": json.dumps({"covers": covers})}
     )
     assert r.status_code == 422
 
@@ -101,11 +89,7 @@ def test_checks_flag_old_year_wide_area_and_licence(client, crva_id):
     old = datetime.now(UTC).year - 11
     details = {"year": old, "area": "meridia", "licence": "internal"}
     checks = upload(client, crva_id, details)["document"]["checks"]
-    assert {c["kind"]: c["ok"] for c in checks} == {
-        "year": False,
-        "area": False,
-        "licence": False,
-    }
+    assert {c["kind"]: c["ok"] for c in checks} == {"year": False, "area": False, "licence": False}
     assert all(c["message"] for c in checks)
 
 
@@ -127,10 +111,7 @@ def test_patch_merges_details_and_recomputes_checks(client, crva_id):
     assert r.status_code == 200
     body = r.json()
     assert body["details"]["title"] == "T" and body["details"]["year"] == 2024
-    assert {c["kind"]: c["ok"] for c in body["checks"]} == {
-        "year": True,
-        "licence": False,
-    }
+    assert {c["kind"]: c["ok"] for c in body["checks"]} == {"year": True, "licence": False}
 
 
 def test_delete_document_removes_its_runs(client, crva_id):
@@ -155,16 +136,11 @@ def test_document_from_other_city_is_404(client, crva_id):
     run_id = body["jobs"][0]["runId"]
     other = {"X-City-Id": "city-2"}
     assert client.get(f"/documents/{doc_id}", headers=other).status_code == 404
-    assert (
-        client.patch(f"/documents/{doc_id}", json={}, headers=other).status_code == 404
-    )
+    assert client.patch(f"/documents/{doc_id}", json={}, headers=other).status_code == 404
     assert client.delete(f"/documents/{doc_id}", headers=other).status_code == 404
     assert client.get(f"/crva/{crva_id}/documents", headers=other).status_code == 404
     assert client.get(f"/extraction-runs/{run_id}", headers=other).status_code == 404
-    assert (
-        client.get(f"/extraction-runs/{run_id}/result", headers=other).status_code
-        == 404
-    )
+    assert client.get(f"/extraction-runs/{run_id}/result", headers=other).status_code == 404
 
 
 def test_routes_require_auth_and_city(raw_client, client, crva_id):

@@ -2,10 +2,9 @@
 
 from typing import Any, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import Field
 
-from app.contract import examples
-from app.contract.base import ApiModel
+from app.contract.base import ApiModel, example
 from app.contract.documents import RunStatus
 from app.contract.shared import AdapterRef, SourceRef
 
@@ -28,7 +27,7 @@ class RunCoverage(ApiModel):
 class ExtractionRun(ApiModel):
     """Progress of one extraction run; counts and coverage fill in once completed."""
 
-    model_config = ConfigDict(json_schema_extra={"examples": [examples.EXTRACTION_RUN]})
+    model_config = example("ExtractionRun")
 
     run_id: str
     source: SourceRef
@@ -107,9 +106,7 @@ class Lineage(ApiModel):
 class ExtractionResult(ApiModel):
     """The checked extraction result for one run."""
 
-    model_config = ConfigDict(
-        json_schema_extra={"examples": [examples.EXTRACTION_RESULT]}
-    )
+    model_config = example("ExtractionResult")
 
     contract_version: Literal["1"]
     run_id: str

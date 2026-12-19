@@ -5,19 +5,12 @@ export const sectorListKey = `a24.${CONTEXT_AREA}.key_sectors`;
 export const groupListKey = `a25.${CONTEXT_AREA}.vulnerable_groups`;
 
 export type ContextSector = { keySector: string; subSectors: string[] };
-export type ContextFeature = {
-  type: string;
-  name: string;
-  effect: string;
-  description: string;
-  source?: string;
-};
+export type ContextFeature = { type: string; name: string; effect: string; description: string; source?: string; };
 export type TeamMember = { id: string; name: string; occupation: string; role: string };
 export const RIVERTON_TEAM: TeamMember[] = [
   { id: "lead", name: "Ana Pérez", occupation: "Lead Climate Change Directorate", role: "Admin" },
 ];
-export const RIVERTON_BOUNDARY =
-  "The assessment covers the City of Riverton (187 km²), using the official administrative boundary.";
+export const RIVERTON_BOUNDARY = "The assessment covers the City of Riverton (187 km²), using the official administrative boundary.";
 export type CustomGroup = { id: string; label: string };
 export type Figure = { value?: string | number; unit?: string; year?: string | number };
 export const AGE_BANDS = ["0–14", "15–29", "30–44", "45–64", "65+"];
@@ -36,23 +29,23 @@ export function populationFigureIssue(value: unknown, kind: PopulationFigure): s
       : `Enter a whole year from 1000 to ${new Date().getFullYear()}.`;
   if (kind === "life")
     return number > 0 && number <= 130 ? undefined : "Enter years greater than 0 and no more than 130.";
-  return number >= 0 && number <= 100 && (!lessThan || number > 0)
-    ? undefined
-    : "Enter a percentage from 0 to 100 (for example, <1).";
+  return number >= 0 && number <= 100 && (!lessThan || number > 0) ? undefined : "Enter a percentage from 0 to 100 (for example, <1).";
 }
 
 /** Allow rounded percentages and less-than observations such as the census's <1. */
 export function percentageTotalValid(values: unknown[]): boolean {
   if (values.some((value) => populationFigureIssue(value, "percent"))) return false;
-  const lower = values.reduce<number>(
-    (sum, value) => sum + (String(value).trim().startsWith("<") ? 0 : Number(value)),
-    0,
-  );
-  const upper = values.reduce<number>(
-    (sum, value) => sum + Number(String(value).trim().replace(/^<\s*/, "")),
-    0,
-  );
+  const lower = values.reduce<number>((sum, value) => sum + (String(value).trim().startsWith("<") ? 0 : Number(value)), 0);
+  const upper = values.reduce<number>((sum, value) => sum + Number(String(value).trim().replace(/^<\s*/, "")), 0);
   return lower <= 101 && upper >= 99;
+}
+
+export function entered(value: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string") return !!value.trim();
+  if (Array.isArray(value)) return value.some(entered);
+  if (typeof value === "object") return Object.values(value).some(entered);
+  return true;
 }
 
 export function meaningfulText(value: unknown): boolean {
@@ -69,21 +62,13 @@ export function contextGroups(form: AssessmentState): string[] {
 
 export function groupName(form: AssessmentState, id: string) {
   return (
-    [
-      ...form.taxonomy.groupOptions,
-      ...form.value<CustomGroup[]>(`a25.${CONTEXT_AREA}.custom_groups`, []),
-    ].find((group) => group.id === id)?.label ?? id
+    [...form.taxonomy.groupOptions, ...form.value<CustomGroup[]>(`a25.${CONTEXT_AREA}.custom_groups`, [])].find((group) => group.id === id)?.label ?? id
   );
 }
 
 export function customGroupId(label: string, existing: string[]) {
   const stem = `custom_${
-    label
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, "") || "group"
+    label.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "group"
   }`;
   let id = stem;
   let counter = 2;

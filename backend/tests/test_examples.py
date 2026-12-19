@@ -7,13 +7,7 @@ from app.contract.assessment import CrvaCreate
 from app.contract.coverage import SourceCoverage
 from app.contract.documents import Document, UploadAccepted
 from app.contract.extraction import ExtractionResult, ExtractionRun
-from app.contract.steps import (
-    Answer,
-    KeyRisk,
-    Suggestions,
-    TermMapping,
-    TermsMapRequest,
-)
+from app.contract.steps import Answer, KeyRisk, Suggestions, TermMapping, TermsMapRequest
 
 MODELS = [
     CrvaCreate,

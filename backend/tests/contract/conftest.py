@@ -9,10 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 
 BASE_URL = os.environ.get("CRVA_CONTRACT_BASE_URL")
-CONTRACT_HEADERS = {
-    "Authorization": "Bearer contract-test",
-    "X-City-Id": "contract-city",
-}
+CONTRACT_HEADERS = {"Authorization": "Bearer contract-test", "X-City-Id": "contract-city"}
 
 
 @pytest.fixture
