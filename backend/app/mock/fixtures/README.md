@@ -4,18 +4,16 @@
 
 See [the AI package](../../../../ai) for optional local extraction results. The sample checked result belongs to the adapter.
 
-The content comes from the CRVA prototype, Risk v1 (`modules/risk/v1/` on prototype-lab.openearth.dev), which records Brian Seba's CRVA V2 wireframes. It was translated once into JSON; the JSON is now the source of truth. Names of people are fictional. The prototype's chat (`CHAT`), quick answers (`QUICK`) and `evidence.json` (design notes) are not used.
+The content comes from the CRVA prototype, Risk v1 (`modules/risk/v1/` on prototype-lab.openearth.dev), which records Brian Seba's CRVA V2 wireframes. The JSON files contain the sample data. The [field catalog](../../routes/reference.py) defines each entity’s fields and levels in display order. Names of people are fictional. The prototype's chat (`CHAT`), quick answers (`QUICK`) and `evidence.json` (design notes) are not used.
 
 ## Files
 
 | File | Origin in the prototype | Served by |
 |---|---|---|
 | `taxonomy.json` | `content.js`: `HAZARDS` + `MORE_HAZARDS`, `KEY_SECTORS` + `MORE_KEY_SECTORS`, `GROUP_OPTIONS`, `IPCC_TERMS`, `LEVELS` with `SCALE_GUIDE`, `TIMESCALES`, `SCENARIOS`, `AREAS`, `LANGUAGES`, `LICENCES`, `FEATURE_TYPES`, `EFFECTS`, the `HELPS`/`HOLDS` categories, `CORE_SOURCES` (the 13 essential sources) | `GET /crva/taxonomy` |
-| `uploads.json` | `content.js` `UPLOADS`: the 6 files and their details. `details.covers` is what the city declares (`covers` plus `alsoDeclared`); `found` is what the check confirms, with the prototype's note | Upload checks of `POST /crva/{id}/documents` |
-| `coverage.json` | Final state of the prototype's checklist (`rowState` in `index.js`) after all 6 uploads and a validation run | `GET /crva/{id}/source-coverage` |
+| `sources.json` | Six sample uploads with declared coverage and the checklist results after validation. The results link back to uploads by filename. | Document uploads and `GET /crva/{id}/source-coverage` |
 | `terms.json` | `content.js` `TERMS` | `POST /terms/map` |
 | `suggestions.json` | `content.js` step content, see below; figures from `data.json` | `GET /crva/{id}/suggestions` |
-| `fields.json` | Every key pattern in `suggestions.json`, plus the levels Clima never drafts (`d1.{factor}.strength`, `e1.{keyRisk}.today`, `e1.{keyRisk}.in_2050`). Labels are the field slugs in words, a draft for product to check | `GET /crva/fields` |
 | `ai/crva_ai/riverton.json` | Synthetic #3504 checked result for the Climate Action Plan 2020, written from the same content | `GET /extraction-runs/{runId}/result` |
 
 Sub-sector labels are the sub-sector's own name (Healthcare, not the prototype's "Critical & Social Infrastructure › Healthcare"). Taxonomy ids are slugs chosen for the contract (for example `extreme_heat`, `older_people`, `riverton_city`). Area `scope` is `city` for Riverton (city) and `wider` for every other area. A licence is `shareable` unless it is internal. `featureEffects` and `factorCategories` are extra lists that the natural features (A2.1) and adaptation factors (D1) need.
@@ -24,7 +22,7 @@ Files and documents are referenced by upload file name (`matchedDocs`, `notFound
 
 ## Suggestions
 
-`suggestions.json` maps each of the 19 steps (`a1` … `e2`) to its items `{key, kind, value, citation, noEvidence}`.
+`suggestions.json` maps each of the 19 steps (`a1` … `e2`) to its drafts. The loader defaults `kind` to `field`, derives `noEvidence` from a null citation and expands an optional `reason` into a separate draft with the same citation.
 
 - Keys are `{step}.{entityId}.{field}`. Entity ids are taxonomy ids, one or two of them: `b12.extreme_heat.description`, `c11.extreme_heat.older_people.description`. City-wide fields use the area id `riverton_city`. E1 and E2 keys use a proposed key risk id (`e1.heat_illness_older_people.why_today`). B2.2, C2.1 and C2.2 keys put the scenario first, always `medium` (`b22.medium.extreme_heat.likelihood`).
 - The proposed key risks (`e1.riverton_city.key_risks`) and adaptation factors (`d1.riverton_city.factors`) are list items whose `value` has an `id` and the saved shape (`KeyRisk`, `AdaptiveFactor`), plus a display extra (`description` of a factor). Each proposed key risk lists the C cells it rests on (`basisCells`); the flooding risk is proposed as cascading, with its `cascading_description` drafted.

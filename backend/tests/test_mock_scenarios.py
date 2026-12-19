@@ -1,10 +1,8 @@
 import asyncio
 
-
 from app.mock import scenarios
 from app.mock.scenarios import resolve_scenario, run_status, simulate_latency, step_seconds
 from app.mock.store import store
-from scripts.export_openapi import build_openapi
 
 
 def test_completion_boundary():
@@ -68,4 +66,4 @@ def test_reset_with_flag_and_hidden_from_openapi(raw_client, monkeypatch):
     store.crvas["x"] = {"city_id": "city-1"}
     assert raw_client.post("/mock/reset").status_code == 204
     assert not store.crvas
-    assert "/mock/reset" not in build_openapi()["paths"]
+    assert "/mock/reset" not in raw_client.get("/openapi.json").json()["paths"]
