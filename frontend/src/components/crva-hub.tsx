@@ -4,7 +4,7 @@ import { Alert, AppShell, Badge, Button, Card } from "@open-earth-foundation/gds
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { crvaClient, type Crva } from "@/lib/crva/client";
+import { crvaClient, type Crva } from "@/api/client";
 
 import { AppFrame } from "./app-frame";
 import styles from "./crva-hub.module.css";
