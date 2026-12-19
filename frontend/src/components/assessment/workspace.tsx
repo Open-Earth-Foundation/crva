@@ -19,6 +19,7 @@ import { CityContext } from "../context";
 import { ClimateSteps } from "../climate";
 import { PrioritySteps } from "../priorities";
 import { Dashboard } from "../results";
+import { Report } from "../report";
 import { ClimaChat } from "../clima/chat";
 import { Help } from "./help";
 import { Demo, StepFooter, Stepper } from "./navigation";
@@ -196,6 +197,48 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     }
   }
 
+  async function ready() {
+    if (
+      busy.current ||
+      !progress.ready ||
+      !current ||
+      crva.status !== "generated" ||
+      sourceStatus !== "current"
+    )
+      return;
+    busy.current = true;
+    setPending(true);
+    setError("");
+    try {
+      const currentSources = await inventory.refetch();
+      if (currentSources.isError || !currentSources.data)
+        throw new Error(translate("could-not-verify-source-documents"));
+      if (!snapshot.data || sourceVersionStatus(snapshot.data, currentSources.data.documents) !== "current") {
+        setError(translate("source-documents-have-changed-generate-a-new-version"));
+        return;
+      }
+      const latest = await result(api.GET("/crva/{crva_id}/versions", { params: { path } }));
+      if (latest[0]?.version !== version.version) {
+        setError(translate("a-newer-version-is-available-refresh-to-review"));
+        return;
+      }
+      const marked = await result(api.POST("/crva/{crva_id}/ready-to-report", { params: { path } }));
+      setVersions((previous) =>
+        previous.map((v) => (v.version === marked.version ? { ...v, readyAt: marked.readyAt } : v)),
+      );
+      setCrva((previous) => ({ ...previous, status: "ready_to_report" }));
+      navigate("submitted", marked.version);
+    } catch {
+      void inventory.refetch();
+      setError(
+        translate("this-version-could-not-be-marked-ready-to"),
+      );
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
   const resultProps = {
     form,
     progress,
@@ -328,7 +371,19 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           </div>
         </div>
       ) : (
-        <p className="notice">{translate("upcoming-step")}</p>
+        screen !== "sources" &&
+        !isStep(screen) &&
+        (report ? (
+          <Report key={screen} {...resultProps} screen={screen} onReady={ready} pending={pending} />
+        ) : (
+          <div className={styles.work} data-clima={form.clima}>
+            {form.clima && guide}
+            <div className={styles.panel}>
+              <Report key={screen} {...resultProps} screen={screen} onReady={ready} pending={pending} />
+            </div>
+            {!form.clima && guide}
+          </div>
+        ))
       )}
     </AppFrame>
   );
