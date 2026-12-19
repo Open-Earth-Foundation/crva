@@ -1,20 +1,9 @@
-// Generates src/lib/crva/contract.ts from the CRVA contract (crva/openapi.json in
-// CityCatalyst, CC-1381). The commit is pinned so the types change only on purpose:
-// bump CRVA_CONTRACT_REF, run `npm run crva:types`, and commit both.
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import openapiTS, { astToString, COMMENT_HEADER } from "openapi-typescript";
 
-const CRVA_CONTRACT_REF = "b9bc292fb0739290e44d52054aaa4c370559798b"; // PR #3514 head
-const url = `https://raw.githubusercontent.com/Open-Earth-Foundation/CityCatalyst/${CRVA_CONTRACT_REF}/crva/openapi.json`;
-
-const response = await fetch(url);
-if (!response.ok) throw new Error(`Could not fetch ${url}: ${response.status}`);
-const spec = join(mkdtempSync(join(tmpdir(), "crva-")), "openapi.json");
+const contract = JSON.parse(readFileSync(new URL("../../contracts/crva.openapi.json", import.meta.url), "utf8"));
 // The proxy route sets Authorization and X-City-Id, so the browser-side types
 // leave header parameters out: components can't send them by mistake.
-const contract = await response.json();
 for (const operations of Object.values(contract.paths)) {
   for (const operation of Object.values(operations)) {
     if (operation.parameters) {
@@ -22,9 +11,5 @@ for (const operations of Object.values(contract.paths)) {
     }
   }
 }
-writeFileSync(spec, JSON.stringify(contract));
-
-execFileSync("npx", ["openapi-typescript", spec, "-o", "src/lib/crva/contract.ts"], {
-  stdio: "inherit",
-});
-console.log(`CRVA contract types generated from CityCatalyst@${CRVA_CONTRACT_REF.slice(0, 9)}`);
+const ast = await openapiTS(contract);
+writeFileSync("../contracts/crva.ts", COMMENT_HEADER + astToString(ast), "utf8");
