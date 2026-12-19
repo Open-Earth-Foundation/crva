@@ -1,7 +1,41 @@
-.list {
-  display: grid;
-  gap: var(--gds-space-gap-md);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.hub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.hub nav { line-height: 20px; }
+.intro { max-width: 820px; }
+.intro p { color: var(--muted); }
+.section { margin-top: 32px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.overview { list-style: none; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.stage, .counts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; line-height: 1.25; }
+.overview .stage > span { display: grid; place-items: center; border: 1px solid var(--strong-line); width: 26px;
+  height: 26px; border-radius: 50%; font-size: 0.875rem;
+}
+.counts { justify-content: space-between; }
+.empty { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px;
+  border-radius: 6px; border: 1px dashed var(--strong-line);
+}
+.danger { background: var(--critical); color: white; }
+.danger:hover { background: #851810; }
+.mode, .commitments { display: grid; gap: 12px; border-radius: 6px; padding: 24px; align-content: start;
+  justify-items: start;
+}
+.mode { border: 1px solid var(--line); cursor: pointer; grid-template-rows: auto auto 1fr auto; }
+.mode[data-selected="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.mode strong { display: flex; align-items: center; gap: 4px; line-height: 1.25; }
+.mode input { margin-inline: 0; }
+.mode ul, .commitments ul { font-size: 0.875rem; line-height: 1.3; display: grid; gap: 4px; padding-inline-start: 16px; }
+.mode ul { grid-row: 3; }
+.mode p { grid-row: 4; font-size: 0.875rem; color: var(--muted); padding: 6px 0; }
+.commitments strong { line-height: 1.25; }
+.methodActions { position: sticky; bottom: 0; background: white; box-shadow: 0 24px white; padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.optionDetails { display: grid; justify-items: start; gap: 8px; }
+.consent { font-size: 0.875rem; }
+@media (max-width: 1000px) {
+  .overview { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .mode p { padding: 10px 0; }
+}
+@media (max-width: 600px) {
+  .mode, .commitments { padding: 14px; }
+  .section { margin-top: 12px; }
+  .empty { align-items: start; flex-direction: column; }
 }

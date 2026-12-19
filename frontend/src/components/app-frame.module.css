@@ -1,0 +1,28 @@
+.frame.frame { background: var(--page); color: var(--ink); display: block; min-height: 100dvh; font: inherit; }
+.frame .bar { position: sticky; top: 0; z-index: 20; padding: 0 40px; height: var(--topbar); background: white;
+  border-bottom: 1px solid var(--strong-line); color: var(--ink);
+}
+.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink);
+  font: 675 20px/1.1 "Instrument Sans Variable", sans-serif; letter-spacing: -0.025em;
+}
+.brand small { display: block; font-size: 12px; line-height: 1.25; font-weight: 400; letter-spacing: 0; }
+.avatar { display: grid; place-items: center; background: var(--soft); border-radius: 50%; width: 36px; height: 36px;
+  font-size: 0.75rem; margin-right: 12px;
+}
+.launcher { display: grid; place-items: center; width: 44px; height: 44px; }
+.launcher:hover { background: var(--soft); border-radius: 6px; }
+.frame .main { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1180px;
+  margin-inline: auto; padding: 36px 24px 96px; font: inherit; gap: 16px; overflow: visible;
+}
+@media (max-width: 760px) {
+  .frame .bar { padding: 0 16px; }
+  .frame .main { padding: 24px 14px 60px; }
+  .brand { font-size: 17px; }
+  .avatar { margin-right: 0; }
+  .launcher svg { width: 24px; }
+}
+@media print {
+  .frame .bar { display: none; }
+  .frame .main { padding: 0; max-width: none; }
+  .frame.frame { background: white; }
+}
