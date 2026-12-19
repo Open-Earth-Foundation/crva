@@ -47,15 +47,11 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
             </button>
           ))}
         </div>
-        <div className={styles.row}>
+        <form className={styles.row} onSubmit={event => { event.preventDefault(); add(); }}>
           <input className={styles.grow} aria-label={t("your-own-group")} placeholder={t("add-your-own-group-e-g-outdoor-market")}
-            value={ownGroup} onChange={(e) => setOwnGroup(e.target.value)} onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                add();
-              } }} />
-          <button className="secondary" onClick={add}>{t("add-your-own-group")}</button>
-        </div>
+            value={ownGroup} onChange={(e) => setOwnGroup(e.target.value)} />
+          <button className="secondary" type="submit">{t("add-your-own-group")}</button>
+        </form>
         <span className={styles.sr} role="status">{message}</span>
         <p className="muted">{t("these-groups-are-used-again-in-climate-impacts")}</p>
       </ContextCard>

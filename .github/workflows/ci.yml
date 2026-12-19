@@ -39,6 +39,9 @@ jobs:
       - run: npm ci
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
       - run: npm run crva:types && git diff --exit-code -- ../contracts/crva.ts
       - run: npm run lint
       - run: npm run typecheck

@@ -6,51 +6,34 @@ function apiFailure(response: Response, error: unknown): Error {
   return new Error(typeof detail === "string" ? detail : `The request failed (${response.status}). Please try again.`);
 }
 
+async function sourceResult<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+  const { data, error, response } = await request;
+  if (!data) throw apiFailure(response, error);
+  return data;
+}
+
 export function sourcesApi(cityId: string, crvaId: string) {
   const client = crvaClient(cityId);
-  const path = { crva_id: crvaId };
+  const params = { path: { crva_id: crvaId } };
+  const documentParams = (document_id: string) => ({ path: { document_id } });
   return {
-    async documents(signal?: AbortSignal) {
-      const { data, error, response } = await client.GET("/crva/{crva_id}/documents", { params: { path }, signal });
-      if (!data) throw apiFailure(response, error);
-      return data;
-    },
-    async coverage(signal?: AbortSignal) {
-      const { data, error, response } = await client.GET("/crva/{crva_id}/source-coverage", { params: { path }, signal });
-      if (!data) throw apiFailure(response, error);
-      return data;
-    },
+    documents: (signal?: AbortSignal) => sourceResult(client.GET("/crva/{crva_id}/documents", { params, signal })),
+    coverage: (signal?: AbortSignal) => sourceResult(client.GET("/crva/{crva_id}/source-coverage", { params, signal })),
     async upload(file: File, details: SourceDetails) {
+      const body = { file: file.name, details: JSON.stringify(details) };
       const form = new FormData();
       form.append("file", file.type ? file : new File([file], file.name, { type: "application/pdf" }));
-      form.append("details", JSON.stringify(details));
-      const { data, error, response } = await client.POST("/crva/{crva_id}/documents", {
-        params: { path }, body: { file: file.name, details: JSON.stringify(details) },
-        bodySerializer: () => form,
-      });
-      if (!data) throw apiFailure(response, error);
-      return data.document;
+      form.append("details", body.details);
+      const upload = await sourceResult(client.POST("/crva/{crva_id}/documents", { params, body, bodySerializer: () => form }));
+      return upload.document;
     },
-    async update(documentId: string, details: SourceDetails) {
-      const { data, error, response } = await client.PATCH("/documents/{document_id}", {
-        params: { path: { document_id: documentId } }, body: details,
-      });
-      if (!data) throw apiFailure(response, error);
-      return data;
-    },
-    async remove(documentId: string) {
-      const { error, response } = await client.DELETE("/documents/{document_id}", { params: { path: { document_id: documentId } } });
+    update: (id: string, body: SourceDetails) =>
+      sourceResult(client.PATCH("/documents/{document_id}", { params: documentParams(id), body })),
+    async remove(id: string) {
+      const { error, response } = await client.DELETE("/documents/{document_id}", { params: documentParams(id) });
       if (!response.ok) throw apiFailure(response, error);
     },
-    async validate() {
-      const { data, error, response } = await client.POST("/crva/{crva_id}/source-coverage/validate", { params: { path } });
-      if (!data) throw apiFailure(response, error);
-      return data;
-    },
-    async request(body: SourceRequest) {
-      const { data, error, response } = await client.POST("/crva/{crva_id}/source-requests", { params: { path }, body });
-      if (!data) throw apiFailure(response, error);
-      return data;
-    },
+    validate: () => sourceResult(client.POST("/crva/{crva_id}/source-coverage/validate", { params })),
+    request: (body: SourceRequest) => sourceResult(client.POST("/crva/{crva_id}/source-requests", { params, body })),
   };
 }

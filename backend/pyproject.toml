@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "crva-ai",
     "fastapi",
-    "uvicorn[standard]",
+    "uvicorn",
     "pydantic>=2",
     "python-multipart",
 ]

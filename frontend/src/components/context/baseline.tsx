@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
-import { crvaClient } from "@/api/client";
+import { crvaClient, result } from "@/api/client";
 import type { components } from "@contracts/crva";
 import { CONTEXT_AREA, RIVERTON_BOUNDARY, RIVERTON_TEAM, type TeamMember } from "@domain/context-model";
 import { termsKey, type AssessmentForm } from "@domain/workflow";
@@ -41,27 +41,21 @@ export function Baseline({ form }: { form: AssessmentForm }) {
           <table>
             <thead>
               <tr>
-                <th>{t("name")}</th>
-                <th>{t("occupation")}</th>
-                <th>{t("role")}</th>
+                {["name", "occupation", "role"].map(field => <th key={field}>{t(field)}</th>)}
                 <th><span className={styles.sr}>{t("actions")}</span></th>
               </tr>
             </thead>
             <tbody>
               {team.map((member, i) => (
                 <tr key={member.id}>
-                  <td>
-                    {i === 0 ? (member.name) : (
-                      <input aria-label={t("team-member-name", { value1: i + 1 })} placeholder={t("name")} value={member.name}
-                        onChange={(e) => updateMember(i, { name: e.target.value })} />
-                    )}
-                  </td>
-                  <td>
-                    {i === 0 ? (member.occupation) : (
-                      <input aria-label={t("team-member-occupation", { value1: i + 1 })} placeholder={t("occupation")} value={member.occupation}
-                        onChange={(e) => updateMember(i, { occupation: e.target.value })} />
-                    )}
-                  </td>
+                  {(["name", "occupation"] as const).map(field => (
+                    <td key={field}>
+                      {i === 0 ? member[field] : (
+                        <input aria-label={t(`team-member-${field}`, { value1: i + 1 })} placeholder={t(field)} value={member[field]}
+                          onChange={e => updateMember(i, { [field]: e.target.value })} />
+                      )}
+                    </td>
+                  ))}
                   <td>
                     {i === 0 ? (member.role) : (
                       <select aria-label={t("team-member-role", { value1: i + 1 })} value={member.role}
@@ -121,6 +115,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
   const manual = !form.clima;
   const scanned = form.value(`a1.${CONTEXT_AREA}.terms_scanned`, false);
   const options = form.taxonomy.ipccTerms;
+  const unresolved = mappings.filter(item => !item.ipccTerm).length;
   function change(index: number, ipccTerm: string) {
     updateTerms({
       confirmed: false,
@@ -145,8 +140,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
     setScanning(true);
     setError("");
     try {
-      const { data, error: responseError } = await crvaClient(form.cityId).POST("/terms/map", { body: { crvaId: form.crva.id } });
-      if (responseError || !data) throw new Error("scan");
+      const data = await result(crvaClient(form.cityId).POST("/terms/map", { body: { crvaId: form.crva.id } }));
       const current = latestTerms.current;
       const existing = new Set(current.mappings.map((mapping) => mapping.term.toLowerCase()));
       const added = data.filter((mapping) => {
@@ -180,18 +174,14 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
         {manual && t("add-terms-your-documents-use-or-scan-them")}
       </p>
       {manual && (
-        <div className={styles.row}>
+        <form className={styles.row} onSubmit={event => { event.preventDefault(); add(); }}>
           <input className={styles.grow} aria-label={t("add-a-term")} placeholder={t("add-a-term-your-documents-use")} value={term}
-            onChange={(e) => setTerm(e.target.value)} onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                add();
-              } }} />
-          <button className="secondary" onClick={add}>{t("add-term")}</button>
-          <button className="secondary" onClick={() => void scan()} disabled={scanning}>
+            onChange={(e) => setTerm(e.target.value)} />
+          <button className="secondary" type="submit">{t("add-term")}</button>
+          <button className="secondary" type="button" onClick={() => void scan()} disabled={scanning}>
             {scanning ? t("scanning") : t("scan-my-documents-for-terms")}
           </button>
-        </div>
+        </form>
       )}
       {error && (<p role="alert" className={styles.error}>{error}</p>)}
       {manual && mappings.length > 0 && (
@@ -200,7 +190,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
           {scanned && (
             <span className="muted">
               {" "}
-              · {mappings.length} {t("terms-found")} {mappings.filter((item) => !item.ipccTerm).length} {t("need-your-choice")}
+              · {mappings.length} {t("terms-found")} {unresolved} {t("need-your-choice")}
             </span>
           )}
         </p>
@@ -254,7 +244,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
       {!manual && <SourceLink form={form} name={termsKey} />}
       {manual && mappings.length > 0 && (<p className="muted">{t("matches-come-from-the-crva-terms-dictionary-built")}</p>)}
       <label className={styles.radio}>
-        <input type="checkbox" checked={form.terms.confirmed} disabled={mappings.some((mapping) => !mapping.ipccTerm)}
+        <input type="checkbox" checked={form.terms.confirmed} disabled={unresolved > 0}
           onChange={(event) => updateTerms({ mappings, confirmed: event.target.checked })} />
         {t("i-confirm-the-terms-in-these-documents-are")}
       </label>

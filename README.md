@@ -10,7 +10,7 @@ Climate Risk and Vulnerability Assessment for the GCoM Digital Service. The asse
 | [backend/app](backend/app) | FastAPI development service, city-scoped assessments, documents, suggestions, answers and frozen report versions. Adapted from the [CityCatalyst mock at 0ac351a1](https://github.com/Open-Earth-Foundation/CityCatalyst/tree/0ac351a1aac5bd3da833bfb1643c42a938cdeac4/crva). |
 | [backend/domain](backend/domain) | Shared TypeScript rules for A–E progress, restoring drafts, source changes, risk matrices and report data. Next.js uses these rules for interactive previews and server-side readiness checks. |
 | [ai](ai) | Python package for checked extraction results and offline evaluation conversion. FastAPI installs it locally through uv. It has no access to the assessment store. |
-| [contracts](contracts) | OpenAPI exported from FastAPI and the generated TypeScript client types, including the extraction result schema. |
+| [contracts](contracts) | TypeScript client types generated from the FastAPI schema, including the extraction result. |
 
 Use fictional documents only. The API accepts a development token and keeps state in memory until restart. The adapter returns sample data and never calls a model. The two processes are Next.js and FastAPI.
 
@@ -67,10 +67,9 @@ uv run --directory backend --locked black --check app scripts tests ../ai/crva_a
 npm --prefix frontend run verify
 ```
 
-After a route or schema change, regenerate both artifacts in order and commit them together.
+After a route or schema change, run the command below and commit changes to `contracts/crva.ts`. It uses uv to export the current FastAPI schema to `contracts/crva.openapi.json` before generating types. The JSON file stays local.
 
 ```bash
-uv run --directory backend --locked python scripts/export_openapi.py
 npm --prefix frontend run crva:types
 ```
 
