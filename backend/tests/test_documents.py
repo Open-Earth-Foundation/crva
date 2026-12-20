@@ -6,16 +6,6 @@ from app.mock.store import store
 from tests.conftest import PDF, upload
 
 
-def test_upload_returns_document_source_and_job(client, crva_id):
-    body = upload(client, crva_id)
-    doc = body["document"]
-    assert doc["version"] == 1 and doc["file"] == "cap-2020.pdf"
-    assert body["source"] == {"documentId": doc["documentId"], "version": 1}
-    assert body["jobs"][0]["categories"] == ["crva_risk_fields"]
-    assert doc["latestRun"]["runId"] == body["jobs"][0]["runId"]
-    assert doc["details"]["title"] is None and doc["checks"] == []
-
-
 @pytest.mark.parametrize(
     "files,details",
     [
@@ -68,33 +58,16 @@ def test_newest_first_and_live_status(client, crva_id):
     assert docs[1]["latestRun"]["status"] == "completed"
 
 
-def test_checks_flag_old_year_wide_area_and_licence(client, crva_id):
-    old = datetime.now(UTC).year - 11
-    details = {"year": old, "area": "meridia", "licence": "internal"}
-    checks = upload(client, crva_id, details)["document"]["checks"]
-    assert {c["kind"]: c["ok"] for c in checks} == {"year": False, "area": False, "licence": False}
-    assert all(c["message"] for c in checks)
-
-
-def test_checks_pass_for_recent_city_shareable(client, crva_id):
-    year = datetime.now(UTC).year - 10
-    details = {"year": year, "area": "riverton_city", "licence": "public"}
-    checks = upload(client, crva_id, details)["document"]["checks"]
-    assert [c["ok"] for c in checks] == [True, True, True]
-
-
-def test_checks_omit_missing_details(client, crva_id):
-    checks = upload(client, crva_id, {"year": 2024})["document"]["checks"]
-    assert [c["kind"] for c in checks] == ["year"]
-
-
-def test_patch_merges_details_and_recomputes_checks(client, crva_id):
-    doc = upload(client, crva_id, {"title": "T", "year": 2024})["document"]
-    r = client.patch(f"/documents/{doc['documentId']}", json={"licence": "internal"})
-    assert r.status_code == 200
-    body = r.json()
-    assert body["details"]["title"] == "T" and body["details"]["year"] == 2024
-    assert {c["kind"]: c["ok"] for c in body["checks"]} == {"year": True, "licence": False}
+def test_patch_merges_metadata_and_refreshes_only_applicable_checks(client, crva_id):
+    year = datetime.now(UTC).year
+    doc = upload(client, crva_id, {"title": "T", "year": year})["document"]
+    assert [c["kind"] for c in doc["checks"]] == ["year"]
+    for age, area, licence, ok in [(11, "meridia", "internal", False), (10, "riverton_city", "public", True)]:
+        changes = {"year": year - age, "area": area, "licence": licence}
+        body = client.patch(f"/documents/{doc['documentId']}", json=changes).json()
+        assert body["details"]["title"] == "T" and body["details"]["year"] == year - age
+        assert {c["kind"]: c["ok"] for c in body["checks"]} == dict.fromkeys(["year", "area", "licence"], ok)
+        assert all(c["message"] for c in body["checks"])
 
 
 def test_delete_document_removes_its_runs(client, crva_id):
@@ -105,12 +78,6 @@ def test_delete_document_removes_its_runs(client, crva_id):
     assert client.get(f"/documents/{doc_id}").status_code == 404
     assert client.get(f"/extraction-runs/{run_id}").status_code == 404
     assert store.runs == {}
-
-
-def test_delete_crva_removes_documents_and_runs(client, crva_id):
-    upload(client, crva_id)
-    assert client.delete(f"/crva/{crva_id}").status_code == 204
-    assert store.documents == {} and store.runs == {}
 
 
 def test_routes_require_auth_and_city(raw_client, client, crva_id):

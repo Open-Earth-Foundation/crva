@@ -7,20 +7,22 @@ export const demoFiles = Object.keys(uploads);
 /** Only the explicit demo button supplies metadata. Keep city edits. */
 export function demoSourceDetails(fileName: string, previous: SourceDetails, taxonomy: Taxonomy): SourceDetails {
   const lower = fileName.toLowerCase();
-  const sample = uploads[lower as keyof typeof uploads];
+  const sample = Object.hasOwn(uploads, lower) ? uploads[lower as keyof typeof uploads] : undefined;
   const fallback = fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/^\w/, letter => letter.toUpperCase());
   const category = sample ?? (/heat|health/.test(lower) ? uploads["heat_health_report.pdf"]
     : /weather/.test(lower) ? uploads["weather_station_records_2024.pdf"]
     : /projection/.test(lower) ? uploads["climate_projections_2022.pdf"]
     : /transport/.test(lower) ? uploads["public_transport_2021.pdf"]
     : /vulnerab/.test(lower) ? uploads["social_vulnerability_index.pdf"] : uploads["climate_action_plan_2020.pdf"]);
+  const area = taxonomy.areas.find(area => area.id === sample?.area) ?? taxonomy.areas.find(area => area.scope === "city");
+  const licence = taxonomy.licences.find(item => item.id === sample?.licence) ?? taxonomy.licences.find(item => item.shareable);
   return {
     title: previous.title?.trim() || sample?.title || fallback,
     publisher: previous.publisher?.trim() || category.publisher,
     year: previous.year || sample?.year || Number(fileName.match(/20\d{2}/)?.[0] || 2023),
-    area: previous.area || taxonomy.areas.find(area => area.id === sample?.area)?.id || taxonomy.areas.find(area => area.scope === "city")?.id || "riverton_city",
+    area: previous.area || area?.id || "riverton_city",
     language: previous.language || taxonomy.languages.find(language => language.id === "en")?.id || taxonomy.languages[0]?.id || "en",
-    licence: previous.licence || taxonomy.licences.find(licence => licence.id === sample?.licence)?.id || taxonomy.licences.find(licence => licence.shareable)?.id || "public",
+    licence: previous.licence || licence?.id || "public",
     covers: previous.covers.length ? previous.covers : [...category.covers],
   };
 }
