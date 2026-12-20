@@ -62,26 +62,19 @@ export function ClimaChat(props: Props) {
     prompts[screen] ?? (screen.startsWith("a") ? [t("show-sources"), t("whats-missing")] : [t("explain-the-scale"), t("show-sources")]);
   function ask(question: string) {
     if (!question.trim()) return;
-    let reply: string;
-    if (/life expectancy/i.test(question))
-      reply = t("life-expectancy-at-birth-estimates-how-long-a");
-    else if (/which sectors/i.test(question))
-      reply = t("start-with-essential-services-such-as-healthcare-transport");
-    else if (/vulnerable/i.test(question))
-      reply = t("exposure-health-housing-and-access-to-services-all");
-    else if (/happens next/i.test(question))
-      reply = t("marking-this-version-ready-locks-the-assessment-for");
-    else if (/source|evidence|document/i.test(question)) reply = sources;
-    else if (/missing|progress|left|finish/i.test(question)) reply = gaps;
-    else if (/level|scale/i.test(question)) reply = questions[0][1];
-    else if (/optional|empty/i.test(question)) reply = questions[2][1];
-    else if (/at least|how many/i.test(question)) reply = questions[4][1];
-    else if (/share|publish|public/i.test(question)) reply = questions[5][1];
-    else if (/risk/i.test(question) && form.keyRisks[0]) {
-      const first = form.keyRisks[0];
-      reply = form.value(`e1.${first.id}.description`, first.name);
-    } else
-      reply = t("this-is-a-demo-i-can-explain-this", { introductory });
+    const first = form.keyRisks[0];
+    const replies: [RegExp, string][] = [
+      [/life expectancy/i, t("life-expectancy-at-birth-estimates-how-long-a")],
+      [/which sectors/i, t("start-with-essential-services-such-as-healthcare-transport")],
+      [/vulnerable/i, t("exposure-health-housing-and-access-to-services-all")],
+      [/happens next/i, t("marking-this-version-ready-locks-the-assessment-for")],
+      [/source|evidence|document/i, sources], [/missing|progress|left|finish/i, gaps],
+      [/level|scale/i, questions[0][1]], [/optional|empty/i, questions[2][1]],
+      [/at least|how many/i, questions[4][1]], [/share|publish|public/i, questions[5][1]],
+    ];
+    if (first) replies.push([/risk/i, form.value(`e1.${first.id}.description`, first.name)]);
+    const reply = replies.find(([pattern]) => pattern.test(question))?.[1]
+      ?? t("this-is-a-demo-i-can-explain-this", { introductory });
     setEntries((list) => [...list, { question: question.trim(), reply, screen }]);
     setSearch("");
     setText("");

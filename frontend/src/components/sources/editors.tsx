@@ -15,20 +15,26 @@ import { i18n } from "@/i18n";
 
 const t = i18n.getFixedT(null, "sources");
 
-export function DetailsEditor({ file, fileName, initial, taxonomy, clima, busy, error, pending, onClose, onBack, onSave }: {
-  file?: File; fileName: string; initial: SourceDetails; taxonomy: Taxonomy; clima: boolean; busy: boolean;
-  error: string | null; pending: boolean;
-  onClose: () => void;
-  onBack: () => void;
+export function DetailsEditor({ source, taxonomy, clima, busy, error, onClose, onBack, onSave }: {
+  source: { file: File | string; details: SourceDetails }; taxonomy: Taxonomy; clima: boolean;
+  busy: boolean; error: string | null; onClose: () => void; onBack: () => void;
   onSave: (details: SourceDetails) => void;
 }) {
-  const [details, setDetails] = useState<SourceDetails>({ ...initial, covers: [...initial.covers] });
+  const [details, setDetails] = useState(source.details);
+  const { file } = source;
+  const fileName = typeof file === "string" ? file : file.name;
   const year = new Date().getFullYear();
   const area = taxonomy.areas.find((area) => area.id === details.area);
   const licence = taxonomy.licences.find((licence) => licence.id === details.licence);
   function field<K extends keyof SourceDetails>(key: K, value: SourceDetails[K]) {
     setDetails((previous) => ({ ...previous, [key]: value }));
   }
+  const textInput = (key: "title" | "publisher") => (
+    <label className={styles.field}>
+      {t(key)}
+      <input required value={details[key] ?? ""} disabled={busy} onChange={event => field(key, event.target.value)} />
+    </label>
+  );
   function select(key: "area" | "language" | "licence", label: string, options: { id: string; label: string }[]) {
     return (
       <label className={styles.field}>
@@ -44,7 +50,7 @@ export function DetailsEditor({ file, fileName, initial, taxonomy, clima, busy, 
     <Dialog title={t("edit-the-sources-details")} onClose={onClose} wide className={styles.dialog}>
       <div className={styles.demo}>
         <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
-        <button className={styles.secondary} disabled={busy}
+        <button className="secondary" disabled={busy}
           onClick={() => setDetails((previous) => demoSourceDetails(fileName, previous, taxonomy))}>
           {t("autofill-the-details")}
         </button>
@@ -55,20 +61,13 @@ export function DetailsEditor({ file, fileName, initial, taxonomy, clima, busy, 
       </p>
       <div className={styles.fileBox}>
         <Icon name="file" /> {fileName}
-        {file && <span className={styles.small}> · {fileSize(file)}</span>}
+        {typeof file !== "string" && <span className={styles.small}> · {fileSize(file)}</span>}
       </div>
       <form className={styles.form}
         onSubmit={(event) => { event.preventDefault(); if (!busy && sourceDetailsComplete(details)) onSave(details); }}>
-        <label className={styles.field}>
-          {t("title")}
-          <input required value={details.title ?? ""} disabled={busy} onChange={(event) => field("title", event.target.value)} />
-        </label>
-        <div className={styles.formGrid}>
-          <label className={styles.field}>
-            {t("publisher")}
-            <input required value={details.publisher ?? ""} disabled={busy} onChange={(event) => field("publisher", event.target.value)}
-            />
-          </label>
+        {textInput("title")}
+        <div className="form-grid">
+          {textInput("publisher")}
           <div>
             <label className={styles.field}>
               {t("year-of-the-data")}
@@ -88,7 +87,7 @@ export function DetailsEditor({ file, fileName, initial, taxonomy, clima, busy, 
             </p>
           </div>
         </div>
-        <div className={styles.formGrid}>
+        <div className="form-grid">
           <div>
             {select("area", t("area-the-data-covers"), taxonomy.areas)}
             <p className={`${styles.hint} ${area?.scope === "wider" ? styles.warningText : ""}`}>
@@ -130,9 +129,9 @@ export function DetailsEditor({ file, fileName, initial, taxonomy, clima, busy, 
           </div>
         </fieldset>
         {error && (<p className={styles.error} role="alert">{error}</p>)}
-        <div className={styles.dialogActions}>
-          <button type="button" className={styles.secondary} disabled={busy} onClick={onBack}>{pending ? t("back") : t("cancel")}</button>
-          <button className={styles.primary} type="submit" disabled={busy || !sourceDetailsComplete(details)}>
+        <div className="actions">
+          <button type="button" className="secondary" disabled={busy} onClick={onBack}>{typeof file === "string" ? t("cancel") : t("back")}</button>
+          <button className="primary" type="submit" disabled={busy || !sourceDetailsComplete(details)}>
             {busy ? t("saving") : t("save-details")}
           </button>
         </div>
@@ -161,7 +160,7 @@ export function RequestEditor({ source, crva, busy, error, onClose, onSave }: {
           <div><dt>{t("from-2")}</dt><dd>{t("elena-vidal-elena-vidal-riverton-example")}</dd></div>
           <div><dt>{t("subject")}</dt><dd>{shortSource(source.name)} {t("for-the-riverton-climate-risk-assessment")}</dd></div>
         </dl>
-        <div className={styles.formGrid}>
+        <div className="form-grid">
           {(["toName", "toEmail"] as const).map(key => (
             <label key={key} className={styles.field}>
               {key === "toName" ? t("to-name") : t("to-email")}
@@ -171,19 +170,19 @@ export function RequestEditor({ source, crva, busy, error, onClose, onSave }: {
           ))}
         </div>
         <label className={styles.field}>
-          <span className={styles.sr}>{t("message")}</span>
+          <span className="sr-only">{t("message")}</span>
           <textarea rows={12} required value={request.message} disabled={busy}
             onChange={(event) => setRequest((previous) => ({ ...previous, message: event.target.value }))} />
         </label>
         {attachment && (<Tag><Icon name="file" /> {attachment} {t("demo-attachment")}</Tag>)}
         {error && (<p className={styles.error} role="alert">{error}</p>)}
-        <div className={styles.dialogActions}>
-          <label className={styles.secondary}>
-            <input className={styles.sr} type="file" disabled={busy}
+        <div className="actions">
+          <label className="secondary">
+            <input className="sr-only" type="file" disabled={busy}
               onChange={(event) => setAttachment(event.target.files?.[0]?.name ?? "")} />
             {t("attach")}
           </label>
-          <button className={styles.primary}
+          <button className="primary"
             disabled={busy || !request.message.trim() || !request.toName.trim() || !request.toEmail.trim()}>
             {busy ? t("saving") : t("save-demo-request")}
           </button>

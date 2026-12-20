@@ -12,7 +12,8 @@ const t = i18n.getFixedT(null, "context");
 
 export function Location({ form }: { form: AssessmentForm }) {
   const key = `a21.${CONTEXT_AREA}.natural_features`;
-  const features = form.value<ContextFeature[]>(key, [{ type: "", name: "", effect: "", description: "" }]);
+  const emptyFeature = { type: "", name: "", effect: "", description: "" };
+  const features = form.value<ContextFeature[]>(key, [emptyFeature]);
   function update(index: number, patch: Partial<ContextFeature>) {
     form.set(key, features.map((feature, i) => (i === index ? { ...feature, ...patch } : feature)));
   }
@@ -70,8 +71,7 @@ export function Location({ form }: { form: AssessmentForm }) {
           </div>
           {form.clima && (<p className="muted">{t("each-row-links-to-the-page-it-comes")}</p>)}
           <div>
-            <button className="secondary"
-              onClick={() => form.set(key, [...features, { type: "", name: "", effect: "", description: "" }]) }>
+            <button className="secondary" onClick={() => form.set(key, [...features, emptyFeature])}>
               {t("add-a-feature")}
             </button>
           </div>
@@ -102,6 +102,10 @@ export function Population({ form }: { form: AssessmentForm }) {
     const bands = AGE_BANDS.map((band, i) => ({ band, percent: i === index ? value : ageValues[i] ?? "" }));
     form.set(ageKey, { ...age, bands });
   }
+  const yearInput = (key: string, value: Gender | Life | Age, label: string) => (
+    <FigureInput validation="year" label={t("year")} accessibleLabel={t(label)} value={value.year}
+      placeholder={t("e-g-2022")} onChange={year => form.set(key, { ...value, year })} />
+  );
   const totalIssue = (values: unknown[]) =>
     values.every((value) => !populationFigureIssue(value, "percent")) && !percentageTotalValid(values);
   return (
@@ -118,8 +122,7 @@ export function Population({ form }: { form: AssessmentForm }) {
             <FigureInput key={field} validation="percent" label={label} accessibleLabel={t("gender-profile-2", { label })}
               value={gender[field]} unit="%" onChange={(value) => form.set(genderKey, { ...gender, [field]: value })} />
           ))}
-          <FigureInput validation="year" label={t("year")} accessibleLabel={t("gender-profile-year")} value={gender.year}
-            placeholder={t("e-g-2022")} onChange={(year) => form.set(genderKey, { ...gender, year })} />
+          {yearInput(genderKey, gender, "gender-profile-year")}
         </div>
         {totalIssue(genderValues) && (<p className={styles.error}>{t("gender-percentages-should-total-about-100")}</p>)}
       </ContextCard>
@@ -129,8 +132,7 @@ export function Population({ form }: { form: AssessmentForm }) {
             <FigureInput key={band} validation="percent" label={band} accessibleLabel={t("age-profile-2", { band })} unit="%"
               value={ageValues[index]} onChange={value => setAge(index, value)} />
           ))}
-          <FigureInput validation="year" label={t("year")} accessibleLabel={t("age-profile-year")} value={age.year}
-            placeholder={t("e-g-2022")} onChange={(year) => form.set(ageKey, { ...age, year })} />
+          {yearInput(ageKey, age, "age-profile-year")}
         </div>
         {totalIssue(ageValues) && <p className={styles.error}>{t("age-percentages-should-total-about-100")}</p>}
       </ContextCard>
@@ -140,8 +142,7 @@ export function Population({ form }: { form: AssessmentForm }) {
             <FigureInput key={field} validation="life" label={label} accessibleLabel={t("life-expectancy-2", { label })} unit="years"
               value={life[field]} onChange={(value) => form.set(lifeKey, { ...life, [field]: value })} />
           ))}
-          <FigureInput validation="year" label={t("year")} accessibleLabel={t("life-expectancy-year")} value={life.year}
-            placeholder={t("e-g-2022")} onChange={(year) => form.set(lifeKey, { ...life, year })} />
+          {yearInput(lifeKey, life, "life-expectancy-year")}
         </div>
       </ContextCard>
       <Stronger form={form} added={!!(pop.value || older.value)}>

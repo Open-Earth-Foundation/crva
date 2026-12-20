@@ -24,16 +24,10 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
     const label = ownGroup.trim();
     if (!label) return;
     const existing = options.find((option) => option.label.toLocaleLowerCase() === label.toLocaleLowerCase());
-    if (existing) {
-      if (!chosen.includes(existing.id)) form.set(groupListKey, [...chosen, existing.id]);
-      setMessage(t("is-selected", { label: existing.label }));
-      setOwnGroup("");
-      return;
-    }
-    const id = customGroupId(label, options.map((option) => option.id));
-    form.set(customKey, [...custom, { id, label }]);
-    form.set(groupListKey, [...chosen, id]);
-    setMessage(t("added", { label }));
+    const id = existing?.id ?? customGroupId(label, options.map(option => option.id));
+    if (!existing) form.set(customKey, [...custom, { id, label }]);
+    if (!chosen.includes(id)) form.set(groupListKey, [...chosen, id]);
+    setMessage(existing ? t("is-selected", { label: existing.label }) : t("added", { label }));
     setOwnGroup("");
   }
   return (
