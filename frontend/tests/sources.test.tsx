@@ -3,21 +3,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sources } from "@/components/sources";
-import type { Crva } from "@/api/client";
 import { sourcesApi } from "@/api/sources-api";
 import { type SourceCoverage, type SourceDetails, type SourceDocument } from "@domain/sources";
 import { taxonomy, details, documentFixture, remoteCoverage } from "./fixtures/source";
 
 vi.mock("@/api/sources-api", () => ({ sourcesApi: vi.fn() }));
-// Keep the upload workflow independent of the portal and its focus management.
-vi.mock("@/components/dialog", () => ({
-  Dialog: ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => (
-    <section role="dialog" aria-label={title}><h2>{title}</h2><button onClick={onClose}>Close</button>{children}</section>
-  ),
-}));
-
-const crva: Crva = { ...testForm().crva, id: "assessment-1", resumeStep: null };
-
 let documents: SourceDocument[];
 let coverage: SourceCoverage;
 let api: ReturnType<typeof sourcesApi>;
@@ -40,7 +30,7 @@ beforeEach(() => {
     }),
     remove: vi.fn(async () => { documents = []; }),
     validate: vi.fn(async () => {
-      coverage = remoteCoverage("completed");
+      coverage = remoteCoverage("running");
       return { status: "running" as const };
     }),
     request: vi.fn(async (request) => {
@@ -58,58 +48,48 @@ function renderSources(mode: "manual" | "clima" = "manual", aiConsent = mode ===
   const onContinue = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <Sources cityId="riverton" crva={{ ...crva, mode, aiConsent }} taxonomy={taxonomy} onExit={vi.fn()} onContinue={onContinue} />
+      <Sources cityId="riverton" crva={{ ...testForm().crva, mode, aiConsent }} taxonomy={taxonomy} onExit={vi.fn()} onContinue={onContinue} />
     </QueryClientProvider>,
   );
   return { onContinue };
 }
 
-async function chooseAndComplete(
-  file = new File(["actual-selected-pdf-content"], "my-city-plan.pdf", { type: "application/pdf" }),
-) {
-  await waitFor(() => expect(screen.getByLabelText("Upload your documents")).toBeEnabled());
-  fireEvent.change(screen.getByLabelText("Upload your documents"), { target: { files: [file] } });
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: `Edit details for ${file.name}` }));
-  fireEvent.click(screen.getByRole("button", { name: /Autofill the details/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
-  return file;
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const next = () => button("Start with what I have →");
+const upload = () => screen.getByLabelText("Upload your documents");
+const ready = () => waitFor(() => expect(upload()).toBeEnabled());
+
+function addFile(file: File) {
+  for (const name of [`Edit details for ${file.name}`, /Autofill the details/, "Save details", "Add sources"])
+    fireEvent.click(button(name));
 }
 
 describe("Sources workflow", () => {
-  it("uploads the actual selected PDF with taxonomy IDs and enables manual continuation", async () => {
+  it("rejects images and retries a failed PDF upload with the same file and details", async () => {
+    vi.mocked(api.upload).mockRejectedValueOnce(new Error("Temporary upload failure"));
     const { onContinue } = renderSources();
-    await waitFor(() => expect(screen.getByLabelText("Upload your documents")).toBeEnabled());
-    fireEvent.change(screen.getByLabelText("Upload your documents"), {
-      target: { files: [new File(["image"], "photo.png", { type: "image/png" })] },
-    });
+    await ready();
+    fireEvent.change(upload(), { target: { files: [new File(["image"], "photo.png", { type: "image/png" })] } });
     expect(screen.getByRole("alert")).toHaveTextContent("only PDF");
     expect(api.upload).not.toHaveBeenCalled();
-    const file = await chooseAndComplete();
-    fireEvent.click(screen.getByRole("button", { name: "Add sources" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(api.upload).toHaveBeenCalledWith(
-      file,
-      expect.objectContaining({ title: "My city plan", area: "riverton_city", covers: [4, 5, 6] }),
-    );
-    expect(screen.getByText("5 of 13 essential requirements covered")).toBeInTheDocument();
-    const next = screen.getByRole("button", { name: "Start with what I have →" });
-    expect(next).toBeEnabled();
-    fireEvent.click(next);
-    expect(onContinue).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: /Validate source coverage/ })).not.toBeInTheDocument();
-  });
-
-  it("keeps selected files and metadata available after an upload error, then retries", async () => {
-    vi.mocked(api.upload).mockRejectedValueOnce(new Error("Temporary upload failure"));
-    renderSources();
-    const file = await chooseAndComplete();
-    fireEvent.click(screen.getByRole("button", { name: "Add sources" }));
+    const file = new File(["selected-pdf-content"], "my-city-plan.pdf", { type: "application/pdf" });
+    fireEvent.drop(upload().closest("label")!, { dataTransfer: { files: [file] } });
+    const dropArea = screen.getByRole("group", { name: "Upload files" });
+    fireEvent.drop(dropArea, { dataTransfer: { files: [new File(["csv"], "invalid.csv", { type: "text/csv" })] } });
+    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("only PDF");
+    addFile(file);
     expect(await screen.findByRole("alert")).toHaveTextContent("Temporary upload failure");
-    expect(within(screen.getByRole("dialog")).getByText(file.name)).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveTextContent(file.name);
     expect(screen.getByText("✓ Details complete")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Add sources" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(api.upload).toHaveBeenCalledTimes(2);
+    fireEvent.click(button("Add sources"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.upload).toHaveBeenNthCalledWith(2, file, expect.objectContaining({
+      title: "My city plan", area: "riverton_city", covers: [4, 5, 6],
+    }));
+    expect(screen.getByText("5 of 13 essential requirements covered")).toBeInTheDocument();
+    fireEvent.click(next());
+    expect(onContinue).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: /Validate source coverage/ })).toBeNull();
   });
 
   it("keeps a Clima assessment without consent on the manual path", async () => {
@@ -117,38 +97,27 @@ describe("Sources workflow", () => {
     renderSources("clima", false);
     await screen.findByText("Without AI");
     expect(screen.queryByRole("button", { name: /Validate source coverage/ })).toBeNull();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Start with what I have →" })).toBeEnabled());
+    await waitFor(() => expect(next()).toBeEnabled());
     expect(api.validate).not.toHaveBeenCalled();
   });
 
-  it("requires Clima validation and polls until completion", async () => {
-    documents = [documentFixture()];
-    vi.mocked(api.validate).mockImplementation(async () => {
-      coverage = remoteCoverage("running");
-      return { status: "running" };
-    });
-    renderSources("clima");
+  it("waits for validation and allows unverified documents without false confirmation", async () => {
+    documents = [documentFixture({ latestRun: { runId: "failed", status: "failed", error: "No evidence found" } })];
+    const { onContinue } = renderSources("clima");
     const validate = await screen.findByRole("button", { name: /Validate source coverage/ });
-    expect(screen.getByRole("button", { name: "Start with what I have →" })).toBeDisabled();
+    expect(next()).toBeDisabled();
     fireEvent.click(validate);
     await screen.findByRole("button", { name: "Validating…" });
     coverage = remoteCoverage("completed");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Start with what I have →" })).toBeEnabled(), { timeout: 2500 });
-    expect(api.coverage).toHaveBeenCalledTimes(3);
-  });
-
-  it("allows continuation with unverified declarations without showing false confirmation", async () => {
-    documents = [documentFixture({ latestRun: { runId: "failed", status: "failed", error: "No evidence found" } })];
-    coverage = remoteCoverage("completed");
     coverage.rows[4] = { ...coverage.rows[4], status: "covered", matchedDocs: ["doc-1"] };
-    const { onContinue } = renderSources("clima");
-    const region = await screen.findByRole("region", { name: "Your documents table" });
+    await waitFor(() => expect(next()).toBeEnabled(), { timeout: 3000 });
+    const region = screen.getByRole("region", { name: "Your documents table" });
     expect(within(region).getAllByText("Not verified")).toHaveLength(3);
     expect(within(region).queryByLabelText("Matched in demo data")).not.toBeInTheDocument();
     expect(screen.getByText("2 of 13 essential requirements covered")).toBeInTheDocument();
     expect(screen.queryByText(/every declared source confirmed/)).not.toBeInTheDocument();
     expect(screen.getByText(/rather than reading your PDF/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Start with what I have →" }));
+    fireEvent.click(next());
     expect(onContinue).toHaveBeenCalledOnce();
   });
 
@@ -158,11 +127,11 @@ describe("Sources workflow", () => {
     renderSources("clima");
     fireEvent.click(await screen.findByRole("button", { name: "Edit details for My city plan" }));
     fireEvent.change(screen.getByLabelText("Title *"), { target: { value: "Edited city plan" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+    fireEvent.click(button("Save details"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(api.update).toHaveBeenCalledWith("doc-1", expect.objectContaining({ title: "Edited city plan" }));
-    expect(screen.getByRole("button", { name: "Start with what I have →" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Remove Edited city plan" }));
+    expect(next()).toBeDisabled();
+    fireEvent.click(button("Remove Edited city plan"));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
       "Review any answers that relied on it. This demo does not automatically flag or update existing drafts.",
@@ -170,39 +139,20 @@ describe("Sources workflow", () => {
     expect(dialog).not.toHaveTextContent("are flagged");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(api.remove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Remove Edited city plan" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove document" }));
+    fireEvent.click(button("Remove Edited city plan"));
+    fireEvent.click(button("Remove document"));
     await waitFor(() => expect(screen.getByText("2 of 13 essential requirements covered")).toBeInTheDocument());
     expect(api.remove).toHaveBeenCalledWith("doc-1");
   });
 
   it("saves an explicit demo source request without sending email", async () => {
     renderSources();
-    await waitFor(() => expect(screen.getByLabelText("Upload your documents")).toBeEnabled());
+    await ready();
     fireEvent.click(screen.getAllByRole("button", { name: "Ava Patel (Health dpt.)" })[0]);
     expect(screen.getByText(/No email is sent/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Save demo request" }));
+    fireEvent.click(button("Save demo request"));
     expect(await screen.findByText("Requested")).toBeInTheDocument();
     expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ coreSource: 3, toEmail: "ava.patel@riverton.example" }));
-  });
-
-  it("accepts actual files dropped into the upload dialog and keeps valid files after an invalid drop", async () => {
-    renderSources();
-    await waitFor(() => expect(screen.getByLabelText("Upload your documents")).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Demo only · try sample documents" }));
-    const dropArea = screen.getByRole("group", { name: "Upload files" });
-    const file = new File(["actual dropped PDF bytes"], "dropped-plan.pdf", { type: "application/pdf" });
-    fireEvent.dragOver(dropArea, { dataTransfer: { files: [file] } });
-    fireEvent.drop(dropArea, { dataTransfer: { files: [file] } });
-    expect(screen.getByRole("button", { name: "Edit details for dropped-plan.pdf" })).toBeInTheDocument();
-    fireEvent.drop(dropArea, { dataTransfer: { files: [new File(["csv"], "invalid.csv", { type: "text/csv" })] } });
-    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("only PDF");
-    expect(screen.getByRole("button", { name: "Edit details for dropped-plan.pdf" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Edit details for dropped-plan.pdf" }));
-    fireEvent.click(screen.getByRole("button", { name: /Autofill the details/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Save details" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add sources" }));
-    await waitFor(() => expect(api.upload).toHaveBeenCalledWith(file, expect.objectContaining({ title: "Dropped plan" })));
   });
 
   it("describes horizontally scrollable tables and gives document actions distinct names", async () => {

@@ -54,7 +54,6 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
       : undefined;
   const editing = isStep(screen) || screen === "review";
   const version = versions.find((v) => v.version === location.version) ?? versions[0];
-  const current = version === versions[0];
   const { inputs, methods, status, flush } = useAnswers(data, saved, isStep(screen) ? screen : undefined);
   const snapshot = useQuery({
     queryKey: ["crva", data.cityId, crva.id, "version", version?.version], enabled: !editing && !!version,

@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from datetime import UTC, datetime
+from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -17,12 +18,20 @@ PARTS = ("A", "B", "C", "D", "E")
 router = APIRouter(tags=["assessment"])
 
 
-def get_owned_crva(crva_id: str, city: str) -> dict:
+def get_owned_crva(crva_id: str, city: str = Depends(city_id)) -> dict:
     """Return the stored CRVA, or raise 404 if it is unknown or another city's."""
     crva = store.crvas.get(crva_id)
     if crva is None or crva["city_id"] != city:
         raise HTTPException(status_code=404, detail="CRVA not found")
     return crva
+
+
+def owned_id(crva: dict = Depends(get_owned_crva)) -> str:
+    return crva["id"]
+
+
+OwnedId = Annotated[str, Depends(owned_id)]
+OwnedCrva = Annotated[dict, Depends(get_owned_crva)]
 
 
 def allows_ai(crva: dict) -> bool:
@@ -54,13 +63,12 @@ async def create_crva(body: CrvaCreate, city: str = Depends(city_id)) -> dict:
 
 
 @router.get("/crva/{crva_id}", response_model=Crva)
-async def get_crva(crva_id: str, city: str = Depends(city_id)) -> dict:
-    return get_owned_crva(crva_id, city)
+async def get_crva(crva: OwnedCrva) -> dict:
+    return crva
 
 
 @router.patch("/crva/{crva_id}", response_model=Crva)
-async def update_crva(crva_id: str, body: CrvaPatch, city: str = Depends(city_id)) -> dict:
-    crva = get_owned_crva(crva_id, city)
+async def update_crva(crva: OwnedCrva, body: CrvaPatch) -> dict:
     changes = body.model_dump(exclude_unset=True)
     if changes.get("title", "") is None:
         del changes["title"]
@@ -69,14 +77,13 @@ async def update_crva(crva_id: str, body: CrvaPatch, city: str = Depends(city_id
 
 
 @router.delete("/crva/{crva_id}", status_code=204)
-async def delete_crva(crva_id: str, city: str = Depends(city_id)) -> Response:
+async def delete_crva(crva: OwnedCrva) -> Response:
     """Delete a CRVA. Only a `draft` can be deleted; any other status is `409`."""
-    crva = get_owned_crva(crva_id, city)
     if crva["status"] != "draft":
         raise HTTPException(
             status_code=409, detail=f"Only a draft CRVA can be deleted (status is {crva['status']!r})"
         )
-    store.delete_crva(crva_id)
+    store.delete_crva(crva["id"])
     return Response(status_code=204)
 
 
@@ -97,18 +104,14 @@ def frozen_inputs(crva_id: str, crva: dict) -> dict:
     )
 
 
-def summary(version: dict) -> dict:
-    return {k: v for k, v in version.items() if k in CrvaVersion.model_fields}
-
-
 @router.post("/crva/{crva_id}/generate", response_model=CrvaVersion)
-async def generate_crva(crva_id: str, city: str = Depends(city_id)) -> dict:
+async def generate_crva(crva: OwnedCrva) -> dict:
     """Freeze the CRVA as a new version; `draft` or `generated` becomes `generated`.
 
     Synchronous. Allowed with missing or unconfirmed answers: the version lists
     the unconfirmed keys, so Review can show them. `409` once Ready to Report.
     """
-    crva = get_owned_crva(crva_id, city)
+    crva_id = crva["id"]
     if crva["status"] == "ready_to_report":
         raise HTTPException(status_code=409, detail="CRVA is already ready to report")
     crva["status"] = "generated"
@@ -123,20 +126,18 @@ async def generate_crva(crva_id: str, city: str = Depends(city_id)) -> dict:
         **inputs,
     }
     versions.append(version)
-    return summary(version)
+    return version
 
 
 @router.get("/crva/{crva_id}/versions", response_model=list[CrvaVersion])
-async def list_versions(crva_id: str, city: str = Depends(city_id)) -> list[dict]:
+async def list_versions(crva_id: OwnedId) -> list[dict]:
     """The CRVA's generated versions, newest first; `[]` before the first Generate."""
-    get_owned_crva(crva_id, city)
-    return [summary(v) for v in reversed(store.versions.get(crva_id, []))]
+    return store.versions.get(crva_id, [])[::-1]
 
 
 @router.get("/crva/{crva_id}/versions/{version}", response_model=CrvaVersionBundle)
-async def get_version(crva_id: str, version: int, city: str = Depends(city_id)) -> dict:
+async def get_version(crva_id: OwnedId, version: int) -> dict:
     """One version with its frozen inputs. Unknown version is `404`."""
-    get_owned_crva(crva_id, city)
     versions = store.versions.get(crva_id, [])
     if not 1 <= version <= len(versions):
         raise HTTPException(status_code=404, detail="Version not found")
@@ -144,7 +145,7 @@ async def get_version(crva_id: str, version: int, city: str = Depends(city_id)) 
 
 
 @router.post("/crva/{crva_id}/ready-to-report", response_model=ReadyToReport)
-async def mark_ready_to_report(crva_id: str, city: str = Depends(city_id)) -> dict:
+async def mark_ready_to_report(crva: OwnedCrva) -> dict:
     """Mark the latest version Ready to Report: only a `generated` CRVA moves on.
 
     The CRVA ends here; the Report module submits to GCoM. The real service also
@@ -152,7 +153,7 @@ async def mark_ready_to_report(crva_id: str, city: str = Depends(city_id)) -> di
     confirmed, or fewer than 4 enabling or 4 inhibiting factors). The mock does
     not check completeness.
     """
-    crva = get_owned_crva(crva_id, city)
+    crva_id = crva["id"]
     if crva["status"] != "generated":
         raise HTTPException(
             status_code=409,

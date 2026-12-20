@@ -1,5 +1,6 @@
 "use client";
 
+import { useId, type ReactNode } from "react";
 import { type SourceDocument } from "@domain/sources";
 
 import styles from "./sources.module.css";
@@ -32,4 +33,21 @@ export function fileSize(file: File): string {
   return file.size < 1024 * 1024
     ? t("kb", { value1: Math.max(1, Math.round(file.size / 1024)) })
     : t("mb", { value1: (file.size / (1024 * 1024)).toFixed(1) });
+}
+
+export function SourceTable({ label, hint, headers, children, className = "" }: {
+  label: string; hint: string; headers: ReactNode[]; children: ReactNode; className?: string;
+}) {
+  const id = useId();
+  return (
+    <>
+      <p className={styles.tableHint} id={id}>{hint}</p>
+      <div className={styles.tableScroll} role="region" aria-label={label} aria-describedby={id} tabIndex={0}>
+        <table className={`${styles.table} ${className}`}>
+          <thead><tr>{headers.map((header, i) => <th key={i}>{header}</th>)}</tr></thead>
+          <tbody>{children}</tbody>
+        </table>
+      </div>
+    </>
+  );
 }

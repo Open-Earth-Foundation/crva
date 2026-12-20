@@ -1,4 +1,5 @@
 import asyncio
+from unittest.mock import AsyncMock, call
 
 from app.mock import scenarios
 from app.mock.scenarios import resolve_scenario, run_status, simulate_latency, step_seconds
@@ -10,48 +11,32 @@ def test_completion_boundary():
     assert run_status(6, 2, "failed") == "failed"
 
 
-def test_scenario_header_beats_env(monkeypatch):
+def test_scenario_precedence_and_defaults(monkeypatch):
     monkeypatch.setenv("CRVA_MOCK_SCENARIO", "slow")
     assert resolve_scenario("failed") == "failed"
     assert resolve_scenario(None) == "slow"
     assert resolve_scenario("bogus") == "happy"
-
-
-def test_scenario_defaults_to_happy(monkeypatch):
     monkeypatch.delenv("CRVA_MOCK_SCENARIO", raising=False)
     assert resolve_scenario(None) == "happy"
 
 
-def test_slow_multiplies_step(monkeypatch):
-    monkeypatch.setenv("CRVA_MOCK_STEP_SECONDS", "2")
-    assert step_seconds("slow") == 10
-
-
-def test_step_default_is_two(monkeypatch):
+def test_step_duration(monkeypatch):
     monkeypatch.delenv("CRVA_MOCK_STEP_SECONDS", raising=False)
     assert step_seconds("happy") == 2
+    monkeypatch.setenv("CRVA_MOCK_STEP_SECONDS", "3")
+    assert step_seconds("slow") == 15
 
 
-def test_latency_zero_does_not_sleep(monkeypatch):
-    async def boom(_):
-        raise AssertionError("slept")
-
-    monkeypatch.setattr(scenarios.asyncio, "sleep", boom)
+def test_latency(monkeypatch):
+    sleep = AsyncMock()
+    monkeypatch.setattr(scenarios.asyncio, "sleep", sleep)
     asyncio.run(simulate_latency("happy"))
-
-
-def test_latency_slow_is_five_times(monkeypatch):
+    sleep.assert_not_called()
     monkeypatch.setenv("CRVA_MOCK_LATENCY", "1")
     monkeypatch.setattr(scenarios.random, "uniform", lambda a, b: 0.4)
-    slept = []
-
-    async def fake(s):
-        slept.append(s)
-
-    monkeypatch.setattr(scenarios.asyncio, "sleep", fake)
-    asyncio.run(simulate_latency("slow"))
-    asyncio.run(simulate_latency("happy"))
-    assert slept == [2.0, 0.4]
+    for mode in ("slow", "happy"):
+        asyncio.run(simulate_latency(mode))
+    assert sleep.await_args_list == [call(2.0), call(0.4)]
 
 
 def test_reset_is_off_by_default(raw_client, monkeypatch):

@@ -6,14 +6,14 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pydantic import ValidationError
 
-from app.contract.documents import Document, DocumentCheck, DocumentDetails, UploadAccepted
+from app.contract.documents import Document, DocumentDetails, UploadAccepted
 from app.deps import city_id
 from app.mock.fixtures.loader import load_fixture
 from app.mock.scenarios import Scenario, scenario
 from app.mock.store import store
-from app.routes.assessment import allows_ai, get_owned_crva
+from app.routes.assessment import OwnedCrva, OwnedId, allows_ai
 from app.routes.coverage import reset_validation
-from app.routes.extraction import current_status, run_error
+from app.routes.extraction import run_summary
 
 ADAPTER = {"id": "crva.risk_fields", "version": "0.1.0"}
 CATEGORIES = ["crva_risk_fields"]
@@ -58,19 +58,11 @@ def compute_checks(details: dict) -> list[dict]:
 
 def build_document(doc: dict) -> dict:
     """The document payload with checks and latest run computed now."""
-    runs = [r for r in store.runs.values() if r["document_id"] == doc["document_id"]]
-    latest = runs[-1] if runs else None
+    latest = next((r for r in reversed(store.runs.values()) if r["document_id"] == doc["document_id"]), None)
     return {
-        "document_id": doc["document_id"],
-        "version": doc["version"],
-        "file": doc["file"],
-        "details": doc["details"],
+        **doc,
         "checks": compute_checks(doc["details"]),
-        "latest_run": (
-            {"run_id": latest["run_id"], "status": current_status(latest), "error": run_error(latest)}
-            if latest
-            else None
-        ),
+        "latest_run": run_summary(latest) if latest else None,
     }
 
 
@@ -85,13 +77,12 @@ def get_owned_document(document_id: str, city: str) -> dict:
 
 @router.post("/crva/{crva_id}/documents", response_model=UploadAccepted, status_code=202)
 async def upload_document(
-    crva_id: str,
+    crva: OwnedCrva,
     file: UploadFile = File(...),
     details: str | None = Form(None),
-    city: str = Depends(city_id),
     sc: Scenario = Depends(scenario),
 ) -> dict:
-    crva = get_owned_crva(crva_id, city)
+    crva_id = crva["id"]
     if file.content_type != "application/pdf":
         raise HTTPException(status_code=422, detail="Only PDF files are accepted")
     if len(await file.read()) > MAX_FILE_BYTES:
@@ -135,8 +126,7 @@ async def upload_document(
 
 
 @router.get("/crva/{crva_id}/documents", response_model=list[Document])
-async def list_documents(crva_id: str, city: str = Depends(city_id)) -> list[dict]:
-    get_owned_crva(crva_id, city)
+async def list_documents(crva_id: OwnedId) -> list[dict]:
     docs = [d for d in store.documents.values() if d["crva_id"] == crva_id]
     return [build_document(d) for d in reversed(docs)]
 

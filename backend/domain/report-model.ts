@@ -1,8 +1,8 @@
-import { climateAllHazards as reportHazards, climateHazards, climateReceptors, hazardIncreases, impactBase } from "./climate-model";
+import { climateAllHazards as reportHazards, climateHazards, climateReceptors, hazardIncreases, impactBase, RESULT_LEVELS } from "./climate-model";
 import type { ReportProps } from "./result-view";
 import { stepNames, type Answer, type AssessmentForm } from "./workflow";
 
-export const RESULT_LEVELS: readonly string[] = ["very_low", "low", "medium", "high", "very_high"];
+export { RESULT_LEVELS };
 
 export function canShare(form: AssessmentForm, document: AssessmentForm["documents"][number]) {
   return form.taxonomy.licences.find(lic => lic.id === document.details.licence)?.shareable === true;
@@ -29,39 +29,31 @@ export { reportHazards };
 /** Public previews and every public download share this confirmed, narrow projection. */
 export function publicReportForm(form: AssessmentForm): AssessmentForm {
   const answers: Record<string, Answer> = {};
-  const allowed = [
-    "b12.riverton_city.hazards", "b22.riverton_city.hazards", "a25.riverton_city.vulnerable_groups",
-    "a25.riverton_city.custom_groups",
-  ];
-  for (const key of allowed) {
-    const answer = form.answers[key];
-    if (answer?.confirmed) answers[key] = { ...answer, sourceLink: null };
+  const groupKey = "a25.riverton_city.vulnerable_groups", futureKey = "b22.riverton_city.hazards";
+  const allowed = new Set(["b12.riverton_city.hazards", futureKey, groupKey, "a25.riverton_city.custom_groups"]);
+  for (const [key, answer] of Object.entries(form.answers)) {
+    if (answer.confirmed && (allowed.has(key) || /^b22\.medium\.[^.]+\.timescale$/.test(key)))
+      answers[key] = { ...answer, sourceLink: null };
   }
-  const groupKey = "a25.riverton_city.vulnerable_groups";
   const customGroups = answers["a25.riverton_city.custom_groups"]?.value;
   const allowedGroupIds = new Set(
     [...form.taxonomy.groupOptions, ...(Array.isArray(customGroups) ? customGroups : [])].map((group) => group.id),
   );
   if (answers[groupKey] && Array.isArray(answers[groupKey].value))
     answers[groupKey] = { ...answers[groupKey], value: answers[groupKey].value.filter((id) => allowedGroupIds.has(id)) };
-  const futureKey = "b22.riverton_city.hazards";
   if (form.answers[futureKey] && !form.answers[futureKey].confirmed)
     answers[futureKey] = { value: [], origin: "user", confirmed: true, edited: false };
-  for (const [key, answer] of Object.entries(form.answers)) {
-    if (/^b22\.medium\.[^.]+\.timescale$/.test(key) && answer.confirmed)
-      answers[key] = { ...answer, sourceLink: null };
-  }
   const risksConfirmed = form.answers["e1.riverton_city.key_risks"]?.confirmed === true;
   const keyRisks = risksConfirmed ? form.keyRisks.map((risk) => ({ ...risk, expertNote: null })) : [];
+  const riskIds = new Set(keyRisks.map((risk) => risk.id));
   const publicForm = {
     ...form, answers, keyRisks,
-    priorityRiskIds: form.priorityRiskIds.filter((id) => keyRisks.some((risk) => risk.id === id)),
+    priorityRiskIds: form.priorityRiskIds.filter((id) => riskIds.has(id)),
     documents: [], suggestions: [], adaptiveFactors: [], terms: { mappings: [], confirmed: false },
     value: <T>(key: string, fallback: T) => (answers[key]?.value ?? fallback) as T,
   };
   const hazardIds = new Set(reportHazards(publicForm).map((hazard) => hazard.id));
   const groupIds = new Set(climateReceptors(publicForm, false).map((group) => group.id));
-  const riskIds = new Set(keyRisks.map((risk) => risk.id));
   publicForm.levels = Object.fromEntries(
     Object.entries(form.levels)
       .filter(([key]) => {

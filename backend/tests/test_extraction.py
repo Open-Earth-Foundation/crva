@@ -10,7 +10,11 @@ def run_of(client, crva_id, **kwargs):
 def test_upload_then_poll_to_result(client, crva_id):
     body = upload(client, crva_id)
     job = body["jobs"][0]
-    assert job["status"] == "queued"
+    doc = body["document"]
+    assert doc["version"] == 1 and doc["file"] == "cap-2020.pdf" and not doc["checks"]
+    assert body["source"] == {"documentId": doc["documentId"], "version": 1}
+    assert job["categories"] == ["crva_risk_fields"] and job["status"] == "queued"
+    assert doc["latestRun"]["runId"] == job["runId"]
     assert job["adapter"] == {"id": "crva.risk_fields", "version": "0.1.0"}
     run = client.get(f"/extraction-runs/{job['runId']}").json()
     assert run["status"] == "completed" and run["resultRef"] == (f"extraction-result:{job['runId']}")
@@ -27,11 +31,16 @@ def test_upload_then_poll_to_result(client, crva_id):
     pages = {e["page"] for e in data["evidence"] if e["id"] in verified}
     assert run["coverage"]["pagesWithVerifiedEvidence"] == len(pages) > 0
     result = client.get(f"/extraction-runs/{job['runId']}/result").json()
-    assert result["contractVersion"] == "1"
-    assert result["runId"] == job["runId"]
-    assert result["source"]["documentId"] == body["source"]["documentId"]
-    fields = {o["fieldId"] for o in result["observations"]}
-    assert fields <= {f["fieldId"] for f in result["coverage"]["fields"]} == set(FIELD_IDS)
+    assert result["source"] == body["source"] and result["runId"] == job["runId"]
+    states = {f["fieldId"]: f["state"] for f in result["coverage"]["fields"]}
+    assert set(states) == set(FIELD_IDS)
+    assert {f for f, state in states.items() if state == "found"} == {
+        o["fieldId"] for o in result["observations"]
+    }
+    assert {o["claimEvidence"]["value"] for o in result["observations"]} == {
+        e["id"] for e in result["evidence"]
+    }
+    assert result["issues"]
 
 
 def test_results_are_independent_and_fixture_untouched(client, crva_id):

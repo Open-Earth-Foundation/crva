@@ -13,6 +13,7 @@ def load_fixture(name: str) -> Any:
     """The cached data is shared. Copy it before making request-specific changes."""
     data = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
     if name == "suggestions":
+        data = {**load_fixture("context"), **data}
         return {step: list(drafts(items)) for step, items in data.items()}
     return data
 

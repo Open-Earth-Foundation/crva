@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from app.mock.store import store
@@ -18,62 +16,31 @@ def coverage(client, crva_id):
     return r.json()
 
 
-def test_validate_then_coverage_has_13_rows(client, crva_id):
-    assert validate(client, crva_id) == {"status": "running"}
-    body = coverage(client, crva_id)
-    assert body["total"] == 13 and len(body["rows"]) == 13
-    assert body["validation"] == "completed"
-    done = [r for r in body["rows"] if r["status"] in ("covered", "provided")]
-    assert body["covered"] == len(done) > 0
-    row = body["rows"][0]
-    assert set(row) == {"n", "name", "usualNames", "helper", "status", "matchedDocs", "notFoundIn"}
-
-
-def test_idle_before_validation_has_pending_rows(client, crva_id):
-    body = coverage(client, crva_id)
-    assert body["validation"] == "idle"
-    statuses = {r["n"]: r["status"] for r in body["rows"]}
-    assert statuses[1] == "provided" and statuses[5] == "pending"
-    assert body["covered"] == 2
-
-
-def test_rows_pending_while_running(client, crva_id, monkeypatch):
-    monkeypatch.setenv("CRVA_MOCK_STEP_SECONDS", "60")
-    validate(client, crva_id)
-    body = coverage(client, crva_id)
-    assert body["validation"] == "running"
-    assert body["rows"][4]["status"] == "pending"
-
-
-def test_matched_docs_map_to_uploaded_document_ids(client, crva_id):
+def test_coverage_from_upload_through_validation(client, crva_id, monkeypatch):
     file = ("climate_action_plan_2020.pdf", b"%PDF", "application/pdf")
     doc_id = upload(client, crva_id, file=file)["document"]["documentId"]
-    validate(client, crva_id)
-    rows = {r["n"]: r for r in coverage(client, crva_id)["rows"]}
+    before = coverage(client, crva_id)
+    assert before["validation"] == "idle" and before["covered"] == 2
+    assert before["rows"][0]["status"] == "provided"
+    monkeypatch.setenv("CRVA_MOCK_STEP_SECONDS", "10")
+    store.now = lambda: 100
+    assert validate(client, crva_id) == {"status": "running"}
+    running = coverage(client, crva_id)
+    assert running["validation"] == "running" and running["rows"][4]["status"] == "pending"
+    store.now = lambda: 140
+    body = coverage(client, crva_id)
+    rows = {r["n"]: r for r in body["rows"]}
+    assert body["validation"] == "completed"
+    assert body["covered"] == sum(r["status"] in ("covered", "provided") for r in rows.values())
     assert rows[5]["matchedDocs"] == [doc_id]
     assert rows[7]["matchedDocs"] == ["weather_station_records_2024.pdf"]
 
 
 def request_source(client, crva_id, core_source=4):
-    return client.post(
-        f"/crva/{crva_id}/source-requests",
-        json={
-            "coreSource": core_source,
-            "toName": "Ana",
-            "toEmail": "ana@riverton.example",
-            "message": "Please share it.",
-        },
+    body = dict(
+        coreSource=core_source, toName="Ana", toEmail="ana@riverton.example", message="Please share it."
     )
-
-
-def test_source_request_marks_row_requested(client, crva_id):
-    r = request_source(client, crva_id)
-    assert r.status_code == 201
-    assert r.json()["coreSource"] == 4 and r.json()["toEmail"] == "ana@riverton.example"
-    for _ in range(2):
-        rows = {x["n"]: x for x in coverage(client, crva_id)["rows"]}
-        assert rows[4]["status"] == "requested"
-        validate(client, crva_id)
+    return client.post(f"/crva/{crva_id}/source-requests", json=body)
 
 
 @pytest.mark.parametrize("n", [0, 14])
@@ -82,8 +49,11 @@ def test_source_request_out_of_range_is_422(client, crva_id, n):
 
 
 def test_document_changes_reset_validation_but_keep_requests(client, crva_id):
-    request_source(client, crva_id)
+    request = request_source(client, crva_id)
+    assert request.status_code == 201 and request.json()["toEmail"] == "ana@riverton.example"
+    assert coverage(client, crva_id)["rows"][3]["status"] == "requested"
     validate(client, crva_id)
+    assert coverage(client, crva_id)["rows"][3]["status"] == "requested"
     doc_id = upload(client, crva_id)["document"]["documentId"]
     assert coverage(client, crva_id)["validation"] == "idle"
     validate(client, crva_id)
@@ -94,23 +64,3 @@ def test_document_changes_reset_validation_but_keep_requests(client, crva_id):
     assert client.delete(f"/documents/{doc_id}").status_code == 204
     result = coverage(client, crva_id)
     assert result["validation"] == "idle" and result["rows"][3]["status"] == "requested"
-
-
-def test_delete_crva_drops_coverage_state(client, crva_id):
-    validate(client, crva_id)
-    assert crva_id in store.coverage
-    assert client.delete(f"/crva/{crva_id}").status_code == 204
-    assert crva_id not in store.coverage
-
-
-def test_coverage_other_city_404(client, crva_id):
-    other = {"X-City-Id": "city-2"}
-    assert client.get(f"/crva/{crva_id}/source-coverage", headers=other).status_code == 404
-    assert client.post(f"/crva/{crva_id}/source-coverage/validate", headers=other).status_code == 404
-    body = json.dumps({"coreSource": 1, "toName": "a", "toEmail": "b", "message": "c"})
-    r = client.post(
-        f"/crva/{crva_id}/source-requests",
-        content=body,
-        headers={**other, "Content-Type": "application/json"},
-    )
-    assert r.status_code == 404

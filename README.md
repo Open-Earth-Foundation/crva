@@ -63,9 +63,12 @@ Run each suite independently from the repository root.
 ```bash
 uv run --directory ai --locked python -m pytest -q
 uv run --directory backend --locked pytest -q
+uv run --directory backend --locked --with-requirements tests/contract/requirements.txt python -m pytest -q tests/contract/schema.py
 uv run --directory backend --locked black --check app scripts tests ../ai/crva_ai ../ai/tests
 npm --prefix frontend run verify
 ```
+
+The separate schema check runs Schemathesis against the same app. To update its test dependencies, run `uv pip compile --universal --python-version 3.12 --no-annotate --no-header backend/tests/contract/requirements.in -o backend/tests/contract/requirements.txt`.
 
 After a route or schema change, run the command below and commit changes to `contracts/crva.ts`. It uses uv to export the current FastAPI schema to `contracts/crva.openapi.json` before generating types. The JSON file stays local.
 
