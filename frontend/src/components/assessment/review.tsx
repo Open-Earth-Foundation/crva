@@ -16,9 +16,10 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
   const oldest = Math.min(...years);
   const newest = Math.max(...years);
   const old = new Date().getFullYear() - oldest >= 10;
-  const draftKeys = (id: string) => progress.unconfirmed.filter((key) => key[0] === id.toLowerCase());
+  const drafts = Object.groupBy(progress.unconfirmed, key => key[0].toUpperCase());
+  const keys = confirmPart ? drafts[confirmPart] ?? [] : [];
   const optional = Array.from(optionalSteps);
-  const keys = confirmPart ? draftKeys(confirmPart) : [];
+  const added = optional.filter(step => progress.complete.includes(step)).length;
   return (
     <>
       <StepHeading title={t("review-your-crva")} lead={t("check-your-answers-then-generate-the-crva")} />
@@ -66,20 +67,14 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
         <section className="field-card">
           <h2>
             {t("optional-items")}{" "}
-            {optional.every((s) => progress.complete.includes(s)) ? t("all-added") : t("you-can-add-later")}
+            {added === optional.length ? t("all-added") : t("you-can-add-later")}
           </h2>
           <p className="muted">{t("these-steps-support-the-full-c40-guideline-you")}</p>
           <details>
-            <summary>
-              {t("view-optional-steps")}{optional.filter((s) => progress.complete.includes(s)).length}/
-              {optional.length})
-            </summary>
+            <summary>{t("view-optional-steps")}{added}/{optional.length})</summary>
             {optional.map((s) => (
               <div key={s} className="field-title">
-                <span>
-                  {progress.complete.includes(s) ? "✓ " : ""}
-                  {stepNames[s]}
-                </span>
+                <span>{progress.complete.includes(s) && "✓ "}{stepNames[s]}</span>
                 <button className="link" onClick={() => form.go(s)}>
                   {progress.complete.includes(s) ? t("edit-2") : t("add")} →
                 </button>
@@ -93,20 +88,20 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
           <h2 id="review-confirmations-heading">{t("answers-to-confirm")}</h2>
           <p className="muted">{t("review-these-proposed-answers-before-preparing-your-crva")}</p>
           <ul className={styles.draftReview}>
-            {progress.progress.filter((part) => draftKeys(part.id).length > 0)
-              .map((part) => {
-                const count = draftKeys(part.id).length;
-                return (
-                  <li key={part.id}>
-                    <span>{part.id} · {part.title}</span>
-                    <button type="button" className="secondary"
-                      aria-label={t("review-draft-for", { value1: count, value2: count === 1 ? "" : "s", title: part.title })}
-                      onClick={() => setConfirmPart(part.id)}>
-                      {t("review")} {count} {t("draft")}{count === 1 ? "" : "s"}
-                    </button>
-                  </li>
-                );
-              })}
+            {progress.progress.map(part => {
+              const count = drafts[part.id]?.length;
+              if (!count) return null;
+              return (
+                <li key={part.id}>
+                  <span>{part.id} · {part.title}</span>
+                  <button type="button" className="secondary"
+                    aria-label={t("review-draft-for", { value1: count, value2: count === 1 ? "" : "s", title: part.title })}
+                    onClick={() => setConfirmPart(part.id)}>
+                    {t("review")} {count} {t("draft")}{count === 1 ? "" : "s"}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

@@ -7,7 +7,7 @@ import { downloadFile } from "@/lib/download";
 import { Dialog } from "@/components/dialog";
 import type { Crva } from "@/api/client";
 import { sourcesApi } from "@/api/sources-api";
-import { createDemoSourceFile, providedSourceDownload } from "@/lib/crva/sources-demo";
+import { createDemoSourceFile, demoFiles, providedSourceDownload } from "@/lib/crva/sources-demo";
 import {
   calculateSourceCoverage, MAX_SOURCE_DOCUMENTS, sourceDetailsComplete, sourceFileIssue, sourceWarnings,
   type SourceCoverage, type SourceDetails, type SourceDocument,
@@ -16,7 +16,7 @@ import { assessmentMode, type Taxonomy } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
-import { Icon, Tag, shortSource, fileSize, documentName } from "./shared";
+import { Icon, SourceTable, Tag, shortSource, fileSize, documentName } from "./shared";
 import { SourceChecklist } from "./checklist";
 import { DetailsEditor, RequestEditor } from "./editors";
 import { i18n } from "@/i18n";
@@ -26,16 +26,10 @@ const t = i18n.getFixedT(null, "sources");
 type PendingSource = { id: string; file: File; details: SourceDetails };
 type Modal =
   | { kind: "upload" }
-  | { kind: "details"; pendingId: string; file: File; details: SourceDetails }
+  | { kind: "details"; source: PendingSource }
   | { kind: "edit"; document: SourceDocument }
   | { kind: "remove"; document: SourceDocument }
   | { kind: "request"; source: SourceCoverage["rows"][number] };
-
-const EMPTY_DETAILS: SourceDetails = { title: "", publisher: "", year: null, area: "", language: "", licence: "", covers: [] };
-const DEMO_FILES = [
-  "climate_action_plan_2020.pdf", "heat_health_report.pdf", "weather_station_records_2024.pdf",
-  "climate_projections_2022.pdf", "public_transport_2021.pdf", "social_vulnerability_index.pdf",
-];
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : t("something-went-wrong-please-try-again");
@@ -117,38 +111,42 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     return () => window.clearTimeout(timer);
   }, [running, pollExpired]);
 
-  function show(next: Modal) {
+  function show(next: Modal | null) {
     setError(null);
     setModal(next);
   }
   function close() {
-    if (!busy) {
-      setModal(null);
-      setError(null);
-    }
+    if (!busy) show(null);
   }
 
   function selectFiles(files: File[]) {
-    const issues = files.map(sourceFileIssue).filter(Boolean);
-    const valid = files.filter((file) => !sourceFileIssue(file));
+    const issues: string[] = [], valid: PendingSource[] = [];
+    for (const file of files) {
+      const issue = sourceFileIssue(file);
+      if (issue) issues.push(issue);
+      else valid.push({ id: crypto.randomUUID(), file, details: { covers: [] } });
+    }
     if (documents.length + pending.length + valid.length > MAX_SOURCE_DOCUMENTS) {
       setError(t("an-assessment-can-hold-at-most-documents-remove", { MAX_SOURCE_DOCUMENTS }));
       return;
     }
-    setPending((previous) => [
-      ...previous,
-      ...valid.map((file) => ({ id: crypto.randomUUID(), file, details: { ...EMPTY_DETAILS, covers: [] } })),
-    ]);
+    setPending(previous => [...previous, ...valid]);
     setError(issues.length ? issues.join(" ") : null);
     if (valid.length) setModal({ kind: "upload" });
   }
 
-  function handleDrop(event: DragEvent<HTMLElement>) {
-    event.preventDefault();
-    event.stopPropagation();
-    setDragging(false);
-    if (!busy && !documentsQuery.isPending) selectFiles(Array.from(event.dataTransfer.files));
-  }
+  const dropHandlers = {
+    onDragOver(event: DragEvent) { event.preventDefault(); setDragging(true); },
+    onDragLeave(event: DragEvent) {
+      if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setDragging(false);
+    },
+    onDrop(event: DragEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      setDragging(false);
+      if (!busy && !documentsQuery.isPending) selectFiles(Array.from(event.dataTransfer.files));
+    },
+  };
 
   function updateDocuments(update: (previous: SourceDocument[]) => SourceDocument[]) {
     queryClient.setQueryData<SourceDocument[]>(documentKey, (previous = []) => update(previous));
@@ -187,7 +185,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
 
   async function saveDetails(details: SourceDetails) {
     if (modal?.kind === "details") {
-      setPending((previous) => previous.map((item) => (item.id === modal.pendingId ? { ...item, details } : item)));
+      setPending((previous) => previous.map((item) => (item.id === modal.source.id ? { ...item, details } : item)));
       setModal({ kind: "upload" });
       return;
     }
@@ -221,18 +219,23 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     setNotice(t("demo-source-downloaded"));
   }
 
-  const checked = documents.map(document => ({ document, warnings: sourceWarnings(document) }));
-  const validCount = checked.filter(item => !item.warnings.length).length;
   const rows = new Map(coverage.rows.map(row => [row.n, row]));
+  const checked = documents.map(document => ({
+    document, warnings: sourceWarnings(document),
+    declarations: document.details.covers.map(number => {
+      const row = rows.get(number);
+      const missing = row?.notFoundIn.includes(document.documentId);
+      const matched = row?.matchedDocs.includes(document.documentId);
+      return { number, name: shortSource(row?.name ?? t("source")), missing, matched };
+    }),
+  }));
+  const validCount = checked.filter(item => !item.warnings.length).length;
   function coverageMessage() {
     if (!clima) return "";
     if (running) return t("demo-coverage-check-running");
     if (validationPending) return t("to-validate", { documentsCount: documents.length });
     if (coverage.rows.some(row => row.status === "notFound")) return t("some-declarations-have-no-demo-match-review-them");
-    const unverified = documents.some(({ documentId, details }) => details.covers.some(number => {
-      const row = rows.get(number);
-      return !row?.matchedDocs.includes(documentId) && !row?.notFoundIn.includes(documentId);
-    }));
+    const unverified = checked.some(item => item.declarations.some(d => !d.matched && !d.missing));
     return unverified ? t("some-declarations-are-unverified-review-them-or-continue") : t("declared-sources-matched-in-the-demo-data");
   }
 
@@ -240,7 +243,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     <div className={styles.page}>
       <nav className={styles.crumb} aria-label={t("breadcrumb")}>
         <span>
-          <button className={styles.link} onClick={onExit}>{t("crva-hub")}</button>
+          <button className="link" onClick={onExit}>{t("crva-hub")}</button>
           <span className={styles.muted}> / {crva.title} {t("sources")}</span>
         </span>
         <span className={styles.small}>{clima ? t("with-clima") : t("without-ai")}</span>
@@ -253,11 +256,11 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
             {clima ? t("its-details-are-validated-as-you-add-it") : t("each-document-is-validated-as-you-add-it")}
           </p>
         </header>
-        {notice && (<span className={styles.sr} role="status">{notice}</span>)}
+        {notice && (<span className="sr-only" role="status">{notice}</span>)}
         {(documentsQuery.isError || coverageQuery.isError) && (
           <div className={styles.error} role="alert">
             <span>{t("couldnt-load-your-sources")} {errorText(documentsQuery.error || coverageQuery.error)}</span>
-            <button className={styles.secondary} onClick={() => { void documentsQuery.refetch(); void coverageQuery.refetch(); }}>
+            <button className="secondary" onClick={() => { void documentsQuery.refetch(); void coverageQuery.refetch(); }}>
               {t("try-again")}
             </button>
           </div>
@@ -266,35 +269,33 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
         {pollExpired && (
           <div className={styles.error} role="alert">
             <span>{t("this-check-is-taking-longer-than-expected-your")}</span>
-            <button className={styles.secondary} onClick={() => { setPollExpired(false); void coverageQuery.refetch(); }}>
+            <button className="secondary" onClick={() => { setPollExpired(false); void coverageQuery.refetch(); }}>
               {t("check-again")}
             </button>
-            <button className={styles.secondary} disabled={busy} onClick={validate}>{t("restart-validation")}</button>
+            <button className="secondary" disabled={busy} onClick={validate}>{t("restart-validation")}</button>
           </div>
         )}
-        <section className={styles.card} aria-labelledby="sources-documents-heading">
-          <div className={styles.row}>
+        <section className="field-card" aria-labelledby="sources-documents-heading">
+          <div className="field-title">
             <h2 id="sources-documents-heading">{t("your-documents")}</h2>
             <div className={styles.actions}>
               {clima && documents.length > 0 && (
-                <button className={styles.secondary} onClick={validate} disabled={busy || (running && !pollExpired) || !validationPending}>
+                <button className="secondary" onClick={validate} disabled={busy || (running && !pollExpired) || !validationPending}>
                   {running && !pollExpired ? (<><span className={styles.spinner} /> {t("validating")}</>) : (t("validate-source-coverage"))}
                 </button>
               )}
               <span className={styles.tip} tabIndex={ready ? undefined : 0} title={ready ? undefined : startTip}
                 aria-label={ready ? undefined : startTip}>
-                <button className={styles.primary} onClick={onContinue} disabled={!ready || busy}
+                <button className="primary" onClick={onContinue} disabled={!ready || busy}
                   aria-describedby={ready ? undefined : "sources-start-tip"}>
                   {t("start-with-what-i-have")}
                 </button>
               </span>
-              {!ready && (<span className={styles.sr} id="sources-start-tip">{startTip}</span>)}
+              {!ready && (<span className="sr-only" id="sources-start-tip">{startTip}</span>)}
             </div>
           </div>
-          <label className={`${styles.dropzone} ${dragging ? styles.dragging : ""}`}
-            onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
-            onDrop={handleDrop}>
-            <input ref={fileInput} className={styles.sr} type="file" multiple accept=".pdf,application/pdf"
+          <label className={`${styles.dropzone} ${dragging ? styles.dragging : ""}`} {...dropHandlers}>
+            <input ref={fileInput} className="sr-only" type="file" multiple accept=".pdf,application/pdf"
               disabled={busy || documentsQuery.isPending} aria-label={t("upload-your-documents")}
               onChange={(event) => { selectFiles(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
             <Icon name="upload" />
@@ -308,112 +309,85 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
                 {validCount} {t("of")} {documents.length} {t("document")}{documents.length === 1 ? "" : "s"} {t("valid")}
                 {coverageMessage()}
               </p>
-              <p className={styles.tableHint} id="sources-document-table-hint">{t("swipe-or-scroll-sideways-for-coverage-and-document")}</p>
-              <div className={styles.tableScroll} role="region" aria-label={t("your-documents-table")}
-                aria-describedby="sources-document-table-hint" tabIndex={0}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>{t("document-2")}</th>
-                      <th>{t("source-details")}</th>
-                      <th>{t("covers")}</th>
-                      <th><span className={styles.sr}>{t("actions")}</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {checked.map(({ document, warnings }) => (
-                      <tr key={document.documentId}>
-                        <td>
-                          <div className={styles.documentTitle}>
-                            <Icon name="file" />
-                            <span>
-                              {documentName(document)}
-                              <span className={styles.fileName}>{document.file}</span>
-                            </span>
-                          </div>
-                        </td>
-                        <td>
-                          {warnings.length ? (
-                            warnings.map((warning) => (<Tag key={warning} status="warn">{warning}</Tag>))
-                          ) : (<Tag status="ok">{t("valid-2")}</Tag>)}
-                        </td>
-                        <td>
-                          <div className={styles.coverList}>
-                            {running ? (<span className={styles.small}><span className={styles.spinner} /> {t("checking-sources")}</span>) : (
-                              <>
-                                {document.details.covers.map((number) => {
-                                  const row = rows.get(number);
-                                  const missing = row?.notFoundIn.includes(document.documentId);
-                                  const matched = row?.matchedDocs.includes(document.documentId);
-                                  return (
-                                    <div key={number}>
-                                      {number} · {shortSource(row?.name ?? t("source"))}
-                                      {clima && !validationPending &&
-                                        (missing ? (<>{" "}<Tag status="warn">{t("not-found-in-demo-result")}</Tag></>) : matched ? (
-                                          <span className={styles.found} aria-label={t("matched-in-demo-data")}>
-                                            {" "}
-                                            ✓
-                                          </span>
-                                        ) : (<Tag status="warn">{t("not-verified")}</Tag>))}
-                                    </div>
-                                  );
-                                })}
-                                {clima && validationPending && (<span className={styles.muted}>{t("not-validated-yet")}</span>)}
-                              </>
-                            )}
-                            {clima && document.latestRun?.status === "failed" && (
-                              <Tag status="warn">
-                                {t("document-reading-failed")}{" "}
-                                {document.latestRun.error || t("remove-and-upload-the-document-again-to-retry")}
-                              </Tag>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <div className={styles.documentActions}>
-                            <button className={styles.secondary} disabled={busy || running}
-                              aria-label={t("edit-details-for", { value1: documentName(document) })}
-                              onClick={() => show({ kind: "edit", document })}>
-                              {t("edit-details")}
-                            </button>
-                            <button className={`${styles.secondary} ${styles.danger}`} disabled={busy || running}
-                              aria-label={t("remove", { value1: documentName(document) })}
-                              onClick={() => show({ kind: "remove", document })}>
-                              <Icon name="trash" /> {t("remove-2")}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <SourceTable label={t("your-documents-table")} hint={t("swipe-or-scroll-sideways-for-coverage-and-document")}
+                headers={[t("document-2"), t("source-details"), t("covers"), <span key="actions" className="sr-only">{t("actions")}</span>]}>
+                {checked.map(({ document, warnings, declarations }) => (
+                  <tr key={document.documentId}>
+                    <td>
+                      <div className={styles.documentTitle}>
+                        <Icon name="file" />
+                        <span>
+                          {documentName(document)}
+                          <span className={styles.fileName}>{document.file}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      {warnings.length ? (
+                        warnings.map((warning) => (<Tag key={warning} status="warn">{warning}</Tag>))
+                      ) : (<Tag status="ok">{t("valid-2")}</Tag>)}
+                    </td>
+                    <td>
+                      <div className={styles.coverList}>
+                        {running ? (<span className={styles.small}><span className={styles.spinner} /> {t("checking-sources")}</span>) : (
+                          <>
+                            {declarations.map(({ number, name, missing, matched }) => (
+                              <div key={number}>
+                                {number} · {name}{" "}
+                                {clima && !validationPending && (matched && !missing
+                                  ? <span className={styles.found} aria-label={t("matched-in-demo-data")}>✓</span>
+                                  : <Tag status="warn">{missing ? t("not-found-in-demo-result") : t("not-verified")}</Tag>)}
+                              </div>
+                            ))}
+                            {clima && validationPending && (<span className={styles.muted}>{t("not-validated-yet")}</span>)}
+                          </>
+                        )}
+                        {clima && document.latestRun?.status === "failed" && (
+                          <Tag status="warn">
+                            {t("document-reading-failed")}{" "}
+                            {document.latestRun.error || t("remove-and-upload-the-document-again-to-retry")}
+                          </Tag>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <div className={styles.documentActions}>
+                        <button className="secondary" disabled={busy || running}
+                          aria-label={t("edit-details-for", { value1: documentName(document) })}
+                          onClick={() => show({ kind: "edit", document })}>
+                          {t("edit-details")}
+                        </button>
+                        <button className={`secondary ${styles.danger}`} disabled={busy || running}
+                          aria-label={t("remove", { value1: documentName(document) })}
+                          onClick={() => show({ kind: "remove", document })}>
+                          <Icon name="trash" /> {t("remove-2")}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </SourceTable>
             </>
           )}
-          <button className={`${styles.link} ${styles.demoEntry}`} onClick={() => show({ kind: "upload" })}>
+          <button className={`link ${styles.demoEntry}`} onClick={() => show({ kind: "upload" })}>
             {t("demo-only-try-sample-documents")}
           </button>
         </section>
         <SourceChecklist coverage={coverage} documents={documents} clima={clima} download={download}
           onRequest={(source) => show({ kind: "request", source })} />
         <nav className={styles.navigation} aria-label={t("step-navigation")}>
-          <button className={styles.secondary} onClick={onExit}>{t("back-2")}</button>
+          <button className="secondary" onClick={onExit}>{t("back-2")}</button>
         </nav>
       </main>
       {modal?.kind === "upload" && (
         <Dialog title={t("add-sources-and-edit-their-details")} onClose={close} className={styles.dialog}>
-          <div className={`${styles.uploadArea} ${dragging ? styles.dragging : ""}`} role="group" aria-label={t("upload-files")}
-            onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={(event) => {
-              if (
-                !(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)
-              )
-                setDragging(false); }} onDrop={handleDrop}>
+          <div className={`${styles.uploadArea} ${dragging ? styles.dragging : ""}`} role="group" aria-label={t("upload-files")} {...dropHandlers}>
             <p className={styles.small}>
               {t("add-each-documents-details-and-the-essential-sources")}
               {clima ? ". Then run the demo coverage check against Riverton sample results; your PDF is not read by AI." : "."}
             </p>
             {!pending.length ? (
-              <button className={styles.dialogDrop} disabled={busy} onClick={() => fileInput.current?.click()}>
+              <button className={`secondary ${styles.dialogDrop}`} disabled={busy} onClick={() => fileInput.current?.click()}>
                 <Icon name="upload" /> {t("click-or-drag-to-upload-your-file")}
               </button>
             ) : (
@@ -428,8 +402,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
                       <Tag status={sourceDetailsComplete(source.details) ? "ok" : "warn"}>
                         {sourceDetailsComplete(source.details) ? t("details-complete") : t("details-needed")}
                       </Tag>
-                      <button className={styles.secondary} disabled={busy} aria-label={t("edit-details-for-2", { name: source.file.name })}
-                        onClick={() => show({ kind: "details", pendingId: source.id, file: source.file, details: source.details }) }
+                      <button className="secondary" disabled={busy} aria-label={t("edit-details-for-2", { name: source.file.name })}
+                        onClick={() => show({ kind: "details", source }) }
                       >
                         {t("edit-details")}
                       </button>
@@ -445,24 +419,24 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
             <p className={styles.small}>{t("pdf-maximum-size-20-mb-per-document")}</p>
             <div className={styles.demo}>
               <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
-              <button className={styles.secondary} disabled={busy || documents.length + pending.length >= MAX_SOURCE_DOCUMENTS}
+              <button className="secondary" disabled={busy || documents.length + pending.length >= MAX_SOURCE_DOCUMENTS}
                 onClick={() => {
                   const used = new Set([...documents.map((document) => document.file), ...pending.map((source) => source.file.name)]);
-                  selectFiles(DEMO_FILES.filter((file) => !used.has(file)).slice(0, 3).map(createDemoSourceFile)); }}>
+                  const capacity = MAX_SOURCE_DOCUMENTS - documents.length - pending.length;
+                  selectFiles(demoFiles.filter(file => !used.has(file)).slice(0, Math.min(3, capacity)).map(createDemoSourceFile));
+                }}>
                 {t("use-demo-documents")}
               </button>
             </div>
             {pending.length > 0 && (
-              <button className={styles.link} disabled={busy} onClick={() => fileInput.current?.click()}>{t("add-another-pdf")}</button>
+              <button className="link" disabled={busy} onClick={() => fileInput.current?.click()}>{t("add-another-pdf")}</button>
             )}
             {error && (<p className={styles.error} role="alert">{error}</p>)}
-            <div className={styles.dialogActions}>
-              <button className={styles.secondary} disabled={busy} onClick={() => {
-                  setPending([]);
-                  close(); }}>
+            <div className="actions">
+              <button className="secondary" disabled={busy} onClick={() => { setPending([]); close(); }}>
                 {t("cancel")}
               </button>
-              <button className={styles.primary}
+              <button className="primary"
                 disabled={ busy || !pending.length || !pending.every((source) => sourceDetailsComplete(source.details)) }
                 onClick={addSources}>
                 {busy ? t("adding-sources") : t("add-sources")}
@@ -472,11 +446,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
         </Dialog>
       )}
       {(modal?.kind === "details" || modal?.kind === "edit") && (
-        <DetailsEditor key={modal.kind === "details" ? modal.pendingId : modal.document.documentId}
-          file={modal.kind === "details" ? modal.file : undefined}
-          fileName={modal.kind === "details" ? modal.file.name : modal.document.file}
-          initial={modal.kind === "details" ? modal.details : modal.document.details} taxonomy={taxonomy} clima={clima}
-          busy={busy} error={error} pending={modal.kind === "details"} onClose={close}
+        <DetailsEditor source={modal.kind === "details" ? modal.source : modal.document}
+          taxonomy={taxonomy} clima={clima} busy={busy} error={error} onClose={close}
           onBack={() => (modal.kind === "details" ? show({ kind: "upload" }) : close())} onSave={saveDetails} />
       )}
       {modal?.kind === "remove" && (
@@ -486,9 +457,9 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
             {clima ? t("review-any-answers-that-relied-on-it-this") : ""}
           </p>
           {error && (<p className={styles.error} role="alert">{error}</p>)}
-          <div className={styles.dialogActions}>
-            <button className={styles.secondary} disabled={busy} onClick={close}>{t("cancel")}</button>
-            <button className={styles.removeButton} disabled={busy} onClick={removeDocument}>
+          <div className="actions">
+            <button className="secondary" disabled={busy} onClick={close}>{t("cancel")}</button>
+            <button className={`primary ${styles.removeButton}`} disabled={busy} onClick={removeDocument}>
               {busy ? t("removing") : t("remove-document")}
             </button>
           </div>

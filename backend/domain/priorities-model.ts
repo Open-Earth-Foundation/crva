@@ -43,10 +43,8 @@ export function reassessRiskChanges(inputs: Inputs, risks: Risk[]): Inputs {
     const answers = { ...next.answers, [historyKey]: userAnswer([...history, archived]) };
     for (const field of fields) {
       if (!answers[field]) continue;
-      answers[field] =
-        field === `${prefix}.description`
-          ? { ...userAnswer(answers[field].value, answers[field]), sourceLink: undefined }
-          : { ...userAnswer("", answers[field]), sourceLink: undefined };
+      const value = field === `${prefix}.description` ? answers[field].value : "";
+      answers[field] = { ...userAnswer(value, answers[field]), sourceLink: undefined };
     }
     next = { ...next, answers, keyRisks: next.keyRisks.map((item) => (item.id === risk.id ? { ...item, expertNote: null } : item)) };
     for (const period of ["today", "in_2050"])

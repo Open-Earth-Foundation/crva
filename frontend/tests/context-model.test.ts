@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createDemoSourceFile, demoSourceDetails } from "@/lib/crva/sources-demo";
+import { details } from "./fixtures/source";
 import { contextDemo } from "@/lib/crva/context-demo";
 import { contextComplete } from "@domain/context-progress";
 import { customGroupId, populationFigureIssue } from "@domain/context-model";
@@ -7,6 +9,15 @@ import { makeForm } from "./fixtures/context";
 afterEach(() => vi.restoreAllMocks());
 
 describe("context demo and completion", () => {
+  it("uses the sample PDF metadata without overwriting city edits", () => {
+    const file = createDemoSourceFile("public_transport_2021.pdf");
+    expect(file.type).toBe("application/pdf");
+    expect(file.size).toBeGreaterThan(300);
+    const { taxonomy } = makeForm("a1");
+    expect(demoSourceDetails(file.name, { covers: [] }, taxonomy)).toMatchObject({ licence: "internal", covers: [6, 9] });
+    expect(demoSourceDetails(file.name, details, taxonomy)).toEqual(details);
+  });
+
   it("fills the current manual step locally while preserving existing edits", () => {
     const fetch = vi.spyOn(globalThis, "fetch");
     const form = makeForm("a22");

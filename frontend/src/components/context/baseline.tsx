@@ -77,9 +77,9 @@ export function Baseline({ form }: { form: AssessmentForm }) {
           </table>
         </div>
         <div>
-          <button className="secondary"
-            onClick={() => form.set(teamKey, [...team, { id: crypto.randomUUID(), name: "", occupation: "", role: "Member" }]) }
-          >
+          <button className="secondary" onClick={() => form.set(teamKey, [
+            ...team, { id: crypto.randomUUID(), name: "", occupation: "", role: "Member" },
+          ])}>
             {t("add-team-member")}
           </button>
         </div>
@@ -126,13 +126,8 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
   function add() {
     const text = term.trim();
     if (!text || mappings.some((item) => item.term.toLowerCase() === text.toLowerCase())) return;
-    updateTerms({
-      confirmed: false,
-      mappings: [
-        ...mappings,
-        { term: text, ipccTerm: null, kind: "riskConcept", status: "choose", where: { documentId: null, page: null } },
-      ],
-    });
+    const item: Mapping = { term: text, ipccTerm: null, kind: "riskConcept", status: "choose", where: { documentId: null, page: null } };
+    updateTerms({ confirmed: false, mappings: [...mappings, item] });
     setTerm("");
   }
   async function scan() {
@@ -141,14 +136,16 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
     try {
       const data = await result(crvaClient(form.cityId).POST("/terms/map", { body: { crvaId: form.crva.id } }));
       const current = latestTerms.current;
-      const existing = new Set(current.mappings.map((mapping) => mapping.term.toLowerCase()));
-      const added = data.filter((mapping) => {
-        const key = mapping.term.toLowerCase();
-        if (existing.has(key)) return false;
-        existing.add(key);
-        return true;
-      });
-      updateTerms({ confirmed: current.confirmed && added.length === 0, mappings: [...current.mappings, ...added] });
+      // Prefer local edits made during the scan.
+      const known = new Set(current.mappings.map(item => item.term.toLowerCase()));
+      const merged = [...current.mappings];
+      for (const item of data) {
+        const key = item.term.toLowerCase();
+        if (!known.has(key)) merged.push(item);
+        known.add(key);
+      }
+      const confirmed = current.confirmed && merged.length === current.mappings.length;
+      updateTerms({ confirmed, mappings: merged });
       form.set(`a1.${CONTEXT_AREA}.terms_scanned`, true);
     } catch {
       setError(t("couldnt-scan-the-documents-try-again-or-add"));
@@ -227,13 +224,9 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
                       {options.map((option) => (<option key={option.id} value={option.id}>{option.label}</option>))}
                     </select>
                   </td>
-                  {manual && (
-                    <td>
-                      {mapping.ipccTerm ? (
-                        <span className="muted">{form.terms.confirmed ? t("confirmed") : t("matched-review-and-confirm")}</span>
-                      ) : (<span className={styles.warning}>{t("needs-your-choice")}</span>)}
-                    </td>
-                  )}
+                  {manual && <td className={mapping.ipccTerm ? "muted" : styles.warning}>
+                    {!mapping.ipccTerm ? t("needs-your-choice") : form.terms.confirmed ? t("confirmed") : t("matched-review-and-confirm")}
+                  </td>}
                 </tr>
               ))}
             </tbody>

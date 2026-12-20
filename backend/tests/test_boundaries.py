@@ -59,3 +59,45 @@ def test_unusable_extraction_does_not_fall_back_to_sample_draft(client, crva_id,
     items = client.get(f"/crva/{crva_id}/suggestions?step=a1").json()["items"]
     field = next(i for i in items if i["key"].endswith(".description"))
     assert field["noEvidence"] and field["citation"] is None and field["value"] is None
+
+
+def test_other_city_cannot_read_or_change_an_assessment(client, raw_client, crva_id):
+    root = f"/crva/{crva_id}"
+    uploaded = upload(client, crva_id)
+    doc = "/documents/" + uploaded["document"]["documentId"]
+    run = "/extraction-runs/" + uploaded["jobs"][0]["runId"]
+    assert client.post(root + "/generate").json()["version"] == 1
+    assert raw_client.get(root + "/answers?step=a1").status_code == 401
+    other = {"X-City-Id": "other"}
+    assert client.get("/crva", headers=other).json() == []
+    reads = [
+        "",
+        "/suggestions?step=a1",
+        "/answers?step=a1",
+        "/levels",
+        "/adaptive-factors",
+        "/key-risks",
+        "/priority-risks",
+        "/terms",
+        "/documents",
+        "/source-coverage",
+        "/versions",
+        "/versions/1",
+    ]
+    for url in [doc, run, run + "/result", *(root + path for path in reads)]:
+        assert client.get(url, headers=other).status_code == 404, url
+    for url in (root, doc):
+        assert client.delete(url, headers=other).status_code == 404
+        assert client.patch(url, headers=other, json={"title": "Changed"}).status_code == 404
+    for path in ("generate", "ready-to-report", "source-coverage/validate"):
+        assert client.post(f"{root}/{path}", headers=other).status_code == 404
+    request = {"coreSource": 1, "toName": "a", "toEmail": "b", "message": "c"}
+    assert client.post(root + "/source-requests", headers=other, json=request).status_code == 404
+    for path, body in {
+        "key-risks": [],
+        "adaptive-factors": [],
+        "terms": {"mappings": [], "confirmed": True},
+        "answers?step=a1": {},
+        "levels/b12.heat.likelihood": {"value": "low"},
+    }.items():
+        assert client.put(f"{root}/{path}", headers=other, json=body).status_code == 404, path

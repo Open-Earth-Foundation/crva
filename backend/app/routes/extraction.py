@@ -21,8 +21,13 @@ def current_status(run: dict) -> str:
     return run_status(store.now() - run["created_at"], step_seconds(sc), sc)
 
 
-def run_error(run: dict) -> str | None:
-    return FAILED_MESSAGE if current_status(run) == "failed" else None
+def run_summary(run: dict) -> dict:
+    status = current_status(run)
+    return {
+        "run_id": run["run_id"],
+        "status": status,
+        "error": FAILED_MESSAGE if status == "failed" else None,
+    }
 
 
 def build_result(run: dict) -> dict[str, Any]:
@@ -38,19 +43,16 @@ def build_result(run: dict) -> dict[str, Any]:
 
 def build_run(run: dict) -> dict[str, Any]:
     """The run payload; counts and coverage appear once the run is completed."""
-    status = current_status(run)
     payload: dict[str, Any] = {
-        "run_id": run["run_id"],
+        **run_summary(run),
         "source": {"document_id": run["document_id"], "version": run["version"]},
         "adapter": run["adapter"],
-        "status": status,
-        "error": run_error(run),
         "result_ref": None,
         "review_required": False,
         "counts": None,
         "coverage": None,
     }
-    if status != "completed":
+    if payload["status"] != "completed":
         return payload
     result = build_result(run)
     observations = result["observations"]
@@ -96,7 +98,7 @@ async def get_result(run_id: str, city: str = Depends(city_id)) -> dict:
     run = get_owned_run(run_id, city)
     status = current_status(run)
     if status == "failed":
-        raise HTTPException(status_code=409, detail=run_error(run))
+        raise HTTPException(status_code=409, detail=FAILED_MESSAGE)
     if status != "completed":
         raise HTTPException(status_code=409, detail=f"Extraction run is {status}, not completed")
     return build_result(run)

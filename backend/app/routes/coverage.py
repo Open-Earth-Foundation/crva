@@ -3,11 +3,10 @@
 from fastapi import APIRouter, Depends
 
 from app.contract.coverage import SourceCoverage, SourceRequest, ValidationAccepted
-from app.deps import city_id
 from app.mock.fixtures.loader import load_fixture
 from app.mock.scenarios import Scenario, run_status, scenario, step_seconds
 from app.mock.store import store
-from app.routes.assessment import get_owned_crva
+from app.routes.assessment import OwnedId
 
 router = APIRouter(tags=["coverage"])
 
@@ -60,10 +59,7 @@ def build_coverage(crva_id: str) -> dict:
 
 
 @router.post("/crva/{crva_id}/source-coverage/validate", response_model=ValidationAccepted, status_code=202)
-async def validate_coverage(
-    crva_id: str, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> dict:
-    get_owned_crva(crva_id, city)
+async def validate_coverage(crva_id: OwnedId, sc: Scenario = Depends(scenario)) -> dict:
     state = coverage_state(crva_id)
     state["started_at"] = store.now()
     state["scenario"] = sc
@@ -71,15 +67,11 @@ async def validate_coverage(
 
 
 @router.get("/crva/{crva_id}/source-coverage", response_model=SourceCoverage)
-async def get_coverage(crva_id: str, city: str = Depends(city_id)) -> dict:
-    get_owned_crva(crva_id, city)
+async def get_coverage(crva_id: OwnedId) -> dict:
     return build_coverage(crva_id)
 
 
 @router.post("/crva/{crva_id}/source-requests", response_model=SourceRequest, status_code=201)
-async def create_source_request(
-    crva_id: str, body: SourceRequest, city: str = Depends(city_id)
-) -> SourceRequest:
-    get_owned_crva(crva_id, city)
+async def create_source_request(crva_id: OwnedId, body: SourceRequest) -> SourceRequest:
     coverage_state(crva_id)["requested"].add(body.core_source)
     return body

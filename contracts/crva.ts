@@ -2257,8 +2257,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                crva_id: string;
                 key: string;
+                crva_id: string;
             };
             cookie?: never;
         };
@@ -2617,8 +2617,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                crva_id: string;
                 version: number;
+                crva_id: string;
             };
             cookie?: never;
         };
