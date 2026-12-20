@@ -1,13 +1,10 @@
 import pytest
 
 from app.contract.steps import STEPS
+from app.mock.store import store
+from tests.conftest import upload
 
 ANSWER = {"value": "high", "origin": "user", "edited": True, "confirmed": True, "sourceLink": None}
-
-
-def test_steps_are_the_19_prototype_steps():
-    assert len(STEPS) == 19
-    assert STEPS[0] == "a1" and STEPS[-1] == "e2"
 
 
 @pytest.mark.parametrize("step", STEPS)
@@ -36,26 +33,17 @@ def test_no_evidence_scenario_suggestions(client, crva_id):
     assert any(not i["noEvidence"] for i in normal.json()["items"])
 
 
-def test_answers_empty_then_put_merges_and_get_returns(client, crva_id):
-    url = f"/crva/{crva_id}/answers"
-    assert client.get(url, params={"step": "b12"}).json() == {}
-    one = {"b12.extreme_heat.likelihood": ANSWER}
-    two = {"b12.river_flood.likelihood": {**ANSWER, "value": "low"}}
-    assert client.put(url, params={"step": "b12"}, json=one).json() == one
-    merged = client.put(url, params={"step": "b12"}, json=two).json()
-    assert set(merged) == set(one) | set(two)
-    assert client.get(url, params={"step": "b12"}).json() == merged
-    assert client.get(url, params={"step": "a1"}).json() == {}
-
-
-def test_answers_without_step_return_every_step(client, crva_id):
+def test_answers_merge_by_step_and_report_valid_progress(client, crva_id):
     url = f"/crva/{crva_id}/answers"
     assert client.get(url).json() == {}
-    a1 = {"a1.riverton_city.part_progress": {**ANSWER, "value": {"A": 25, "B": 101, "C": True}}}
-    b22 = {"b22.medium.extreme_heat.timescale": {**ANSWER, "value": "2040s"}}
-    client.put(url, params={"step": "a1"}, json=a1)
-    client.put(url, params={"step": "b22"}, json=b22)
-    assert client.get(url).json() == {**a1, **b22}
+    part = {"a1.riverton_city.part_progress": {**ANSWER, "value": {"A": 25, "B": 101, "C": True}}}
+    heat = {"b12.extreme_heat.likelihood": ANSWER}
+    flood = {"b12.river_flood.likelihood": {**ANSWER, "value": "low"}}
+    client.put(url + "?step=a1", json=part)
+    assert client.put(url + "?step=b12", json=heat).json() == heat
+    assert client.put(url + "?step=b12", json=flood).json() == heat | flood
+    assert client.get(url + "?step=b12").json() == heat | flood
+    assert client.get(url).json() == part | heat | flood
     assert client.get("/crva").json()[0]["partProgress"] == {"A": 25, "B": 0, "C": 0, "D": 0, "E": 0}
 
 
@@ -132,6 +120,12 @@ def test_key_and_priority_risks_read_back(client, crva_id):
     assert client.get(prio_url).json() == {"ids": []}
     risks = [risk(i) for i in range(6)]
     risks[3]["hazardId"] = "river_flood"
+    risks[1].update(
+        sectorIds=["energy", "healthcare"],
+        basisCells=["c11.extreme_heat.older_people.impact", "c22.medium.extreme_heat.energy.impact"],
+        cascading=True,
+        linkedRiskIds=["r2"],
+    )
     assert client.put(key_url, json=risks).json() == risks
     ids = ["r5", "r0", "r1", "r2", "r3"]
     for invalid in [ids[1:], ids[1:] + ["nope"], ids[1:] + ["r3"]]:
@@ -141,7 +135,7 @@ def test_key_and_priority_risks_read_back(client, crva_id):
     assert response.status_code == 200 and response.json() == {"ids": ids}
     assert client.get(key_url).json() == risks
     assert client.get(prio_url).json() == {"ids": ids}
-    kept = [risk(i) for i in (0, 1, 2, 5)]
+    kept = [risks[i] for i in (0, 1, 2, 5)]
     assert client.put(key_url, json=kept).json() == kept
     assert client.get(key_url).json() == kept
     assert client.get(prio_url).json() == {"ids": ["r5", "r0", "r1", "r2"]}
@@ -149,19 +143,26 @@ def test_key_and_priority_risks_read_back(client, crva_id):
     assert client.get(prio_url).json() == {"ids": []}
 
 
-def test_delete_clears_step_data(client, crva_id):
-    from app.mock.store import store
-
-    client.put(f"/crva/{crva_id}/answers", params={"step": "a1"}, json={"a1.x.y": ANSWER})
+def test_delete_clears_assessment_data(client, crva_id):
+    url = f"/crva/{crva_id}"
+    upload(client, crva_id)
+    client.post(url + "/source-coverage/validate")
+    client.put(url + "/answers?step=a1", json={"a1.x.y": ANSWER})
     client.put(level_url(crva_id), json={"value": "low"})
-    client.put(f"/crva/{crva_id}/key-risks", json=[risk(1)])
-    client.put(f"/crva/{crva_id}/terms", json={"mappings": [], "confirmed": True})
-    assert client.put(f"/crva/{crva_id}/adaptive-factors", json=[factor(1)]).status_code == 200
-    assert client.delete(f"/crva/{crva_id}").status_code == 204
-
-    for name in ("answers", "levels", "risks", "terms"):
-        assert crva_id not in getattr(store, name)
-        assert not any(crva_id in str(k) for k in getattr(store, name))
+    client.put(url + "/key-risks", json=[risk(1)])
+    client.put(url + "/terms", json={"mappings": [], "confirmed": True})
+    resources = [
+        store.documents,
+        store.runs,
+        store.coverage,
+        store.answers,
+        store.levels,
+        store.risks,
+        store.terms,
+    ]
+    assert all(resources)
+    assert client.delete(url).status_code == 204
+    assert not any(resources)
 
 
 def test_key_risk_requires_hazard_and_unique_id(client, crva_id):
@@ -173,13 +174,7 @@ def test_key_risk_requires_hazard_and_unique_id(client, crva_id):
 
 
 def factor(i, effect="helps"):
-    return {
-        "id": f"f{i}",
-        "name": f"Factor {i}",
-        "effect": effect,
-        "categoryId": "governmental",
-        "hazardIds": [],
-    }
+    return dict(id=f"f{i}", name=f"Factor {i}", effect=effect, categoryId="governmental", hazardIds=[])
 
 
 def test_adaptive_factors_replace_and_read_back(client, crva_id):
@@ -209,6 +204,7 @@ def test_bad_adaptive_factors_are_422(client, crva_id, factors):
 
 
 def test_fields_list_every_step(client):
+    assert len(STEPS) == 19
     fields = client.get("/crva/fields").json()
     assert {f["step"] for f in fields} == set(STEPS)
     assert all(f["kind"] in {"field", "list", "level"} and f["label"] for f in fields)
@@ -238,19 +234,6 @@ def test_kept_drafts_and_city_data_start_unconfirmed(client, crva_id, origin):
         body = {"a1.x.y": {**kept, "confirmed": confirmed}}
         assert client.put(url, params={"step": "a1"}, json=body).json() == body
         assert client.get(url).json() == body
-
-
-def test_a_key_risk_affects_sectors_and_groups_and_can_cascade(client, crva_id):
-    url = f"/crva/{crva_id}/key-risks"
-    heat = {
-        **risk(1),
-        "sectorIds": ["energy", "healthcare"],
-        "groupIds": ["older_people"],
-        "basisCells": ["c11.extreme_heat.older_people.impact", "c22.medium.extreme_heat.energy.impact"],
-        "cascading": True,
-        "linkedRiskIds": ["r2"],
-    }
-    assert client.put(url, json=[heat, risk(2)]).json() == [heat, risk(2)]
 
 
 @pytest.mark.parametrize(

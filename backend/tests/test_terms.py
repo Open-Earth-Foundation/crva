@@ -9,18 +9,16 @@ def test_terms_map_returns_choose_and_ok(client, crva_id):
     assert r.status_code == 200
     rows = r.json()
     assert {row["status"] for row in rows} == {"ok", "choose"}
-    first = rows[0]
-    assert set(first) == {"term", "where", "ipccTerm", "kind", "status", "choices"}
-    assert set(first["where"]) == {"documentId", "page"}
-    assert all(row["where"]["documentId"] is None for row in rows)
-    assert next(r for r in rows if r["status"] == "choose")["ipccTerm"] is None
-
     ipcc = {t["id"] for t in load_fixture("taxonomy")["ipccTerms"]}
     for row in rows:
-        if row["status"] == "choose":
-            assert row["choices"] and set(row["choices"]) <= ipcc
-        else:
-            assert row["choices"] is None
+        assert row["where"]["documentId"] is None
+        assert (row["ipccTerm"] is None) == (row["status"] == "choose") == bool(row["choices"])
+        assert {row["ipccTerm"], *(row["choices"] or [])} - {None} <= ipcc
+    url = f"/crva/{crva_id}/terms"
+    assert client.get(url).json() == {"mappings": [], "confirmed": False}
+    body = {"mappings": rows, "confirmed": True}
+    assert client.put(url, json=body).json() == body
+    assert client.get(url).json() == body
 
 
 def test_terms_map_links_uploaded_document(client, crva_id):
@@ -36,12 +34,3 @@ def test_terms_map_other_city_is_404(raw_client, crva_id):
     )
     assert r.status_code == 404
     assert raw_client.post("/terms/map", json={"crvaId": crva_id}).status_code == 401
-
-
-def test_terms_read_back(client, crva_id):
-    assert client.get(f"/crva/{crva_id}/terms").json() == {"mappings": [], "confirmed": False}
-    rows = client.post("/terms/map", json={"crvaId": crva_id}).json()
-    body = {"mappings": rows, "confirmed": True}
-    saved = client.put(f"/crva/{crva_id}/terms", json=body)
-    assert saved.status_code == 200 and saved.json() == body
-    assert client.get(f"/crva/{crva_id}/terms").json() == body

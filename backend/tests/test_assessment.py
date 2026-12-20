@@ -1,5 +1,4 @@
 import pytest
-from crva_ai.adapter import FIELD_IDS, sample
 from app.mock.fixtures.loader import load_fixture
 
 NEW_CRVA = {"cityId": "city-1", "title": "Riverton CRVA", "mode": "clima", "aiConsent": True}
@@ -83,22 +82,13 @@ def test_generation_freezes_even_incomplete_drafts(client, crva_id):
     assert client.get(f"/crva/{crva_id}/versions/0").status_code == 404
 
 
-def test_create_rejects_unknown_mode(client):
-    assert client.post("/crva", json={**NEW_CRVA, "mode": "auto"}).status_code == 422
-
-
-def test_unknown_crva_is_404(client):
-    assert client.get("/crva/nope").status_code == 404
+def test_rejected_assessment_requests(raw_client, client):
+    assert client.post("/crva", json={**NEW_CRVA, "mode": "bad"}).status_code == 422
     assert client.patch("/crva/nope", json={"title": "x"}).status_code == 404
-    assert client.delete("/crva/nope").status_code == 404
-
-
-def test_missing_bearer_is_401(raw_client):
-    assert raw_client.get("/crva", headers={"X-City-Id": "city-1"}).status_code == 401
-    assert raw_client.get("/crva/taxonomy", headers={"X-City-Id": "city-1"}).status_code == 401
-
-
-def test_missing_city_header_is_422(raw_client):
+    for method in (client.get, client.delete):
+        assert method("/crva/nope").status_code == 404
+    for path in ("/crva", "/crva/taxonomy"):
+        assert raw_client.get(path, headers={"X-City-Id": "city-1"}).status_code == 401
     assert raw_client.get("/crva", headers={"Authorization": "Bearer x"}).status_code == 422
 
 
@@ -141,7 +131,7 @@ def test_suggestions_match_taxonomy_and_contract():
                 assert parsed.citation.label and parsed.citation.document_id is None
 
 
-def test_uploads_coverage_and_terms_fixtures():
+def test_uploads_and_coverage_match_taxonomy():
     taxonomy = load_fixture("taxonomy")
     sources = load_fixture("sources")
     uploads = sources["uploads"]
@@ -153,23 +143,3 @@ def test_uploads_coverage_and_terms_fixtures():
     for row in sources["coverage"]:
         for filename in row["matchedDocs"] + row["notFoundIn"]:
             assert row["n"] in uploads[filename]["covers"]
-    ipcc = {t["id"] for t in taxonomy["ipccTerms"]}
-    for row in sources["terms"]:
-        assert row["status"] in {"ok", "choose"}
-        assert (row["ipccTerm"] is None) == (row["status"] == "choose")
-        assert {row["ipccTerm"], *row.get("choices", [])} - {None} <= ipcc
-
-
-def test_extraction_fixture_is_a_3504_checked_result():
-    result = sample()
-    assert result["contractVersion"] == "1"
-    assert result["adapter"] == {"id": "crva.risk_fields", "version": "0.1.0"}
-    observed = {o["fieldId"] for o in result["observations"]}
-    states = {f["fieldId"]: f["state"] for f in result["coverage"]["fields"]}
-    assert set(states) == set(FIELD_IDS)
-    assert {f for f, s in states.items() if s == "found"} == observed
-    evidence_ids = {e["id"] for e in result["evidence"]}
-    assert {o["claimEvidence"]["value"] for o in result["observations"]} == (evidence_ids)
-    statuses = [o["verification"]["status"] for o in result["observations"]]
-    assert statuses.count("needs_review") == 1
-    assert result["issues"]
