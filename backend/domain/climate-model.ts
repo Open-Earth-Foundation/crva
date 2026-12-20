@@ -56,11 +56,12 @@ export function impactSummary(form: AssessmentState, step: string, scenario = "m
     : "No impact is set to High or Very high. Review the levels and describe which groups or sectors are most affected.";
 }
 
+export const RESULT_LEVELS: readonly string[] = ["very_low", "low", "medium", "high", "very_high"];
+
 export function hazardIncreases(form: AssessmentState, hazard: string, scenario = "medium"): boolean {
-  const rank = ["very_low", "low", "medium", "high", "very_high"];
   return ["likelihood", "frequency", "intensity"].some((dimension) => {
-    const now = rank.indexOf(form.levels[`b12.${hazard}.${dimension}`]?.value);
-    const future = rank.indexOf(form.levels[`b22.${scenario}.${hazard}.${dimension}`]?.value);
+    const now = RESULT_LEVELS.indexOf(form.levels[`b12.${hazard}.${dimension}`]?.value);
+    const future = RESULT_LEVELS.indexOf(form.levels[`b22.${scenario}.${hazard}.${dimension}`]?.value);
     return now >= 0 && future > now;
   });
 }

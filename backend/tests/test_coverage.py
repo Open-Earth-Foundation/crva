@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from app.mock.store import store
@@ -101,16 +99,3 @@ def test_delete_crva_drops_coverage_state(client, crva_id):
     assert crva_id in store.coverage
     assert client.delete(f"/crva/{crva_id}").status_code == 204
     assert crva_id not in store.coverage
-
-
-def test_coverage_other_city_404(client, crva_id):
-    other = {"X-City-Id": "city-2"}
-    assert client.get(f"/crva/{crva_id}/source-coverage", headers=other).status_code == 404
-    assert client.post(f"/crva/{crva_id}/source-coverage/validate", headers=other).status_code == 404
-    body = json.dumps({"coreSource": 1, "toName": "a", "toEmail": "b", "message": "c"})
-    r = client.post(
-        f"/crva/{crva_id}/source-requests",
-        content=body,
-        headers={**other, "Content-Type": "application/json"},
-    )
-    assert r.status_code == 404

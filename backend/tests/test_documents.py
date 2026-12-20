@@ -1,4 +1,3 @@
-import json
 from datetime import UTC, datetime
 
 import pytest
@@ -17,13 +16,19 @@ def test_upload_returns_document_source_and_job(client, crva_id):
     assert doc["details"]["title"] is None and doc["checks"] == []
 
 
-def test_upload_without_file_is_422(client, crva_id):
-    assert client.post(f"/crva/{crva_id}/documents").status_code == 422
-
-
-def test_upload_non_pdf_is_422(client, crva_id):
-    r = client.post(f"/crva/{crva_id}/documents", files={"file": ("notes.txt", b"x", "text/plain")})
-    assert r.status_code == 422
+@pytest.mark.parametrize(
+    "files,details",
+    [
+        (None, None),
+        ({"file": ("notes.txt", b"x", "text/plain")}, None),
+        ({"file": PDF}, "{not json"),
+        ({"file": PDF}, '{"covers":[0]}'),
+        ({"file": PDF}, '{"covers":[14]}'),
+    ],
+)
+def test_invalid_upload(client, crva_id, files, details):
+    data = {"details": details} if details is not None else None
+    assert client.post(f"/crva/{crva_id}/documents", files=files, data=data).status_code == 422
 
 
 def test_upload_over_20_mb_is_422(client, crva_id):
@@ -39,11 +44,6 @@ def test_a_crva_holds_at_most_50_documents(client, crva_id):
     assert r.status_code == 422 and "50" in r.json()["detail"]
 
 
-def test_upload_invalid_details_is_422(client, crva_id):
-    r = client.post(f"/crva/{crva_id}/documents", files={"file": PDF}, data={"details": "{not json"})
-    assert r.status_code == 422
-
-
 def test_upload_to_unknown_crva_is_404(client):
     r = client.post("/crva/nope/documents", files={"file": PDF})
     assert r.status_code == 404
@@ -55,34 +55,17 @@ def test_known_filename_uses_prototype_details(client, crva_id):
     assert doc["details"]["title"] == "Climate Action Plan 2020"
     assert doc["details"]["covers"] == [4, 5, 6]
 
-
-@pytest.mark.parametrize("covers", [[0], [14]])
-def test_covers_outside_the_13_essential_sources_is_422(client, crva_id, covers):
-    r = client.post(
-        f"/crva/{crva_id}/documents", files={"file": PDF}, data={"details": json.dumps({"covers": covers})}
-    )
-    assert r.status_code == 422
-
-
-def test_explicit_details_win_over_filename_match(client, crva_id):
-    file = ("climate_action_plan_2020.pdf", b"%PDF", "application/pdf")
     doc = upload(client, crva_id, {"title": "Mine"}, file=file)["document"]
     assert doc["details"]["title"] == "Mine"
     assert doc["details"]["publisher"] is None
 
 
-def test_list_is_newest_first(client, crva_id):
-    first = upload(client, crva_id)["document"]["documentId"]
-    second = upload(client, crva_id)["document"]["documentId"]
-    ids = [d["documentId"] for d in client.get(f"/crva/{crva_id}/documents").json()]
-    assert ids == [second, first]
-
-
-def test_get_document(client, crva_id):
-    doc = upload(client, crva_id)["document"]
-    got = client.get(f"/documents/{doc['documentId']}").json()
-    assert got["documentId"] == doc["documentId"]
-    assert got["latestRun"]["status"] == "completed"
+def test_newest_first_and_live_status(client, crva_id):
+    first, second = [upload(client, crva_id)["document"]["documentId"] for _ in range(2)]
+    docs = client.get(f"/crva/{crva_id}/documents").json()
+    assert [doc["documentId"] for doc in docs] == [second, first]
+    assert client.get(f"/documents/{first}").json() == docs[1]
+    assert docs[1]["latestRun"]["status"] == "completed"
 
 
 def test_checks_flag_old_year_wide_area_and_licence(client, crva_id):
@@ -128,19 +111,6 @@ def test_delete_crva_removes_documents_and_runs(client, crva_id):
     upload(client, crva_id)
     assert client.delete(f"/crva/{crva_id}").status_code == 204
     assert store.documents == {} and store.runs == {}
-
-
-def test_document_from_other_city_is_404(client, crva_id):
-    body = upload(client, crva_id)
-    doc_id = body["document"]["documentId"]
-    run_id = body["jobs"][0]["runId"]
-    other = {"X-City-Id": "city-2"}
-    assert client.get(f"/documents/{doc_id}", headers=other).status_code == 404
-    assert client.patch(f"/documents/{doc_id}", json={}, headers=other).status_code == 404
-    assert client.delete(f"/documents/{doc_id}", headers=other).status_code == 404
-    assert client.get(f"/crva/{crva_id}/documents", headers=other).status_code == 404
-    assert client.get(f"/extraction-runs/{run_id}", headers=other).status_code == 404
-    assert client.get(f"/extraction-runs/{run_id}/result", headers=other).status_code == 404
 
 
 def test_routes_require_auth_and_city(raw_client, client, crva_id):

@@ -16,11 +16,10 @@ from app.contract.steps import (
     Step,
     Suggestions,
 )
-from app.deps import city_id
 from app.mock.fixtures.loader import load_fixture
 from app.mock.scenarios import Scenario, scenario
 from app.mock.store import store
-from app.routes.assessment import allows_ai, get_owned_crva
+from app.routes.assessment import OwnedCrva, OwnedId, allows_ai
 from app.suggestions import suggestions_for
 
 router = APIRouter(tags=["steps"])
@@ -62,28 +61,19 @@ def check_unique_ids(items: list) -> None:
 
 
 @router.get("/crva/{crva_id}/suggestions", response_model=Suggestions)
-async def get_suggestions(
-    crva_id: str, step: StepQuery, city: str = Depends(city_id), sc: Scenario = Depends(scenario)
-) -> dict:
-    crva = get_owned_crva(crva_id, city)
+async def get_suggestions(crva: OwnedCrva, step: StepQuery, sc: Scenario = Depends(scenario)) -> dict:
     if not allows_ai(crva):
         return {"step": step, "items": []}
-    return {"step": step, "items": suggestions_for(crva_id, step, sc)}
+    return {"step": step, "items": suggestions_for(crva["id"], step, sc)}
 
 
 @router.get("/crva/{crva_id}/answers", response_model=dict[str, Answer])
-async def get_answers(
-    crva_id: str, step: Annotated[Step | None, Query()] = None, city: str = Depends(city_id)
-) -> dict:
-    get_owned_crva(crva_id, city)
+async def get_answers(crva_id: OwnedId, step: Annotated[Step | None, Query()] = None) -> dict:
     return for_step(store.answers.get(crva_id, {}), step)
 
 
 @router.put("/crva/{crva_id}/answers", response_model=dict[str, Answer])
-async def put_answers(
-    crva_id: str, step: StepQuery, body: dict[str, Answer], city: str = Depends(city_id)
-) -> dict:
-    crva = get_owned_crva(crva_id, city)
+async def put_answers(crva: OwnedCrva, step: StepQuery, body: dict[str, Answer]) -> dict:
     for key in body:
         check_key_step(key, step)
     progress = body.get("a1.riverton_city.part_progress")
@@ -92,22 +82,18 @@ async def put_answers(
             value = progress.value.get(part)
             if type(value) is int and 0 <= value <= 100:
                 crva["part_progress"][part] = value
-    stored = store.answers.setdefault(crva_id, {})
+    stored = store.answers.setdefault(crva["id"], {})
     stored.update(body)
     return for_step(stored, step)
 
 
 @router.get("/crva/{crva_id}/levels", response_model=dict[str, LevelSet])
-async def get_levels(
-    crva_id: str, step: Annotated[Step | None, Query()] = None, city: str = Depends(city_id)
-) -> dict:
-    get_owned_crva(crva_id, city)
+async def get_levels(crva_id: OwnedId, step: Annotated[Step | None, Query()] = None) -> dict:
     return for_step(store.levels.get(crva_id, {}), step)
 
 
 @router.put("/crva/{crva_id}/levels/{key}", response_model=LevelSet)
-async def put_level(crva_id: str, key: str, body: LevelSet, city: str = Depends(city_id)) -> LevelSet:
-    get_owned_crva(crva_id, city)
+async def put_level(crva_id: OwnedId, key: str, body: LevelSet) -> LevelSet:
     if key.split(".", 1)[0] not in STEPS or "." not in key:
         raise HTTPException(status_code=422, detail=f"Key {key!r} has no valid step")
     level_ids = {level["id"] for level in load_fixture("taxonomy")["levels"]}
@@ -118,14 +104,12 @@ async def put_level(crva_id: str, key: str, body: LevelSet, city: str = Depends(
 
 
 @router.get("/crva/{crva_id}/key-risks", response_model=list[KeyRisk])
-async def get_key_risks(crva_id: str, city: str = Depends(city_id)) -> list[KeyRisk]:
-    get_owned_crva(crva_id, city)
+async def get_key_risks(crva_id: OwnedId) -> list[KeyRisk]:
     return store.risks.get(crva_id, {}).get("key", [])
 
 
 @router.put("/crva/{crva_id}/key-risks", response_model=list[KeyRisk])
-async def put_key_risks(crva_id: str, body: list[KeyRisk], city: str = Depends(city_id)) -> list[KeyRisk]:
-    get_owned_crva(crva_id, city)
+async def put_key_risks(crva_id: OwnedId, body: list[KeyRisk]) -> list[KeyRisk]:
     check_unique_ids(body)
     check_hazards(r.hazard_id for r in body)
     taxonomy = load_fixture("taxonomy")
@@ -151,16 +135,12 @@ async def put_key_risks(crva_id: str, body: list[KeyRisk], city: str = Depends(c
 
 
 @router.get("/crva/{crva_id}/priority-risks", response_model=SavedPriorityRisks)
-async def get_priority_risks(crva_id: str, city: str = Depends(city_id)) -> SavedPriorityRisks:
-    get_owned_crva(crva_id, city)
+async def get_priority_risks(crva_id: OwnedId) -> SavedPriorityRisks:
     return store.risks.get(crva_id, {}).get("priority", SavedPriorityRisks(ids=[]))
 
 
 @router.put("/crva/{crva_id}/priority-risks", response_model=PriorityRisks)
-async def put_priority_risks(
-    crva_id: str, body: PriorityRisks, city: str = Depends(city_id)
-) -> PriorityRisks:
-    get_owned_crva(crva_id, city)
+async def put_priority_risks(crva_id: OwnedId, body: PriorityRisks) -> PriorityRisks:
     risks = store.risks.setdefault(crva_id, {})
     if len(set(body.ids)) != len(body.ids):
         raise HTTPException(status_code=422, detail="Priority risk ids must be unique")
@@ -173,17 +153,13 @@ async def put_priority_risks(
 
 
 @router.get("/crva/{crva_id}/adaptive-factors", response_model=list[AdaptiveFactor])
-async def get_adaptive_factors(crva_id: str, city: str = Depends(city_id)) -> list[AdaptiveFactor]:
-    get_owned_crva(crva_id, city)
+async def get_adaptive_factors(crva_id: OwnedId) -> list[AdaptiveFactor]:
     return store.risks.get(crva_id, {}).get("factors", [])
 
 
 @router.put("/crva/{crva_id}/adaptive-factors", response_model=list[AdaptiveFactor])
-async def put_adaptive_factors(
-    crva_id: str, body: list[AdaptiveFactor], city: str = Depends(city_id)
-) -> list[AdaptiveFactor]:
+async def put_adaptive_factors(crva_id: OwnedId, body: list[AdaptiveFactor]) -> list[AdaptiveFactor]:
     """Replace the D1 list. Levels and answers of a dropped factor stay saved."""
-    get_owned_crva(crva_id, city)
     check_unique_ids(body)
     check_hazards(h for f in body for h in f.hazard_ids)
     categories = {c["id"] for c in load_fixture("taxonomy")["factorCategories"]}

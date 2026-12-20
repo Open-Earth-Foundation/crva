@@ -1,45 +1,27 @@
 import type { SourceDetails } from "@domain/sources";
-import { RIVERTON_POPULATION } from "@domain/workflow";
+import { RIVERTON_POPULATION, type Taxonomy } from "@domain/workflow";
+import { uploads } from "../../../../backend/app/mock/fixtures/riverton/sources.json";
 
-/** Explicit demo metadata; it never replaces the selected File or its name. */
-export function demoSourceDetails(
-  fileName: string,
-  previous: SourceDetails,
-  taxonomy: { areas: { id: string; scope: string }[]; languages: { id: string }[]; licences: { id: string; shareable: boolean }[]; },
-): SourceDetails {
+export const demoFiles = Object.keys(uploads);
+
+/** Only the explicit demo button supplies metadata. Keep city edits. */
+export function demoSourceDetails(fileName: string, previous: SourceDetails, taxonomy: Taxonomy): SourceDetails {
   const lower = fileName.toLowerCase();
-  const covers = /heat|health/.test(lower)
-    ? [10, 11]
-    : /weather/.test(lower)
-      ? [7]
-      : /projection/.test(lower) ? [7, 8] : /transport/.test(lower) ? [6, 9] : /vulnerab/.test(lower) ? [10] : [4, 5, 6];
-  const title = /climate_action_plan_2020/i.test(fileName)
-    ? "Climate Action Plan 2020"
-    : /heat_health_report/i.test(fileName)
-      ? "Heat and health in Riverton"
-      : /weather_station_records_2024/i.test(fileName)
-        ? "Weather station records 2015–2024"
-        : /climate_projections_2022/i.test(fileName)
-          ? "Climate projections to 2050"
-          : /public_transport_2021/i.test(fileName)
-            ? "Public transport network report"
-            : fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/^\w/, (letter) => letter.toUpperCase());
+  const sample = uploads[lower as keyof typeof uploads];
+  const fallback = fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/^\w/, letter => letter.toUpperCase());
+  const category = sample ?? (/heat|health/.test(lower) ? uploads["heat_health_report.pdf"]
+    : /weather/.test(lower) ? uploads["weather_station_records_2024.pdf"]
+    : /projection/.test(lower) ? uploads["climate_projections_2022.pdf"]
+    : /transport/.test(lower) ? uploads["public_transport_2021.pdf"]
+    : /vulnerab/.test(lower) ? uploads["social_vulnerability_index.pdf"] : uploads["climate_action_plan_2020.pdf"]);
   return {
-    title: previous.title?.trim() || title,
-    publisher:
-      previous.publisher?.trim() ||
-      (/weather|projection/.test(lower)
-        ? "National Weather Service"
-        : /heat|health/.test(lower)
-          ? "Ministry of Health, Riverton"
-          : /transport/.test(lower)
-            ? "Riverton Transport Authority"
-            : /vulnerab/.test(lower) ? "Social Development Ministry, Riverton" : "City of Riverton"),
-    year: previous.year || Number(fileName.match(/20\d{2}/)?.[0] || 2023),
-    area: previous.area || taxonomy.areas.find((area) => area.scope === "city")?.id || "riverton_city",
-    language: previous.language || taxonomy.languages.find((language) => language.id === "en")?.id || taxonomy.languages[0]?.id || "en",
-    licence: previous.licence || taxonomy.licences.find((licence) => licence.shareable)?.id || "public",
-    covers: previous.covers.length ? previous.covers : covers,
+    title: previous.title?.trim() || sample?.title || fallback,
+    publisher: previous.publisher?.trim() || category.publisher,
+    year: previous.year || sample?.year || Number(fileName.match(/20\d{2}/)?.[0] || 2023),
+    area: previous.area || taxonomy.areas.find(area => area.id === sample?.area)?.id || taxonomy.areas.find(area => area.scope === "city")?.id || "riverton_city",
+    language: previous.language || taxonomy.languages.find(language => language.id === "en")?.id || taxonomy.languages[0]?.id || "en",
+    licence: previous.licence || taxonomy.licences.find(licence => licence.id === sample?.licence)?.id || taxonomy.licences.find(licence => licence.shareable)?.id || "public",
+    covers: previous.covers.length ? previous.covers : [...category.covers],
   };
 }
 

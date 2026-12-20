@@ -12,7 +12,7 @@ The content comes from the CRVA prototype, Risk v1 (`modules/risk/v1/` on protot
 |---|---|---|
 | `taxonomy.json` | `content.js`: `HAZARDS` + `MORE_HAZARDS`, `KEY_SECTORS` + `MORE_KEY_SECTORS`, `GROUP_OPTIONS`, `IPCC_TERMS`, `LEVELS` with `SCALE_GUIDE`, `TIMESCALES`, `SCENARIOS`, `AREAS`, `LANGUAGES`, `LICENCES`, `FEATURE_TYPES`, `EFFECTS`, the `HELPS`/`HOLDS` categories, `CORE_SOURCES` (the 13 essential sources) | `GET /crva/taxonomy` |
 | `sources.json` | Six sample uploads, checklist results and term mappings from `content.js` linked by filename. | Document uploads, `GET /crva/{id}/source-coverage` and `POST /terms/map` |
-| `suggestions.json` | `content.js` step content, see below; figures from `data.json` | `GET /crva/{id}/suggestions` |
+| `context.json` and `suggestions.json` | `content.js` step content, see below; figures from `data.json` | `GET /crva/{id}/suggestions` |
 | `ai/crva_ai/riverton.json` | Synthetic #3504 checked result for the Climate Action Plan 2020, written from the same content | `GET /extraction-runs/{runId}/result` |
 
 Sub-sector labels are the sub-sector's own name (Healthcare, not the prototype's "Critical & Social Infrastructure › Healthcare"). Taxonomy ids are slugs chosen for the contract (for example `extreme_heat`, `older_people`, `riverton_city`). Area `scope` is `city` for Riverton (city) and `wider` for every other area. A licence is `shareable` unless it is internal. `featureEffects` and `factorCategories` are extra lists that the natural features (A2.1) and adaptation factors (D1) need.
@@ -21,7 +21,7 @@ Files and documents are referenced by upload file name (`matchedDocs`, `notFound
 
 ## Suggestions
 
-`suggestions.json` maps each of the 19 steps (`a1` … `e2`) to its drafts. The loader defaults `kind` to `field`, derives `noEvidence` from a null citation and expands an optional `reason` into a separate draft with the same citation.
+`context.json` supplies Part A to both the local sample button and the API. `suggestions.json` holds Parts B–E. The loader defaults `kind` to `field`, derives `noEvidence` from a null citation and expands an optional `reason` into a separate draft with the same citation.
 
 - Keys are `{step}.{entityId}.{field}`. Entity ids are taxonomy ids, one or two of them: `b12.extreme_heat.description`, `c11.extreme_heat.older_people.description`. City-wide fields use the area id `riverton_city`. E1 and E2 keys use a proposed key risk id (`e1.heat_illness_older_people.why_today`). B2.2, C2.1 and C2.2 keys put the scenario first, always `medium` (`b22.medium.extreme_heat.likelihood`).
 - The proposed key risks (`e1.riverton_city.key_risks`) and adaptation factors (`d1.riverton_city.factors`) are list items whose `value` has an `id` and the saved shape (`KeyRisk`, `AdaptiveFactor`), plus a display extra (`description` of a factor). Each proposed key risk lists the C cells it rests on (`basisCells`); the flooding risk is proposed as cascading, with its `cascading_description` drafted.
