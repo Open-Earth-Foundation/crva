@@ -61,14 +61,8 @@ export function useAnswers(initial: AssessmentData, saved: Inputs, step?: Step) 
     };
     request.current = save()
       .then(
-        () => {
-          setStatus("saved");
-          return true;
-        },
-        () => {
-          setStatus("failed");
-          return false;
-        },
+        () => { setStatus("saved"); return true; },
+        () => { setStatus("failed"); return false; },
       )
       .finally(() => { request.current = null; });
     return request.current;
