@@ -6,7 +6,7 @@ from app.contract.steps import TermMapping, TermsMapRequest, TermsSave
 from app.deps import city_id
 from app.mock.fixtures.loader import load_fixture
 from app.mock.store import store
-from app.routes.assessment import get_owned_crva
+from app.routes.assessment import OwnedId, get_owned_crva
 
 router = APIRouter(tags=["terms"])
 
@@ -22,13 +22,11 @@ async def map_terms(body: TermsMapRequest, city: str = Depends(city_id)) -> list
 
 
 @router.get("/crva/{crva_id}/terms", response_model=TermsSave)
-async def get_terms(crva_id: str, city: str = Depends(city_id)) -> TermsSave:
-    get_owned_crva(crva_id, city)
+async def get_terms(crva_id: OwnedId) -> TermsSave:
     return store.terms.get(crva_id, TermsSave(mappings=[], confirmed=False))
 
 
 @router.put("/crva/{crva_id}/terms", response_model=TermsSave)
-async def save_terms(crva_id: str, body: TermsSave, city: str = Depends(city_id)) -> TermsSave:
-    get_owned_crva(crva_id, city)
+async def save_terms(crva_id: OwnedId, body: TermsSave) -> TermsSave:
     store.terms[crva_id] = body
     return body

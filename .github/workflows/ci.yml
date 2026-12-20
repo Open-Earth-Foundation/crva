@@ -20,6 +20,7 @@ jobs:
       - run: uv run --directory ai --locked python -m pytest -q
       - run: uv run --directory backend --locked black --check app scripts tests ../ai/crva_ai ../ai/tests
       - run: uv run --directory backend --locked pytest -q
+      - run: uv run --directory backend --locked --with-requirements tests/contract/requirements.txt python -m pytest -q tests/contract/schema.py
       - run: docker compose config --quiet
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
