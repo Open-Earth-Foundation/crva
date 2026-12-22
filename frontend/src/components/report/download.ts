@@ -32,9 +32,9 @@ function documentHtml(props: ReportProps, name: string) {
   const content = node?.innerHTML ?? `<h1>${title}</h1><pre>${
     escapeHtml(JSON.stringify(reportExport(props), null, 2))
   }</pre>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><style>${sheetStyles}\nbody{font-family:Arial,sans-serif;line-height:1.6;color:#1c3567;max-width:900px;margin:40px auto;background:white}
+  return `<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><title>${title}</title><style>${sheetStyles}\nbody{font-family:Arial,sans-serif;line-height:1.6;color:#202020;max-width:900px;margin:40px auto;background:white}
 table{border-collapse:collapse;width:100%;min-width:0!important}
-td,th{min-width:0!important;border:1px solid #dce0e8;padding:8px}section{margin-top:24px}svg{max-width:100%}
+td,th{min-width:0!important;border:1px solid #d9d9d9;padding:8px}section{margin-top:24px}svg{max-width:100%}
 </style></head><body>${content}</body></html>`;
 }
 
