@@ -2,20 +2,19 @@ import { useState } from "react";
 
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
 import { Dialog } from "@/components/dialog";
-import { CONTEXT_AREA, contextSectors, sectorListKey, type ContextSector } from "@domain/context-model";
-import type { AssessmentForm } from "@domain/workflow";
+import { contextSectors, sectorListKey, type ContextSector } from "@domain/context-model";
+import { areaKey, type AssessmentForm } from "@domain/workflow";
 
 import styles from "./context.module.css";
 import { ContextCard, SupportingText, TextAnswer } from "./fields";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "context");
+import { useTranslation } from "react-i18next";
 
 export function Sectors({ form }: { form: AssessmentForm }) {
+  const { t } = useTranslation("context");
   const [selectedId, setSelectedId] = useState("");
   const [receptorId, setReceptorId] = useState("");
   const [adding, setAdding] = useState<ContextSector | null>(null);
-  const sectors = contextSectors(form);
+  const listKey = sectorListKey(form), sectors = contextSectors(form);
   const selected = sectors.find((sector) => sector.keySector === selectedId) ?? sectors[0];
   const byId = new Map(form.taxonomy.keySectors.map(sector => [sector.id, sector]));
   const definition = byId.get(selected?.keySector);
@@ -47,7 +46,7 @@ export function Sectors({ form }: { form: AssessmentForm }) {
   return (
     <>
       <StepHeading title={t("a2-4-key-sectors")} lead={t("the-citys-main-sectors-and-systems-their-key")} />
-      <ContextCard title={t("key-sectors")} form={sectors.length ? form : undefined} name={sectorListKey}>
+      <ContextCard title={t("key-sectors")} form={sectors.length ? form : undefined} name={listKey}>
         <p className="muted">{t("key-sectors-follow-the-crva-common-taxonomy-receptor")}</p>
         {sectors.length ? (
           <>
@@ -62,7 +61,7 @@ export function Sectors({ form }: { form: AssessmentForm }) {
                   </button>
                   <button className={styles.remove}
                     aria-label={t("remove-2", { keySector: byId.get(sector.keySector)?.label ?? sector.keySector })}
-                    onClick={() => form.set(sectorListKey, sectors.filter((item) => item.keySector !== sector.keySector)) }>
+                    onClick={() => form.set(listKey, sectors.filter((item) => item.keySector !== sector.keySector)) }>
                     ×
                   </button>
                 </div>
@@ -74,12 +73,12 @@ export function Sectors({ form }: { form: AssessmentForm }) {
                 </button>
               )}
             </div>
-            <SourceLink form={form} name={sectorListKey} />
+            <SourceLink form={form} name={listKey} />
           </>
         ) : (<button className={`secondary ${styles.fullButton}`} onClick={add}>{t("add-a-key-sector")}</button>)}
       </ContextCard>
       {definition && sectorOptions(selected, t("sectors-included-in-this-assessment"), updated =>
-        form.set(sectorListKey, sectors.map(item => item.keySector === updated.keySector ? updated : item))
+        form.set(listKey, sectors.map(item => item.keySector === updated.keySector ? updated : item))
       )}
       <div>
         <label className={styles.figure}>
@@ -104,7 +103,7 @@ export function Sectors({ form }: { form: AssessmentForm }) {
           </ContextCard>
         </>
       ) : (<p className="notice">{t("choose-at-least-one-sector-to-assess-then")}</p>)}
-      <SupportingText form={form} name={`a24.${CONTEXT_AREA}.sector_growth`} title={t("expected-growth-of-key-sectors")}
+      <SupportingText form={form} name={areaKey(form, "a24", "sector_growth")} title={t("expected-growth-of-key-sectors")}
         placeholder={t("how-are-the-key-sectors-expected-to-grow")}
         hint={t("the-climate-action-plan-or-the-city-development")} />
       {adding && (
@@ -122,7 +121,7 @@ export function Sectors({ form }: { form: AssessmentForm }) {
             <div className="actions">
               <button className="secondary" onClick={() => setAdding(null)}>{t("cancel")}</button>
               <button className="primary" disabled={!adding.keySector || !adding.subSectors.length} onClick={() => {
-                  form.set(sectorListKey, [...sectors, adding]);
+                  form.set(listKey, [...sectors, adding]);
                   setSelectedId(adding.keySector);
                   setReceptorId(adding.subSectors[0]);
                   setAdding(null); }}>

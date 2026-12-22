@@ -1,31 +1,33 @@
 "use client";
 
 import { sourceIsCovered, type SourceCoverage, type SourceDocument } from "@domain/sources";
+import type { City } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
 import { Icon, SourceTable, Tag, documentName } from "./shared";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "sources");
-const STATUS_LABELS = {
-  provided: t("provided"), covered: t("covered"), limited: t("limited-use"),
-  notFound: t("not-found-in-demo-result"), requested: t("requested"), pending: t("pending"),
-};
+const STATUS_TEXTS = {
+  provided: "provided", covered: "covered", limited: "limited-use",
+  notFound: "not-found-in-documents", requested: "requested", pending: "pending",
+} as const;
 
-export function SourceChecklist({ coverage, documents, clima, download, onRequest }: {
-  coverage: SourceCoverage; documents: SourceDocument[]; clima: boolean;
-  download: (number: number) => void;
+export function SourceChecklist({ coverage, documents, provided, clima, download, onRequest }: {
+  coverage: SourceCoverage; documents: SourceDocument[]; provided: City["providedSources"]; clima: boolean;
+  /** Only the demo has files for the provided sources. */
+  download?: (number: number) => void;
   onRequest: (source: SourceCoverage["rows"][number]) => void;
 }) {
+  const { t } = useTranslation("sources");
   const providedCount = coverage.rows.filter((row) => row.status === "provided").length;
   return (
     <section className="field-card" aria-labelledby="sources-checklist-heading">
       <h2 id="sources-checklist-heading">{t("checklist-essential-sources-for-your-crva")}</h2>
       <p className={styles.small}>
         {t("your-crva-meets-the-essential-requirements-when-every")}
-        {clima ? t("in-clima-mode-only-positive-demo-matches-count") : ""}{" "}
-        {t("your-city-boundary-and-population-census-are-provided")}
+        {clima ? t("in-clima-mode-only-matches-count") : ""}{" "}
+        {provided.length > 0 && t("provided-for-your-city", { sources: provided.map((source) => source.title).join(", ") })}
       </p>
       <div className={styles.progressRow}>
         <p className={styles.small}>
@@ -54,9 +56,9 @@ export function SourceChecklist({ coverage, documents, clima, download, onReques
               {row.status === "provided" ? (
                 <div className={styles.sourceFrom}>
                   {t("from")}{" "}
-                  {row.n === 1
-                    ? t("city-boundary-national-mapping-agency-2024")
-                    : t("population-census-2022-national-statistics-office-2022")}
+                  {provided.filter((source) => source.n === row.n)
+                    .map(({ title, publisher, year }) => [title, publisher, year].filter(Boolean).join(" · "))
+                    .join("; ")}
                 </div>
               ) : (
                 row.matchedDocs.length > 0 && (
@@ -74,10 +76,12 @@ export function SourceChecklist({ coverage, documents, clima, download, onReques
             <td>
               {row.status === "provided" ? (
                 <>
-                  <span className={styles.muted}>{t("provided-for-every-city")}</span>
-                  <button className={styles.download} onClick={() => download(row.n)}>
-                    <Icon name="upload" /> {t("download-the-source")}
-                  </button>
+                  <span className={styles.muted}>{t("provided-for-you-2")}</span>
+                  {download && (
+                    <button className={styles.download} onClick={() => download(row.n)}>
+                      <Icon name="upload" /> {t("download-the-source")}
+                    </button>
+                  )}
                 </>
               ) : row.status === "pending" || row.status === "requested" ? (
                 <button className={styles.helper} onClick={() => onRequest(row)}>{row.helper}</button>
@@ -89,7 +93,7 @@ export function SourceChecklist({ coverage, documents, clima, download, onReques
                 }>
                 {clima && row.status === "pending" && documents.some((document) => document.details.covers.includes(row.n))
                   ? t("not-verified")
-                  : STATUS_LABELS[row.status]}
+                  : t(STATUS_TEXTS[row.status])}
               </Tag>
             </td>
           </tr>

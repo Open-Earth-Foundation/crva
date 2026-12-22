@@ -12,13 +12,11 @@ import { Demo, StepFooter, Stepper } from "./navigation";
 import { Review } from "./review";
 import { useAnswers } from "./use-answers";
 import styles from "./workspace.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "assessment");
+import { useTranslation } from "react-i18next";
 
 type WorkspaceProps = {
   data: AssessmentData; saved: Inputs; home: string; initial: Screen; initialVersion?: number;
-  initialImpact?: string;
+  initialImpact?: string; demo?: boolean;
 };
 
 type Location = { screen: Screen; version?: number; impactKey?: string };
@@ -40,7 +38,8 @@ function viewUrl({ screen, version, impactKey }: Location) {
   return `?${params}`;
 }
 
-export function Workspace({ data, saved, home, initial, initialVersion, initialImpact }: WorkspaceProps) {
+export function Workspace({ data, saved, home, initial, initialVersion, initialImpact, demo = false }: WorkspaceProps) {
+  const { t } = useTranslation("assessment");
   const { crva, versions } = data;
   const [location, setLocation] = useState<Location>({ screen: viewFor(initial, data), version: initialVersion, impactKey: initialImpact });
   const api = useMemo(() => crvaClient(data.cityId), [data.cityId]);
@@ -100,7 +99,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     if (!editing || (await flush())) window.location.assign(home);
   }
 
-  const frozen = !editing && snapshot.data ? versionValues(snapshot.data, crva) : null;
+  const frozen = !editing && snapshot.data ? versionValues(snapshot.data, crva.status, data.taxonomy) : null;
   const values = frozen ?? inputs;
   const form: AssessmentForm = {
     ...data, ...values, ...methods, crva: frozen?.crva ?? crva, versions,
@@ -139,14 +138,13 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           <button className="secondary" onClick={() => flush()}>{t("retry-saving")}</button>
         </div>
       )}
-      {frozen && !frozen.hasInventory && (<p className="notice">{t("this-version-was-generated-before-source-details-were")}</p>)}
       {editing && form.clima && data.documents.some((doc) => doc.latestRun?.status === "failed") && (
         <p className="notice">{t("a-document-could-not-be-read-check-your")}</p>
       )}
       {editing && form.clima && !!form.suggestions.length && form.suggestions.every((s) => s.noEvidence) && (
         <p className="notice">{t("no-supporting-evidence-was-found-enter-the-answers")}</p>
       )}
-      {isStep(screen) && (!form.clima || /^(c[12][12]|d1|e1)$/.test(screen)) && <Demo form={form} />}
+      {demo && isStep(screen) && (!form.clima || /^(c[12][12]|d1|e1)$/.test(screen)) && <Demo form={form} />}
       {!report && <Stepper key={screen} screen={screen} form={form} progress={progress} />}
       {editing ? (
         <div className={styles.work} data-clima={form.clima}>

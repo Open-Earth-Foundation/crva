@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { Review } from "@/components/assessment/review";
-import { parts, required } from "@domain/workflow";
+import { partTitle, parts, required } from "@domain/workflow";
 import { testForm } from "./form";
 
 it("separates missing steps from drafts and confirms an answer only after review", () => {
@@ -13,7 +13,7 @@ it("separates missing steps from drafts and confirms an answer only after review
   });
   const progress = parts.map(part => {
     const total = part.steps.filter(required).length;
-    return { ...part, total, done: part.id === "A" ? total - 1 : total, percent: part.id === "A" ? 75 : 100 };
+    return { ...part, title: partTitle(part.id), total, done: part.id === "A" ? total - 1 : total, percent: part.id === "A" ? 75 : 100 };
   });
   render(<Review form={form} progress={{
     progress, missing: ["a1"], unconfirmed: [key], ready: false,

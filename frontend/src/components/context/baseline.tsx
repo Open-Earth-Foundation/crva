@@ -3,39 +3,52 @@ import { useEffect, useRef, useState } from "react";
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
 import { crvaClient, result } from "@/api/client";
 import type { components } from "@contracts/crva";
-import { CONTEXT_AREA, RIVERTON_BOUNDARY, RIVERTON_TEAM, type TeamMember } from "@domain/context-model";
-import { termsKey, type AssessmentForm } from "@domain/workflow";
+import { newRecordId, type TeamMember } from "@domain/context-model";
+import { providedLabel } from "@domain/sources";
+import { areaKey, termsKey, type AssessmentForm } from "@domain/workflow";
 
 import styles from "./context.module.css";
 import { ContextCard, GivenSource, TextAnswer } from "./fields";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "context");
+import { useTranslation } from "react-i18next";
 
 type Mapping = components["schemas"]["TermMapping"];
 
 export function Baseline({ form }: { form: AssessmentForm }) {
-  const teamKey = `a1.${CONTEXT_AREA}.team`;
-  const team = form.value<TeamMember[]>(teamKey, RIVERTON_TEAM);
+  const { t } = useTranslation("context");
+  const teamKey = areaKey(form, "a1", "team"), monitoringKey = areaKey(form, "a1", "monitoring_team");
+  const areaDescriptionKey = areaKey(form, "a1", "description");
+  const team = form.value<TeamMember[]>(teamKey, []);
+  const { boundary } = form.city, boundarySource = providedLabel(form, 1);
   function updateMember(index: number, patch: Partial<TeamMember>) {
     form.set(teamKey, team.map((member, i) => (i === index ? { ...member, ...patch } : member)));
+  }
+  function fillOfficialArea() {
+    form.set(areaDescriptionKey, boundary);
+    if (boundarySource) form.setSource(areaDescriptionKey, "provided:1");
   }
   return (
     <>
       <StepHeading title={t("a1-baseline-information")} />
       <div className={styles.pair}>
-        <ContextCard title={t("assessment-area")} status={<span className="tag" data-tone="good">{t("confirmed")}</span>}>
-          <div className={styles.map}>{t("map-city-boundary")}</div>
-          <GivenSource>{t("municipal-boundary-shapefile")}</GivenSource>
+        <ContextCard title={t("assessment-area")} status={boundarySource && <span className="tag">{t("provided-by-oef")}</span>}>
+          {boundarySource ? (
+            <><div className={styles.map}>{t("map-city-boundary")}</div><GivenSource>{boundarySource}</GivenSource></>
+          ) : (<p className="notice">{t("no-city-boundary-provided")}</p>)}
           <p className="muted">{t("if-the-assessment-covers-more-than-the-official")}</p>
         </ContextCard>
-        <ContextCard title={t("area-description")} form={form} name={`a1.${CONTEXT_AREA}.description`} sourceHint={t("city-boundary")}>
-          <TextAnswer form={form} name={`a1.${CONTEXT_AREA}.description`} label={t("area-description")} rows={4}
-            fallback={RIVERTON_BOUNDARY} placeholder={t("describe-the-assessment-area")} />
+        <ContextCard title={t("area-description")} form={form} name={areaDescriptionKey} sourceHint={t("city-boundary")}>
+          <TextAnswer form={form} name={areaDescriptionKey} label={t("area-description")} rows={4}
+            placeholder={t("describe-the-assessment-area")} />
+          {boundary && !form.value(areaDescriptionKey, "") && (
+            <div>
+              <p className="muted">{boundary}</p>
+              <button className="secondary" onClick={fillOfficialArea}>{t("use-the-official-description")}</button>
+            </div>
+          )}
         </ContextCard>
       </div>
       <TermsEditor form={form} />
-      <ContextCard title={t("crva-team")} status={<span className="tag" data-tone="good">{t("confirmed")}</span>}>
+      <ContextCard title={t("crva-team")} status={team.length > 0 && form.answers[teamKey]?.confirmed && <span className="tag" data-tone="good">{t("confirmed")}</span>}>
         <div className={styles.table}>
           <table>
             <thead>
@@ -49,27 +62,21 @@ export function Baseline({ form }: { form: AssessmentForm }) {
                 <tr key={member.id}>
                   {(["name", "occupation"] as const).map(field => (
                     <td key={field}>
-                      {i === 0 ? member[field] : (
-                        <input aria-label={t(`team-member-${field}`, { value1: i + 1 })} placeholder={t(field)} value={member[field]}
-                          onChange={e => updateMember(i, { [field]: e.target.value })} />
-                      )}
+                      <input aria-label={t(`team-member-${field}`, { value1: i + 1 })} placeholder={t(field)} value={member[field]}
+                        onChange={e => updateMember(i, { [field]: e.target.value })} />
                     </td>
                   ))}
                   <td>
-                    {i === 0 ? (member.role) : (
-                      <select aria-label={t("team-member-role", { value1: i + 1 })} value={member.role}
-                        onChange={(e) => updateMember(i, { role: e.target.value })}>
-                        {["Member", "Editor", "Admin"].map((role) => (<option key={role} value={role}>{t(role.toLowerCase())}</option>))}
-                      </select>
-                    )}
+                    <select aria-label={t("team-member-role", { value1: i + 1 })} value={member.role}
+                      onChange={(e) => updateMember(i, { role: e.target.value })}>
+                      {["Member", "Editor", "Admin"].map((role) => (<option key={role} value={role}>{t(role.toLowerCase())}</option>))}
+                    </select>
                   </td>
                   <td>
-                    {i > 0 && (
-                      <button className="secondary" onClick={() => form.set(teamKey, team.filter((_, n) => n !== i)) }
-                        aria-label={t("remove-team-member", { value1: i + 1 })}>
-                        {t("remove")}
-                      </button>
-                    )}
+                    <button className="secondary" onClick={() => form.set(teamKey, team.filter((_, n) => n !== i)) }
+                      aria-label={t("remove-team-member", { value1: i + 1 })}>
+                      {t("remove")}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -78,7 +85,7 @@ export function Baseline({ form }: { form: AssessmentForm }) {
         </div>
         <div>
           <button className="secondary" onClick={() => form.set(teamKey, [
-            ...team, { id: crypto.randomUUID(), name: "", occupation: "", role: "Member" },
+            ...team, { id: newRecordId("member"), name: "", occupation: "", role: "Member" },
           ])}>
             {t("add-team-member")}
           </button>
@@ -89,8 +96,8 @@ export function Baseline({ form }: { form: AssessmentForm }) {
           {[["same", t("same-as-crva-team")], ["other", t("a-different-team")], ["tbd", t("to-be-defined")]].map(([value, label]) => (
             <label key={value} className={styles.radio}>
               <input type="radio" name="monitoring-team" value={value}
-                checked={form.value(`a1.${CONTEXT_AREA}.monitoring_team`, "same") === value}
-                onChange={() => form.set(`a1.${CONTEXT_AREA}.monitoring_team`, value)} />
+                checked={form.value(monitoringKey, "same") === value}
+                onChange={() => form.set(monitoringKey, value)} />
               {label}
             </label>
           ))}
@@ -101,6 +108,7 @@ export function Baseline({ form }: { form: AssessmentForm }) {
 }
 
 function TermsEditor({ form }: { form: AssessmentForm }) {
+  const { t } = useTranslation("context");
   const [term, setTerm] = useState("");
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState("");
@@ -112,7 +120,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
     form.setTerms(terms);
   }
   const manual = !form.clima;
-  const scanned = form.value(`a1.${CONTEXT_AREA}.terms_scanned`, false);
+  const scannedKey = areaKey(form, "a1", "terms_scanned"), scanned = form.value(scannedKey, false);
   const options = form.taxonomy.ipccTerms;
   const unresolved = mappings.filter(item => !item.ipccTerm).length;
   function change(index: number, ipccTerm: string) {
@@ -146,7 +154,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
       }
       const confirmed = current.confirmed && merged.length === current.mappings.length;
       updateTerms({ confirmed, mappings: merged });
-      form.set(`a1.${CONTEXT_AREA}.terms_scanned`, true);
+      form.set(scannedKey, true);
     } catch {
       setError(t("couldnt-scan-the-documents-try-again-or-add"));
     } finally {
@@ -157,7 +165,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
     const runtime = mapping.where as Mapping["where"] & { source?: string };
     return (
       form.documents.find((document) => document.documentId === mapping.where.documentId)?.details?.title || runtime.source ||
-      (mapping.term === "Threat level" ? t("climate-action-plan-2020") : t("added-by-you"))
+      t("added-by-you")
     );
   }
   return (
@@ -233,7 +241,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
           </table>
         </div>
       )}
-      {!manual && <SourceLink form={form} name={termsKey} />}
+      {!manual && <SourceLink form={form} name={termsKey(form)} />}
       {manual && mappings.length > 0 && (<p className="muted">{t("matches-come-from-the-crva-terms-dictionary-built")}</p>)}
       <label className={styles.radio}>
         <input type="checkbox" checked={form.terms.confirmed} disabled={unresolved > 0}

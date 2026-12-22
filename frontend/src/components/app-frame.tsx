@@ -23,19 +23,13 @@ export function AppFrame({ children, home = "/", onHome }: { children: ReactNode
               <small>{t("brand-byline")}</small>
             </span>
           </a> } actions={
-          <>
-            <span className={styles.avatar} title={t("elena-vidal-riverton-demo")} aria-label={t("elena-vidal")}>
-              {t("ev")}
-            </span>
-            <button type="button" className={styles.launcher} aria-label={t("digital-service-apps")} onClick={() => setApps(true)}
-            >
-              <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-                {Array.from({ length: 9 }, (_, i) => (
-                  <rect key={i} x={(i % 3) * 11} y={Math.floor(i / 3) * 11} width="8" height="8" fill="currentColor" rx="1" />
-                ))}
-              </svg>
-            </button>
-          </> } />
+          <button type="button" className={styles.launcher} aria-label={t("digital-service-apps")} onClick={() => setApps(true)}>
+            <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+              {Array.from({ length: 9 }, (_, i) => (
+                <rect key={i} x={(i % 3) * 11} y={Math.floor(i / 3) * 11} width="8" height="8" fill="currentColor" rx="1" />
+              ))}
+            </svg>
+          </button> } />
       <AppShell.Main className={styles.main}>{children}</AppShell.Main>
       {apps && (
         <Dialog title={t("digital-service-apps")} onClose={() => setApps(false)}>

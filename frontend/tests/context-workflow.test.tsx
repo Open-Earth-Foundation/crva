@@ -4,8 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CityContext } from "@/components/context";
 import { contextComplete } from "@domain/context-progress";
 import { groupListKey, sectorListKey } from "@domain/context-model";
+import { userAnswer } from "@domain/answers";
 import { type AssessmentForm, type Step, type Suggestion } from "@domain/workflow";
 import { makeForm } from "./fixtures/context";
+
+const described = { "a1.riverton_city.description": userAnswer("The whole city.") };
+const sectorList = sectorListKey(makeForm("a24")), groupList = groupListKey(makeForm("a25"));
 
 function renderContext(step: Step, overrides: Partial<AssessmentForm> = {}) {
   return renderForm(CityContext, makeForm(step, overrides));
@@ -23,7 +27,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("City context", () => {
   it("requires explicit assisted terminology confirmation and resets it after a correction", () => {
     const form = renderContext("a1", {
-      clima: true,
+      clima: true, answers: described,
       terms: {
         confirmed: false,
         mappings: [{ term: "Threat level", ipccTerm: "hazard", kind: "riskConcept", status: "ok", where: { documentId: null, page: 12 } }],
@@ -40,7 +44,7 @@ describe("City context", () => {
   it("merges a pending term scan with the latest manual additions and mapping corrections", async () => {
     let finish!: (response: Response) => void;
     const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; }));
-    const form = renderContext("a1");
+    const form = renderContext("a1", { answers: described });
     change("Add a term", "Threat");
     click("Add term");
     expect(contextComplete(form(), "a1")).toBe(false);
@@ -74,6 +78,14 @@ describe("City context", () => {
     expect(form().terms.confirmed).toBe(false);
   });
 
+  it("starts without a team and uses the official area description only when the city chooses it", () => {
+    const form = renderContext("a1");
+    expect(form().value("a1.riverton_city.team", [])).toEqual([]);
+    expect(form().value("a1.riverton_city.description", "")).toBe("");
+    click(/official/i);
+    expect(form().answers["a1.riverton_city.description"]).toMatchObject({ value: form().city.boundary, sourceLink: "provided:1" });
+  });
+
   it("preserves assisted population values when one figure changes", () => {
     const form = renderContext("a22", {
       clima: true,
@@ -87,7 +99,7 @@ describe("City context", () => {
     const form = renderContext("a24", {
       clima: true,
       suggestions: [
-        suggestion(sectorListKey, { keySector: "critical_infrastructure", subSectors: ["energy"] }, "listItem"),
+        suggestion(sectorList, { keySector: "critical_infrastructure", subSectors: ["energy"] }, "listItem"),
         suggestion("a24.energy.description", "Grid power demand grows in heatwaves."),
       ],
     });
@@ -110,15 +122,15 @@ describe("City context", () => {
     change("Key sector to add", "critical_infrastructure");
     fireEvent.click(screen.getByRole("checkbox", { name: "Energy Infrastructure & Systems" }));
     click("Add selected sector");
-    expect(form().value(sectorListKey, [])).toEqual([{ keySector: "critical_infrastructure", subSectors: ["energy"] }]);
+    expect(form().value(sectorList, [])).toEqual([{ keySector: "critical_infrastructure", subSectors: ["energy"] }]);
     expect(contextComplete(form(), "a24")).toBe(false);
     change("Description", "The city relies on grid energy.");
     change("Key assets", "Central substation");
     expect(contextComplete(form(), "a24")).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: "Transport Infrastructure" }));
-    expect(form().value(sectorListKey, [])).toEqual([{ keySector: "critical_infrastructure", subSectors: ["energy", "transport"] }]);
+    expect(form().value(sectorList, [])).toEqual([{ keySector: "critical_infrastructure", subSectors: ["energy", "transport"] }]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Energy Infrastructure & Systems" }));
-    expect(form().value(sectorListKey, [])).toEqual([{ keySector: "critical_infrastructure", subSectors: ["transport"] }]);
+    expect(form().value(sectorList, [])).toEqual([{ keySector: "critical_infrastructure", subSectors: ["transport"] }]);
     expect(contextComplete(form(), "a24")).toBe(false);
     expect(form().value("a24.energy.description", "")).toBe("The city relies on grid energy.");
   });
@@ -127,7 +139,7 @@ describe("City context", () => {
     const form = renderContext("a25", {
       clima: true,
       suggestions: [
-        suggestion(groupListKey, "older_people", "listItem"),
+        suggestion(groupList, "older_people", "listItem"),
         suggestion("a25.older_people.size", { value: 0.18, unit: "share of residents" }),
       ],
     });
@@ -144,7 +156,7 @@ describe("City context", () => {
     expect(screen.getByRole("button", { name: "+ Older people (65+)" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByLabelText("Who Older people (65+) are")).toBeNull();
     expect(screen.getByLabelText("Who People in poverty are")).toHaveValue("Residents with fewer resources.");
-    expect(form().value(groupListKey, [])).toEqual(["people_in_poverty"]);
+    expect(form().value(groupList, [])).toEqual(["people_in_poverty"]);
   });
 
   it("retains a custom group's editable size and description after toggling", () => {
@@ -154,7 +166,7 @@ describe("City context", () => {
     change("Size of Outdoor market traders", "120");
     change("Who Outdoor market traders are", "Work outdoors in heat.");
     click("✓ Outdoor market traders");
-    expect(form().value(groupListKey, [])).toEqual([]);
+    expect(form().value(groupList, [])).toEqual([]);
     click("+ Outdoor market traders");
     expect(screen.getByLabelText("Size of Outdoor market traders")).toHaveValue("120");
     expect(screen.getByLabelText("Who Outdoor market traders are")).toHaveValue("Work outdoors in heat.");

@@ -1,19 +1,19 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { sourceLabel, sourceOptions } from "@domain/sources";
 import type { AssessmentForm, Level } from "@domain/workflow";
 import { Citation, Evidence } from "../clima/suggestions";
 import { Dialog } from "../dialog";
 import styles from "./fields.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "assessment");
+import { useTranslation } from "react-i18next";
 
 type FieldProps = { form: AssessmentForm; name: string };
 
 export function StepHeading({ title, lead, optional, action }: {
   title: string; lead?: ReactNode; optional?: boolean; action?: ReactNode;
 }) {
+  const { t } = useTranslation("assessment");
   return (
     <header className={styles.heading}>
       <div>
@@ -27,17 +27,17 @@ export function StepHeading({ title, lead, optional, action }: {
 }
 
 export function SourceLink({ form, name, hint }: FieldProps & { hint?: string }) {
+  const { t } = useTranslation("assessment");
   const [choosing, setChoosing] = useState(false);
   const source = form.answers[name]?.sourceLink;
   const item = form.clima ? form.suggestions.find((s) => s.key === name && s.citation) : undefined;
-  const linked = source && source !== item?.citation?.label;
+  const linked = source && source !== (item?.citation?.documentId ?? item?.citation?.label);
   const hasSource = !!(source || item);
-  const options = [t("city-boundary-2024"), t("population-census-2022"), ...form.documents.map((doc) => doc.details.title || doc.file)];
   return (
     <div className={styles.source}>
       <div className="field-title">
         <div className={styles.references}>
-          {hasSource ? (<>{t("source")}{linked ? <strong>{source}</strong> : item && <Citation item={item} />}</>) : (
+          {hasSource ? (<>{t("source")}{linked ? <strong>{sourceLabel(form, source)}</strong> : item && <Citation item={item} />}</>) : (
             <>
               <button type="button" className="link" onClick={() => form.go("sources")}>{t("upload-the-source")}</button>
               <span>{t("or-choose-one-you-already-added")}</span>
@@ -48,7 +48,7 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
           <select aria-label={t("approved-source")} autoFocus defaultValue="" onBlur={() => setChoosing(false)}
             onChange={(event) => { if (event.target.value) form.setSource(name, event.target.value); setChoosing(false); }}>
             <option value="">{t("choose-an-approved-source")}</option>
-            {options.map((label, index) => (<option value={label} key={index}>{label}</option>))}
+            {sourceOptions(form).map(({ id, label }) => (<option value={id} key={id}>{label}</option>))}
           </select>
         ) : (<button type="button" className="link" onClick={() => setChoosing(true)}>{hasSource ? t("change") : t("choose")} ▾</button>)}
       </div>
@@ -58,6 +58,7 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
 }
 
 export function ScaleGuide({ form }: { form: AssessmentForm }) {
+  const { t } = useTranslation("assessment");
   const [show, setShow] = useState(false);
   return (
     <>
@@ -79,6 +80,7 @@ export function ScaleGuide({ form }: { form: AssessmentForm }) {
 type LevelProps = FieldProps & { label: string; hint?: string; reasonKey?: string; stacked?: boolean; hideReason?: boolean; };
 
 export function LevelField({ form, name, label, hint, reasonKey, stacked, hideReason }: LevelProps) {
+  const { t } = useTranslation("assessment");
   const id = useId();
 
   const current = form.levels[name];
@@ -119,7 +121,7 @@ export function LevelField({ form, name, label, hint, reasonKey, stacked, hideRe
             {!hideReason && (
               <textarea aria-label={t("reason", { label })} rows={2} placeholder={t("why-this-level-short-reason")} value={reason}
                 onChange={(event) => {
-                  if (reasonKey || form.clima) form.set(note, event.target.value);
+                  form.set(note, event.target.value);
                   update({ reason: event.target.value }); }} />
             )}
             <div className={styles.confidence} role="radiogroup" aria-label={t("confidence-in-this-answer", { label })}>
@@ -128,7 +130,7 @@ export function LevelField({ form, name, label, hint, reasonKey, stacked, hideRe
                 <label key={value}>
                   <input type="radio" name={id + "-confidence"} checked={current?.confidence === value}
                     onChange={() => update({ confidence: value })} />
-                  <span>{value[0].toUpperCase() + value.slice(1)}</span>
+                  <span>{t(`confidence-${value}`)}</span>
                 </label>
               ))}
             </div>
