@@ -1,0 +1,22 @@
+{
+  "brand": "GCoM Digital Service",
+  "breadcrumb-city": "City",
+  "breadcrumb-crva": "CRVA",
+  "hub-title": "Climate risk and vulnerability assessment",
+  "hub-subtitle": "Assess the climate risks your city faces today and by 2050.",
+  "start-new-crva": "Start a new CRVA",
+  "new-crva-title": "CRVA {{year}}",
+  "hub-empty-title": "No CRVA yet",
+  "hub-empty-text": "Start a new CRVA to assess your city's climate risks.",
+  "loading": "Loading…",
+  "load-error": "We couldn't load your CRVAs",
+  "create-error": "We couldn't start a new CRVA",
+  "try-again": "Try again",
+  "status-draft": "In progress",
+  "status-generated": "Results ready",
+  "status-submitted": "Submitted to GCoM",
+  "mode-clima": "With Clima",
+  "mode-manual": "Without AI",
+  "no-city-title": "No city selected",
+  "no-city-text": "Set CRVA_DEV_CITY_ID, or open /cities/{cityId}/crva."
+}
