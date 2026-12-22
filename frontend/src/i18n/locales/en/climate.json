@@ -14,7 +14,7 @@
   "share-of-city-economy": "Share of city economy", "jobs": "Jobs", "measured-impacts": "Measured impacts",
   "emergency-management-or-utility-reports": "emergency management or utility reports",
   "people-affected": "People affected", "days-of-service-lost": "Days of service lost", "cost": "Cost",
-  "m-mrd": "M MRD", "make-this-stronger-optional": "Make this stronger · optional",
+  "make-this-stronger-optional": "Make this stronger · optional",
   "not-needed-for-your-results-or-to-report": "Not needed for your results or to report to GCoM. Needed for the full C40 guideline.",
   "clima-filled-these-from-your-sources": "Clima filled these from your sources.",
   "add-them-now-or-later-from-your-dashboard": "Add them now, or later from your dashboard.", "of": "of",
@@ -54,7 +54,6 @@
   "vs-today-your-hazard-level-is-higher-in": "“↑ vs today” = your hazard level is higher in 2050",
   "edit-impact": "Edit impact: {{label}} × {{value2}}{{value3}}",
   "how-big-is-the-impact": "How big is the impact{{value1}}?", "evidence-used": "Evidence used",
-  "climate-action-plan-2020-sample-source": "▤ Climate Action Plan 2020 (sample source)",
   "choose-an-approved-source-or-upload-evidence-of": "Choose an approved source or upload evidence of past impacts.",
   "upload-impact-records-reports-or-interview-notes": "+ Upload impact records, reports or interview notes",
   "in-2050": " in 2050", "most-affected": "Most affected {{kind}}{{value2}}", "ai-draft": "✦ AI draft",
@@ -71,7 +70,7 @@
   "where-in-the-city-climate-impacts-are-felt": "Where in the city climate impacts are felt the most today.",
   "district-boundaries-2050-scenario": "District boundaries · 2050, {{scenario}} scenario",
   "district-boundaries": "District boundaries", "selected-areas-scenario": "Selected areas · {{scenario}} scenario",
-  "selected-areas": "Selected areas", "area": "Area", "area-2": "Area {{value1}}", "e-g-lowmoor": "e.g. Lowmoor",
+  "selected-areas": "Selected areas", "area": "Area", "area-2": "Area {{value1}}",
   "hazards-that-affect-it": "Hazards that affect it", "why-it-is-affected": "Why it is affected",
   "why-area-is-affected": "Why area {{value1}} is affected",
   "e-g-low-lying-streets-near-the-channel": "e.g. Low-lying streets near the channel flood every year",
@@ -128,5 +127,9 @@
   "timescale-2": "{{label}}: Timescale",
   "heat-map-in-2050-scenario": "Heat map in 2050 ({{scenario}} scenario)",
   "map-where-heat-will-be-highest-in-2050": "Map · where heat will be highest in 2050",
-  "add-a-hazard-2": "Add a hazard"
+  "add-a-hazard-2": "Add a hazard",
+  "scenario-low": "low", "scenario-medium": "medium", "scenario-high": "high", "sectors": "sectors",
+  "groups": "groups", "in-scenario": " · 2050 · {{scenario}} scenario", "for-receptor": " for {{label}}",
+  "million-local-currency": "million, local currency", "e-g-jan": "e.g. Jan", "e-g-2023": "e.g. 2023",
+  "e-g-district": "e.g. Old Town"
 }

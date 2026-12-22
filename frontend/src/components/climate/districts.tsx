@@ -3,16 +3,15 @@ import type { AssessmentForm } from "@domain/workflow";
 import { districtMapKey, type AffectedArea, type ClimateItem } from "@domain/climate-model";
 import { MAX_DISTRICT_BYTES, parseDistrictMap, type DistrictMap } from "@/lib/crva/district-map";
 import styles from "./districts.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "districts");
+import { useTranslation } from "react-i18next";
 
 type Props = { form: AssessmentForm; hazards: ClimateItem[]; areas: AffectedArea[]; onChange: (areas: AffectedArea[]) => void; };
 
 const normalize = (s: string) => s.trim().normalize("NFKC").replace(/\s+/gu, " ").toLowerCase();
 
 export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
-  const map = form.value<DistrictMap | null>(districtMapKey, null);
+  const { t } = useTranslation("districts");
+  const mapKey = districtMapKey(form), map = form.value<DistrictMap | null>(mapKey, null);
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,7 +28,7 @@ export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
     try {
       if (file.size > MAX_DISTRICT_BYTES) throw Error(t("choose-a-geojson-file-up-to-2-mb"));
       const next = parseDistrictMap(JSON.parse(await file.text()), file.name);
-      form.set(districtMapKey, next);
+      form.set(mapKey, next);
       setFilter("");
       setFocus("");
     } catch (e) {

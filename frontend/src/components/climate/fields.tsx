@@ -3,12 +3,9 @@
 import { type ReactNode } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { SourceLink } from "@/components/assessment/fields";
-import type { AssessmentForm } from "@domain/workflow";
-import { AREA } from "@domain/climate-model";
+import { cityArea, type AssessmentForm } from "@domain/workflow";
 import styles from "./climate.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "climate");
+import { useTranslation } from "react-i18next";
 
 type Props = { form: AssessmentForm };
 type CardProps = { title: string; optional?: boolean; note?: string; action?: ReactNode; children: ReactNode; };
@@ -27,6 +24,7 @@ export function Icon({ kind }: { kind: keyof typeof paths }) {
 }
 
 export function Card({ title, optional, note, action, children }: CardProps) {
+  const { t } = useTranslation("climate");
   return (
     <section className={`field-card ${styles.card}`}>
       <div className={styles.cardHead}>
@@ -60,10 +58,10 @@ export function Input({ form, name, label, placeholder = "", unit = "", part }: 
           else if (unit || object)
             form.set(name, {
               ...object, value: next === "" ? "" : Number.isFinite(Number(next)) ? Number(next) : next,
-              ...(unit ? { unit } : {}),
+              ...(unit ? { unit: object?.unit ?? unit } : {}),
             });
           else form.set(name, next); }} />
-      {unit && <span className="muted">{unit}</span>}
+      {unit && <span className="muted">{String(object?.unit ?? unit)}</span>}
     </span>
   );
 }
@@ -77,11 +75,13 @@ export function TextCard({ form, title, name, optional = false, hint, placeholde
   );
 }
 
-export function Period({ form, name, label = t("from") }: Props & { name: string; label?: string }) {
+export function Period({ form, name, label }: Props & { name: string; label?: string }) {
+  const { t } = useTranslation("climate");
+  const from = label ?? t("from");
   return (
     <div className={styles.period}>
-      <span>{label}</span>
-      <Input form={form} name={name} part="from" label={t("year", { label })} placeholder={t("e-g-1961")} />
+      <span>{from}</span>
+      <Input form={form} name={name} part="from" label={t("year", { label: from })} placeholder={t("e-g-1961")} />
       <span>{t("to")}</span>
       <Input form={form} name={name} part="to" label={t("to-year")} placeholder={t("e-g-2024")} />
     </div>
@@ -89,9 +89,10 @@ export function Period({ form, name, label = t("from") }: Props & { name: string
 }
 
 export function Strengthening({ form, step, sector = "energy" }: Props & { step: string; sector?: string }) {
+  const { t } = useTranslation("climate");
   type Row = { key: string; label: string; unit: string };
   type Field = { key: string; title: string; hint?: string; map?: boolean; rows?: Row[] };
-  const key = (name: string) => `${step}.${step === "c12" ? sector : AREA}.${name}`;
+  const key = (name: string) => `${step}.${step === "c12" ? sector : cityArea(form)}.${name}`;
   const projections = t("national-climate-projections-or-the-national-adaptation-plan");
   const groups: Record<string, Field[]> = {
     b12: [
@@ -114,7 +115,7 @@ export function Strengthening({ form, step, sector = "energy" }: Props & { step:
       { key: key("people_affected"), title: t("measured-impacts"), hint: t("emergency-management-or-utility-reports"), rows: [
         { key: key("people_affected"), label: t("people-affected"), unit: "people" },
         { key: key("days_lost"), label: t("days-of-service-lost"), unit: "days" },
-        { key: key("cost"), label: t("cost"), unit: t("m-mrd") },
+        { key: key("cost"), label: t("cost"), unit: t("million-local-currency") },
       ] },
     ],
   };

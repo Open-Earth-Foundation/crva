@@ -11,7 +11,7 @@
   "municipal-plans-budgets-local-services-or-expert-input": "municipal plans, budgets, local services or expert input",
   "edit": "Edit {{name}}", "edit-2": "Edit", "remove": "Remove {{name}}", "remove-2": "Remove",
   "no-factors-yet-add-at-least-4": "No factors yet. Add at least 4.", "add-a-factor-2": "+ Add a factor",
-  "add": "Add", "more": "more", "risk-level-today": "Risk level today", "risk-level-in-2050": "Risk level in 2050",
+  "risk-level-today": "Risk level today", "risk-level-in-2050": "Risk level in 2050",
   "edit-risk": "Edit risk", "add-a-risk": "Add a risk", "risk-name": "Risk name",
   "e-g-water-shortages-in-summer-droughts": "e.g. Water shortages in summer droughts", "hazard": "Hazard",
   "choose-a-hazard": "Choose a hazard…", "groups-or-sectors-affected": "Groups or sectors affected",
@@ -62,5 +62,6 @@
   "not-needed-for-your-results-or-to-report": "Not needed for your results or to report to GCoM. Needed for the full C40 guideline.",
   "tracking-progress": "Tracking progress",
   "who-reviews-the-priority-risks-and-how-often": "Who reviews the priority risks, and how often?",
-  "the-climate-action-plan-monitoring-section": "the climate action plan (monitoring section)"
+  "the-climate-action-plan-monitoring-section": "the climate action plan (monitoring section)",
+  "add-more-factors_one": "Add 1 more factor.", "add-more-factors_other": "Add {{count}} more factors."
 }

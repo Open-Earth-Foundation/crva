@@ -20,7 +20,7 @@ describe("adaptation factors", () => {
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Category" }), { target: { value: "service" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add factor" }));
     expect(latest().adaptiveFactors).toEqual([
-      { id: "warning_service", name: "Warning service", effect: "helps", categoryId: "service", hazardIds: [] },
+      { id: expect.stringMatching(/^warning_service_/), name: "Warning service", effect: "helps", categoryId: "service", hazardIds: [] },
     ]);
     expect(Object.keys(latest().levels)).toHaveLength(0);
   });
@@ -45,8 +45,7 @@ describe("key risks", () => {
       target: { value: "Flooding displaces residents." },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save and reassess" }));
-    expect(latest().levels["e1.risk_1.today"].value).toBe("");
-    expect(latest().levels["e1.risk_1.in_2050"].value).toBe("");
+    expect(latest().levels).toEqual({});
     expect(latest().value("e2.risk_1.why_it_matters", "")).toBe("");
     expect(screen.getByRole("textbox", { name: "Risk level today — reason" })).toHaveValue("");
     expect(screen.queryByText(/Sources say Old heat evidence/)).not.toBeInTheDocument();
@@ -108,11 +107,13 @@ describe("key risks", () => {
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Hazard" }), { target: { value: "extreme_heat" } });
     fireEvent.click(within(dialog).getByRole("checkbox", { name: "Older people" }));
     fireEvent.click(save);
-    expect(latest().keyRisks[0]).toMatchObject({
-      id: "heat_illness", hazardId: "extreme_heat", groupIds: ["older_people"], sectorIds: [], cascading: false,
+    const [risk] = latest().keyRisks;
+    expect(risk.id).toMatch(/^heat_illness_/);
+    expect(risk).toMatchObject({
+      hazardId: "extreme_heat", groupIds: ["older_people"], sectorIds: [], cascading: false,
       linkedRiskIds: [],
     });
-    expect(latest().value("e1.heat_illness.description", "")).toBe("Heat affects older residents.");
+    expect(latest().value(`e1.${risk.id}.description`, "")).toBe("Heat affects older residents.");
     expect(latest().levels).toEqual({});
   });
 

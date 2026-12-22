@@ -3,16 +3,15 @@
 import { useState } from "react";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
 import { Dialog } from "@/components/dialog";
-import { uniqueRecordId } from "@domain/priorities-model";
+import { newRecordId } from "@domain/context-model";
 import type { AssessmentForm, Factor } from "@domain/workflow";
 import styles from "./priorities.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "priorities");
+import { useTranslation } from "react-i18next";
 
 type Props = { form: AssessmentForm };
 
 function FactorEditor({ form, initial, effect, close }: Props & { initial?: Factor; effect: Factor["effect"]; close: () => void }) {
+  const { t } = useTranslation("priorities");
   const [name, setName] = useState(initial?.name ?? "");
   const [category, setCategory] = useState(initial?.categoryId ?? "");
   const [selectedEffect, setEffect] = useState(effect);
@@ -24,7 +23,7 @@ function FactorEditor({ form, initial, effect, close }: Props & { initial?: Fact
           event.preventDefault();
           if (!valid) return;
           const factor: Factor = {
-            id: initial?.id ?? uniqueRecordId(name, form.adaptiveFactors.map((f) => f.id)),
+            id: initial?.id ?? newRecordId(name),
             name: name.trim(), effect: selectedEffect, categoryId: category, hazardIds: hazards,
           };
           form.setFactors(
@@ -74,6 +73,7 @@ function FactorEditor({ form, initial, effect, close }: Props & { initial?: Fact
 }
 
 export function Adaptation({ form }: Props) {
+  const { t } = useTranslation("priorities");
   const [editing, edit] = useState<{ effect: Factor["effect"]; initial?: Factor } | null>(null);
   return (
     <>
@@ -117,7 +117,7 @@ export function Adaptation({ form }: Props) {
             <button className="secondary" onClick={() => edit({ effect })}>{t("add-a-factor-2")}</button>
             {factors.length > 0 && factors.length < 4 && (
               <p className="muted">
-                {t("add")} {4 - factors.length} {t("more")} {factors.length === 3 ? "factor" : "factors"}.
+                {t("add-more-factors", { count: 4 - factors.length })}
               </p>
             )}
           </section>
