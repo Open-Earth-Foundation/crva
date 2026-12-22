@@ -1,5 +1,5 @@
 import { applySuggestions } from "@domain/answers";
-import { crvaClient, result, type Crva } from "./client";
+import { CrvaApiError, crvaClient, errorDetail, result, type Crva } from "./client";
 import { calculateSourceCoverage } from "@domain/sources";
 import {
   assessmentMode, isStep, steps, type Answer, type AssessmentData, type City, type Inputs, type Level, type Step, type Taxonomy,
@@ -64,8 +64,8 @@ async function saveLevel(api: Client, id: string, key: string, level: Level | un
   // The service stores a level only once it is chosen, and N/A only with its reason.
   if (level?.value && (level.value !== "N/A" || level.naReason?.trim()))
     return result(api.PUT("/crva/{crva_id}/levels/{key}", { params, body: level }));
-  const { response } = await api.DELETE("/crva/{crva_id}/levels/{key}", { params });
-  if (!response.ok) throw new Error(`The CRVA service could not clear this level (${response.status}).`);
+  const { response, error } = await api.DELETE("/crva/{crva_id}/levels/{key}", { params });
+  if (!response.ok) throw new CrvaApiError(response.status, errorDetail(error));
 }
 
 /** Save changed slices only. A failed operation can be safely retried using
