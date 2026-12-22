@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, Card } from "@open-earth-foundation/gds-react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -67,13 +68,13 @@ export function Assessment({ cityId, id, step, version, impactKey, demo = false 
 function Loading({ failed, retry, home }: { failed: boolean; retry: () => void; home: string }) {
   const { t } = useTranslation("assessment");
   return failed ? (
-    <div className="field-card" role="alert">
+    <Card role="alert"><div className="stack">
       <h1>{t("we-couldnt-open-this-assessment")}</h1>
       <p>{t("check-that-the-crva-service-is-available-and")}</p>
       <div className="actions">
-        <a href={home} className="secondary">{t("crva-hub")}</a>
-        <button className="primary" onClick={retry}>{t("try-again")}</button>
+        <Button nativeButton={false} render={<a href={home} />} variant="secondary">{t("crva-hub")}</Button>
+        <Button variant="primary" onClick={retry}>{t("try-again")}</Button>
       </div>
-    </div>
+    </div></Card>
   ) : (<p role="status">{t("opening-your-assessment")}</p>);
 }

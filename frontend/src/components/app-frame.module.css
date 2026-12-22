@@ -1,13 +1,13 @@
-.frame.frame { background: var(--page); color: var(--ink); display: block; min-height: 100dvh; font: inherit; }
-.frame .bar { position: sticky; top: 0; z-index: 20; padding: 0 40px; height: var(--topbar); background: white;
-  border-bottom: 1px solid var(--strong-line); color: var(--ink);
+.frame.frame { background: var(--gds-color-surface-subtle); color: var(--gds-color-text-primary); display: block; min-height: 100dvh; font: inherit; }
+.frame .bar { position: sticky; top: 0; z-index: 20; padding: 0 40px; height: var(--topbar); background: var(--gds-color-surface-base);
+  border-bottom: 1px solid var(--gds-color-border-strong); color: var(--gds-color-text-primary);
 }
-.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink);
-  font: 675 20px/1.1 "Instrument Sans Variable", sans-serif; letter-spacing: -0.025em;
+.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--gds-color-text-primary);
+  font: 675 20px/1.1 var(--gds-font-family-text); letter-spacing: -0.025em;
 }
 .brand small { display: block; font-size: 12px; line-height: 1.25; font-weight: 400; letter-spacing: 0; }
 .launcher { display: grid; place-items: center; width: 44px; height: 44px; }
-.launcher:hover { background: var(--soft); border-radius: 6px; }
+.launcher:hover { background: var(--gds-color-surface-muted); border-radius: var(--gds-radius-control); }
 .frame .main { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1180px;
   margin-inline: auto; padding: 36px 24px 96px; font: inherit; gap: 16px; overflow: visible;
 }
@@ -20,5 +20,5 @@
 @media print {
   .frame .bar { display: none; }
   .frame .main { padding: 0; max-width: none; }
-  .frame.frame { background: white; }
+  .frame.frame { background: var(--gds-color-surface-base); }
 }

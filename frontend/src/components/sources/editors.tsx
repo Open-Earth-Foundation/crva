@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, Checkbox, TextField } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { Dialog } from "@/components/dialog";
@@ -29,15 +30,12 @@ export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onCl
     setDetails((previous) => ({ ...previous, [key]: value }));
   }
   const textInput = (key: "title" | "publisher") => (
-    <label className={styles.field}>
-      {t(key)}
-      <input required value={details[key] ?? ""} disabled={busy} onChange={event => field(key, event.target.value)} />
-    </label>
+    <TextField label={t(key)} required value={details[key] ?? ""} disabled={busy} onChange={event => field(key, event.target.value)} />
   );
   function select(key: "area" | "language" | "licence", label: string, options: { id: string; label: string }[]) {
     return (
       <label className={styles.field}>
-        {label}
+        <span>{label} <span className="muted">{t("required")}</span></span>
         <select required disabled={busy} value={details[key] ?? ""} onChange={event => field(key, event.target.value)}>
           <option value="">{t("choose")}</option>
           {options.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -50,10 +48,10 @@ export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onCl
       {demo && (
         <div className={styles.demo}>
           <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
-          <button className="secondary" disabled={busy}
+          <Button variant="secondary" disabled={busy}
             onClick={() => setDetails((previous) => demoSourceDetails(fileName, previous, taxonomy))}>
             {t("autofill-the-details")}
-          </button>
+          </Button>
         </div>
       )}
       <p className={styles.small}>
@@ -69,24 +67,18 @@ export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onCl
         {textInput("title")}
         <div className="form-grid">
           {textInput("publisher")}
-          <div>
-            <label className={styles.field}>
-              {t("year-of-the-data")}
-              <input required inputMode="numeric" type="number" min="1000" max={year} value={details.year ?? ""} disabled={busy}
-                onChange={(event) => field("year", event.target.value ? Number(event.target.value) : null)}
-                aria-describedby="source-year-hint" />
-            </label>
-            <p className={`${styles.hint} ${!details.year || details.year < year - 10 || details.year > year ? styles.warningText : ""}`}
-              id="source-year-hint">
-              {!details.year
-                ? t("enter-the-year-of-the-data")
-                : details.year > year
-                  ? t("the-year-cannot-be-in-the-future")
-                  : details.year < year - 10
-                    ? t("older-than-10-years-the-guideline-asks-for", { value1: year - 10 })
-                    : t("within-the-last-10-years")}
-            </p>
-          </div>
+          <TextField label={t("year-of-the-data")} required inputMode="numeric" type="number" min="1000" max={year} value={details.year ?? ""}
+            disabled={busy} onChange={(event) => field("year", event.target.value ? Number(event.target.value) : null)}
+            description={
+              <span className={!details.year || details.year < year - 10 || details.year > year ? styles.warningText : undefined}>
+                {!details.year
+                  ? t("enter-the-year-of-the-data")
+                  : details.year > year
+                    ? t("the-year-cannot-be-in-the-future")
+                    : details.year < year - 10
+                      ? t("older-than-10-years-the-guideline-asks-for", { value1: year - 10 })
+                      : t("within-the-last-10-years")}
+              </span> } />
         </div>
         <div className="form-grid">
           <div>
@@ -106,7 +98,7 @@ export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onCl
           )}
         </div>
         <fieldset className={styles.covers} disabled={busy}>
-          <legend>{t("what-this-document-covers")}</legend>
+          <legend>{t("what-this-document-covers")} <span className="muted">{t("required")}</span></legend>
           <p className={styles.small}>{t("tick-every-essential-source-it-has-information-on")}</p>
           <div className={styles.coverGrid}>
             {SOURCE_GROUPS.map((group) => (
@@ -117,12 +109,11 @@ export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onCl
                   if (!source) return null;
                   const covers = details.covers;
                   return (
-                    <label className={styles.checkbox} key={number}>
-                      <input type="checkbox" checked={covers.includes(number)} onChange={event => field("covers",
-                        event.target.checked ? [...covers, number].sort((a, b) => a - b) : covers.filter(n => n !== number)
-                      )} />
+                    <Checkbox key={number} disabled={busy} checked={covers.includes(number)} onCheckedChange={(checked) => field("covers",
+                        checked ? [...covers, number].sort((a, b) => a - b) : covers.filter(n => n !== number)
+                      )}>
                       {shortSource(source.name)}
-                    </label>
+                    </Checkbox>
                   );
                 })}
               </div>
@@ -131,10 +122,10 @@ export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onCl
         </fieldset>
         {error && (<p className={styles.error} role="alert">{error}</p>)}
         <div className="actions">
-          <button type="button" className="secondary" disabled={busy} onClick={onBack}>{typeof file === "string" ? t("cancel") : t("back")}</button>
-          <button className="primary" type="submit" disabled={busy || !sourceDetailsComplete(details)}>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onBack}>{typeof file === "string" ? t("cancel") : t("back")}</Button>
+          <Button variant="primary" type="submit" disabled={busy || !sourceDetailsComplete(details)}>
             {busy ? t("saving") : t("save-details")}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>
@@ -161,11 +152,8 @@ export function RequestEditor({ source, crva, busy, error, onClose, onSave }: {
         </dl>
         <div className="form-grid">
           {(["toName", "toEmail"] as const).map(key => (
-            <label key={key} className={styles.field}>
-              {key === "toName" ? t("to-name") : t("to-email")}
-              <input type={key === "toName" ? "text" : "email"} required value={request[key]} disabled={busy}
-                onChange={event => setRequest({ ...request, [key]: event.target.value })} />
-            </label>
+            <TextField key={key} label={key === "toName" ? t("to-name") : t("to-email")} type={key === "toName" ? "text" : "email"} required
+              value={request[key]} disabled={busy} onChange={event => setRequest({ ...request, [key]: event.target.value })} />
           ))}
         </div>
         <label className={styles.field}>
@@ -175,11 +163,11 @@ export function RequestEditor({ source, crva, busy, error, onClose, onSave }: {
         </label>
         {error && (<p className={styles.error} role="alert">{error}</p>)}
         <div className="actions">
-          <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-          <button className="primary"
+          <Button variant="secondary" disabled={busy} onClick={onClose}>{t("cancel")}</Button>
+          <Button type="submit" variant="primary"
             disabled={busy || !request.message.trim() || !request.toName.trim() || !request.toEmail.trim()}>
             {busy ? t("saving") : t("save-request")}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

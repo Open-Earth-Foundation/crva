@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, Card, Table } from "@open-earth-foundation/gds-react";
 import { sourceIsCovered, type SourceCoverage, type SourceDocument } from "@domain/sources";
 import type { City } from "@domain/workflow";
 
@@ -22,7 +23,7 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
   const { t } = useTranslation("sources");
   const providedCount = coverage.rows.filter((row) => row.status === "provided").length;
   return (
-    <section className="field-card" aria-labelledby="sources-checklist-heading">
+    <Card aria-labelledby="sources-checklist-heading"><div className="stack">
       <h2 id="sources-checklist-heading">{t("checklist-essential-sources-for-your-crva")}</h2>
       <p className={styles.small}>
         {t("your-crva-meets-the-essential-requirements-when-every")}
@@ -43,15 +44,15 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
           t("what-its-usually-called"), t("who-could-help"), t("status"),
         ]}>
         {coverage.rows.map((row) => (
-          <tr key={row.n}>
-            <td>
+          <Table.Row key={row.n}>
+            <Table.Cell>
               <span className={`${styles.tick} ${sourceIsCovered(row.status) ? styles.ticked : ""}`}
                 aria-label={sourceIsCovered(row.status) ? t("covered") : t("not-covered-yet")}>
                 {sourceIsCovered(row.status) ? "✓" : ""}
               </span>
-            </td>
-            <td>{row.n}</td>
-            <td>
+            </Table.Cell>
+            <Table.Cell>{row.n}</Table.Cell>
+            <Table.Cell>
               {row.name}
               {row.status === "provided" ? (
                 <div className={styles.sourceFrom}>
@@ -71,23 +72,23 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
                   </div>
                 )
               )}
-            </td>
-            <td className={styles.muted}>{row.usualNames.join(", ")}</td>
-            <td>
+            </Table.Cell>
+            <Table.Cell className={styles.muted}>{row.usualNames.join(", ")}</Table.Cell>
+            <Table.Cell>
               {row.status === "provided" ? (
                 <>
                   <span className={styles.muted}>{t("provided-for-you-2")}</span>
                   {download && (
-                    <button className={styles.download} onClick={() => download(row.n)}>
-                      <Icon name="upload" /> {t("download-the-source")}
-                    </button>
+                    <Button variant="ghost" size="sm" onClick={() => download(row.n)} iconStart={<Icon name="upload" />}>
+                      {t("download-the-source")}
+                    </Button>
                   )}
                 </>
               ) : row.status === "pending" || row.status === "requested" ? (
-                <button className={styles.helper} onClick={() => onRequest(row)}>{row.helper}</button>
+                <Button variant="ghost" size="sm" onClick={() => onRequest(row)}>{row.helper}</Button>
               ) : (<span className={styles.muted}>{row.helper}</span>)}
-            </td>
-            <td>
+            </Table.Cell>
+            <Table.Cell>
               <Tag status={
                   sourceIsCovered(row.status) && row.status !== "limited" ? "ok" : row.status === "requested" ? undefined : "warn"
                 }>
@@ -95,10 +96,10 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
                   ? t("not-verified")
                   : t(STATUS_TEXTS[row.status])}
               </Tag>
-            </td>
-          </tr>
+            </Table.Cell>
+          </Table.Row>
         ))}
       </SourceTable>
-    </section>
+    </div></Card>
   );
 }

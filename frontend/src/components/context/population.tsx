@@ -1,3 +1,4 @@
+import { Badge, Button, TextField } from "@open-earth-foundation/gds-react";
 import { StepHeading } from "@/components/assessment/fields";
 import {
   AGE_BANDS, percentageTotalValid, populationFigureIssue, type ContextFeature, type Figure,
@@ -5,6 +6,7 @@ import {
 import { providedLabel, sourceOptions } from "@domain/sources";
 import { areaKey, type AssessmentForm } from "@domain/workflow";
 
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./context.module.css";
 import { ContextCard, FigureInput, GivenSource, Stronger, TextAnswer } from "./fields";
 import { useTranslation } from "react-i18next";
@@ -30,7 +32,7 @@ export function Location({ form }: { form: AssessmentForm }) {
       <StepHeading title={t("a2-1-location-and-geography")} lead={t("where-the-city-is-and-the-natural-features")} optional />
       <div className={boundarySource && styles.pair}>
         {boundarySource && (
-          <ContextCard title={t("location-map")} status={<span className="tag">{t("provided-by-oef")}</span>}>
+          <ContextCard title={t("location-map")} status={<Badge>{t("provided-by-oef")}</Badge>}>
             <div className={styles.map}>{t("map-the-city-in-its-country")}</div>
             <GivenSource>{boundarySource}</GivenSource>
           </ContextCard>
@@ -52,20 +54,22 @@ export function Location({ form }: { form: AssessmentForm }) {
             {features.map((feature, index) => (
               <div className={styles.feature} key={index}>
                 {fields.map(field => {
+                  const name = t(field.label, { value1: index + 1 });
                   const input = {
-                    "aria-label": t(field.label, { value1: index + 1 }), value: feature[field.key] ?? "",
+                    value: feature[field.key] ?? "",
                     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => update(index, { [field.key]: e.target.value }),
                   };
-                  return (
+                  return "options" in field ? (
                     <label className={styles.figure} key={field.key}>
                       {t(field.title)}
-                      {"options" in field ? (
-                        <select {...input}>
-                          <option value="">{t("choose-2")}</option>
-                          {field.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                        </select>
-                      ) : <input {...input} placeholder={t(field.placeholder)} />}
+                      <select {...input} aria-label={name}>
+                        <option value="">{t("choose-2")}</option>
+                        {field.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                      </select>
                     </label>
+                  ) : (
+                    <TextField {...input} key={field.key} label={<FieldLabel accessible={name}>{t(field.title)}</FieldLabel>}
+                      placeholder={t(field.placeholder)} />
                   );
                 })}
               </div>
@@ -73,9 +77,9 @@ export function Location({ form }: { form: AssessmentForm }) {
           </div>
           {form.clima && (<p className="muted">{t("each-row-links-to-the-page-it-comes")}</p>)}
           <div>
-            <button className="secondary" onClick={() => form.set(key, [...features, emptyFeature])}>
+            <Button variant="secondary" onClick={() => form.set(key, [...features, emptyFeature])}>
               {t("add-a-feature")}
-            </button>
+            </Button>
           </div>
         </ContextCard>
       </Stronger>
@@ -114,7 +118,7 @@ export function Population({ form }: { form: AssessmentForm }) {
   return (
     <>
       <StepHeading title={t("a2-2-population")} lead={t("who-lives-in-the-city-today-and-how")} />
-      <ContextCard title={t("total-population")} status={population && <span className="tag">{t("provided-by-oef")}</span>}>
+      <ContextCard title={t("total-population")} status={population && <Badge>{t("provided-by-oef")}</Badge>}>
         <div className={styles.population}>{population ? population.value.toLocaleString("en-US") : t("not-provided")}</div>
         {population?.year && <p className="muted">{t("census-year", { year: population.year })}</p>}
         {population && censusSource && <GivenSource>{censusSource}</GivenSource>}
@@ -186,13 +190,11 @@ export function SocioEconomic({ form }: { form: AssessmentForm }) {
             return (
               <div className={styles.indicator} key={id}>
                 <span>{label}</span>
-                <span className={styles.unit}>
-                  <input aria-label={label} value={figure.value ?? ""} placeholder="—" inputMode="decimal"
-                    onChange={(e) => form.set(key, { ...figure, value: e.target.value, unit: figure.unit ?? unit })} />
-                  <span>{figure.unit && figure.unit !== unit ? figure.unit : t(unitText)}</span>
-                </span>
+                <TextField label={<FieldLabel accessible={label} />} value={figure.value ?? ""} placeholder="—" inputMode="decimal"
+                  suffix={figure.unit && figure.unit !== unit ? figure.unit : t(unitText)}
+                  onChange={(e) => form.set(key, { ...figure, value: e.target.value, unit: figure.unit ?? unit })} />
                 <span className="muted">{t("year")}</span>
-                <input aria-label={t("year-2", { label })} value={figure.year ?? ""} placeholder={t("e-g-2023")} inputMode="numeric"
+                <TextField label={<FieldLabel accessible={t("year-2", { label })} />} value={figure.year ?? ""} placeholder={t("e-g-2023")} inputMode="numeric"
                   onChange={(e) => form.set(key, { ...figure, year: e.target.value })} />
               </div>
             );

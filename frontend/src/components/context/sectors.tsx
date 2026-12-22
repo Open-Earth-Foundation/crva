@@ -1,3 +1,4 @@
+import { Alert, Button, Checkbox } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
@@ -27,13 +28,12 @@ export function Sectors({ form }: { form: AssessmentForm }) {
     const options = byId.get(sector.keySector)?.subSectors;
     const ids = sector.subSectors;
     const boxes = options?.map(({ id, label }) => (
-      <label key={id} className={styles.radio}>
-        <input type="checkbox" checked={ids.includes(id)} onChange={event => {
-          const subSectors = event.target.checked ? [...ids, id] : ids.filter(value => value !== id);
+      <Checkbox key={id} checked={ids.includes(id)} onCheckedChange={(checked) => {
+          const subSectors = checked ? [...ids, id] : ids.filter(value => value !== id);
           onChange({ ...sector, subSectors });
-        }} />
+        }}>
         {label}
-      </label>
+      </Checkbox>
     ));
     return (
       <fieldset className={styles.figure}>
@@ -59,11 +59,11 @@ export function Sectors({ form }: { form: AssessmentForm }) {
                     <span>{sector.subSectors.length ? t("sector-and-sub-sector-added") : t("choose-sectors-to-assess")}</span>
                     {form.clima && <span>{t("draft-ready-to-review")}</span>}
                   </button>
-                  <button className={styles.remove}
+                  <Button variant="ghost" size="sm" iconOnly className={styles.remove}
                     aria-label={t("remove-2", { keySector: byId.get(sector.keySector)?.label ?? sector.keySector })}
                     onClick={() => form.set(listKey, sectors.filter((item) => item.keySector !== sector.keySector)) }>
                     ×
-                  </button>
+                  </Button>
                 </div>
               ))}
               {available.length > 0 && (
@@ -75,7 +75,7 @@ export function Sectors({ form }: { form: AssessmentForm }) {
             </div>
             <SourceLink form={form} name={listKey} />
           </>
-        ) : (<button className={`secondary ${styles.fullButton}`} onClick={add}>{t("add-a-key-sector")}</button>)}
+        ) : (<Button variant="secondary" className={styles.fullButton} onClick={add}>{t("add-a-key-sector")}</Button>)}
       </ContextCard>
       {definition && sectorOptions(selected, t("sectors-included-in-this-assessment"), updated =>
         form.set(listKey, sectors.map(item => item.keySector === updated.keySector ? updated : item))
@@ -102,7 +102,7 @@ export function Sectors({ form }: { form: AssessmentForm }) {
               placeholder={t("list-the-key-assets-and-infrastructure-one-per")} />
           </ContextCard>
         </>
-      ) : (<p className="notice">{t("choose-at-least-one-sector-to-assess-then")}</p>)}
+      ) : (<Alert kind="warning" role="note" title={t("choose-at-least-one-sector-to-assess-then")} />)}
       <SupportingText form={form} name={areaKey(form, "a24", "sector_growth")} title={t("expected-growth-of-key-sectors")}
         placeholder={t("how-are-the-key-sectors-expected-to-grow")}
         hint={t("the-climate-action-plan-or-the-city-development")} />
@@ -119,14 +119,14 @@ export function Sectors({ form }: { form: AssessmentForm }) {
             </label>
             {sectorOptions(adding, t("choose-sectors-to-assess"), setAdding)}
             <div className="actions">
-              <button className="secondary" onClick={() => setAdding(null)}>{t("cancel")}</button>
-              <button className="primary" disabled={!adding.keySector || !adding.subSectors.length} onClick={() => {
+              <Button variant="secondary" onClick={() => setAdding(null)}>{t("cancel")}</Button>
+              <Button variant="primary" disabled={!adding.keySector || !adding.subSectors.length} onClick={() => {
                   form.set(listKey, [...sectors, adding]);
                   setSelectedId(adding.keySector);
                   setReceptorId(adding.subSectors[0]);
                   setAdding(null); }}>
                 {t("add-selected-sector")}
-              </button>
+              </Button>
             </div>
           </div>
         </Dialog>
