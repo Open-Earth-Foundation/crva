@@ -1,13 +1,11 @@
 import { useState } from "react";
 import type { Progress } from "@domain/progress";
-import { adjacent, isStep, optionalSteps, required, stepNames, type AssessmentForm, type Screen } from "@domain/workflow";
+import { adjacent, isStep, optionalSteps, required, stepName, type AssessmentForm, type Screen } from "@domain/workflow";
 import { contextDemo } from "@/lib/crva/context-demo";
 import { climateDemo } from "@/lib/crva/climate-demo";
 import { prioritiesDemo } from "@/lib/crva/priorities-demo";
 import styles from "./workspace.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "assessment");
+import { useTranslation } from "react-i18next";
 
 type Props = { form: AssessmentForm; progress: Progress; screen: Screen };
 
@@ -22,6 +20,7 @@ function PartIcon({ name }: { name: string }) {
 }
 
 export function Stepper({ form, progress, screen }: Props) {
+  const { t } = useTranslation("assessment");
   const [expanded, setExpanded] = useState(false);
   const part = progress.progress.find((p) => isStep(screen) && screen[0].toUpperCase() === p.id);
   const items = [
@@ -60,7 +59,7 @@ export function Stepper({ form, progress, screen }: Props) {
           {part.steps.map((step) => (
             <button key={step} onClick={() => form.go(step)} aria-current={screen === step ? "step" : undefined}>
               {progress.complete.includes(step) && !progress.unconfirmed.some((k) => k.startsWith(step + ".")) && screen !== step && <span aria-hidden>✓ </span>}
-              {stepNames[step]}
+              {stepName(step)}
               {optionalSteps.has(step) ? t("optional-2") : ""}
             </button>
           ))}
@@ -71,16 +70,18 @@ export function Stepper({ form, progress, screen }: Props) {
 }
 
 export function Demo({ form }: Pick<Props, "form">) {
+  const { t } = useTranslation("assessment");
   const fill = form.step.startsWith("a") ? contextDemo : /^(b|c)/.test(form.step) ? climateDemo : prioritiesDemo;
   return (
     <div className={styles.demo}>
-      <span><strong>{t("demo-only")}</strong> {t("fills-empty-fields-with-riverton-examples")}</span>
+      <span><strong>{t("demo-only")}</strong> {t("fills-empty-fields-with-examples")}</span>
       <button className="secondary" onClick={() => fill(form)}>{t("autofill-this-screen")}</button>
     </div>
   );
 }
 
 export function StepFooter({ form, progress }: Omit<Props, "screen">) {
+  const { t } = useTranslation("assessment");
   const { previous, next } = adjacent(form.step);
   return (
     <footer className={styles.footer}>

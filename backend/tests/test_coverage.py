@@ -48,6 +48,19 @@ def test_source_request_out_of_range_is_422(client, crva_id, n):
     assert request_source(client, crva_id, n).status_code == 422
 
 
+def test_a_checked_document_answers_the_request(client, crva_id):
+    request_source(client, crva_id, 6)
+    file = ("climate_action_plan_2020.pdf", b"%PDF", "application/pdf")
+    doc_id = upload(client, crva_id, file=file)["document"]["documentId"]
+    assert coverage(client, crva_id)["rows"][5]["status"] == "requested"  # uploaded, not checked yet
+    validate(client, crva_id)
+    row = coverage(client, crva_id)["rows"][5]
+    assert row["matchedDocs"] == [doc_id] and row["status"] in ("covered", "limited")
+    client.delete(f"/documents/{doc_id}")
+    validate(client, crva_id)
+    assert coverage(client, crva_id)["rows"][5]["status"] == "requested"
+
+
 def test_document_changes_reset_validation_but_keep_requests(client, crva_id):
     request = request_source(client, crva_id)
     assert request.status_code == 201 and request.json()["toEmail"] == "ana@riverton.example"

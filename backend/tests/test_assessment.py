@@ -1,7 +1,8 @@
 import pytest
 from app.mock.fixtures.loader import load_fixture
+from tests.conftest import upload
 
-NEW_CRVA = {"cityId": "city-1", "title": "Riverton CRVA", "mode": "clima", "aiConsent": True}
+NEW_CRVA = {"cityId": "riverton", "title": "Riverton CRVA", "mode": "clima", "aiConsent": True}
 
 
 def test_draft_lifecycle(client):
@@ -14,6 +15,7 @@ def test_draft_lifecycle(client):
         "id": body["id"],
         "status": "draft",
         "partProgress": dict.fromkeys("ABCDE", 0),
+        "changedSinceVersion": [],
         "resumeStep": None,
         "createdAt": body["createdAt"],
     }
@@ -40,7 +42,8 @@ ANSWER = {"value": "x", "origin": "user", "edited": False, "confirmed": True}
 DRAFT = {"value": "d", "origin": "aiDraft", "edited": False, "confirmed": False}
 
 
-def test_generate_then_ready_to_report(client, crva_id):
+def test_generate_then_ready_to_report(client, crva_id, fill):
+    fill(crva_id)
     assert client.post(f"/crva/{crva_id}/ready-to-report").status_code == 409
     assert client.get(f"/crva/{crva_id}/versions").json() == []
     first = client.post(f"/crva/{crva_id}/generate").json()
@@ -78,6 +81,8 @@ def test_generation_freezes_even_incomplete_drafts(client, crva_id):
     assert bundle["crva"]["status"] == "generated"
     assert bundle["keyRisks"] == [] and bundle["priorityRiskIds"] == []
     assert bundle["terms"] == {"mappings": [], "confirmed": False}
+    assert bundle["city"]["name"] == "Riverton"
+    assert bundle["sources"]["documents"] == [] and len(bundle["sources"]["coverage"]["rows"]) == 13
     assert client.get(f"/crva/{crva_id}/versions/2").status_code == 404
     assert client.get(f"/crva/{crva_id}/versions/0").status_code == 404
 
@@ -88,7 +93,7 @@ def test_rejected_assessment_requests(raw_client, client):
     for method in (client.get, client.delete):
         assert method("/crva/nope").status_code == 404
     for path in ("/crva", "/crva/taxonomy"):
-        assert raw_client.get(path, headers={"X-City-Id": "city-1"}).status_code == 401
+        assert raw_client.get(path, headers={"X-City-Id": "riverton"}).status_code == 401
     assert raw_client.get("/crva", headers={"Authorization": "Bearer x"}).status_code == 422
 
 
@@ -102,6 +107,32 @@ def test_taxonomy_has_13_essential_sources(client):
     assert scopes["meridia"] == "wider"
     shareable = {lic["id"]: lic["shareable"] for lic in taxonomy["licences"]}
     assert shareable == {"public": True, "open_cc_by": True, "internal": False}
+
+
+def test_only_the_sample_city_has_sample_data(client):
+    known = client.get("/crva/city").json()
+    assert known["name"] == "Riverton" and [s["n"] for s in known["providedSources"]] == [1, 2]
+    other = {"X-City-Id": "krakow"}
+    nothing = {"name": None, "boundary": None, "population": None, "providedSources": []}
+    assert client.get("/crva/city", headers=other).json() == nothing
+    taxonomy = client.get("/crva/taxonomy", headers=other).json()
+    assert [a["id"] for a in taxonomy["areas"] if a["scope"] == "city"] == ["city"]
+    helpers = [source["helper"] for source in taxonomy["essentialSources"]]
+    assert helpers[0] == "City administration" and helpers[2] == "Health dpt."
+    crva = client.post("/crva", json={**NEW_CRVA, "title": "Krakow CRVA"}, headers=other).json()
+    url = f"/crva/{crva['id']}"
+    for step in ("a1", "b12", "e1"):
+        assert client.get(f"{url}/suggestions?step={step}", headers=other).json()["items"] == []
+    assert client.post("/terms/map", json={"crvaId": crva["id"]}, headers=other).json() == []
+    rows = client.get(url + "/source-coverage", headers=other).json()["rows"]
+    assert {row["status"] for row in rows} == {"pending"}
+    document = upload(client, crva["id"], {"covers": [6]}, headers=other)["document"]["documentId"]
+    client.post(url + "/source-coverage/validate", headers=other)
+    rows = client.get(url + "/source-coverage", headers=other).json()["rows"]
+    assert {row["n"]: row["matchedDocs"] for row in rows if row["status"] != "pending"} == {6: [document]}
+    client.post(url + "/generate", headers=other)
+    version = client.get(url + "/versions/1", headers=other).json()
+    assert version["city"] == nothing and "riverton" not in str(version).lower()
 
 
 def test_suggestions_match_taxonomy_and_contract():

@@ -1,17 +1,19 @@
-import { applySuggestions, progressKey, restoreDrafts, userAnswer } from "@domain/answers";
+import { applySuggestions } from "@domain/answers";
 import { crvaClient, result, type Crva } from "./client";
-import { currentSourceInventory } from "./versions";
-import { assessmentMode, isStep, steps, type Answer, type AssessmentData, type Inputs, type Step, type Taxonomy } from "@domain/workflow";
+import { calculateSourceCoverage } from "@domain/sources";
+import {
+  assessmentMode, isStep, steps, type Answer, type AssessmentData, type City, type Inputs, type Level, type Step, type Taxonomy,
+} from "@domain/workflow";
 
 type Client = ReturnType<typeof crvaClient>;
 
 export async function loadAssessment(cityId: string, id: string, signal?: AbortSignal) {
   const api = crvaClient(cityId);
-  const [crva, taxonomy] = await Promise.all([
+  const [crva, taxonomy, city] = await Promise.all([
     result(api.GET("/crva/{crva_id}", { params: { path: { crva_id: id } }, signal })),
-    result(api.GET("/crva/taxonomy", { signal })),
+    result(api.GET("/crva/taxonomy", { signal })), result(api.GET("/crva/city", { signal })),
   ]);
-  return { crva, taxonomy };
+  return { crva, taxonomy, city };
 }
 
 export async function loadInputs(api: Client, id: string, signal?: AbortSignal): Promise<Inputs> {
@@ -23,17 +25,19 @@ export async function loadInputs(api: Client, id: string, signal?: AbortSignal):
     result(api.GET("/crva/{crva_id}/key-risks", options)),
     result(api.GET("/crva/{crva_id}/priority-risks", options)),
   ]);
-  return restoreDrafts({ answers, levels, terms, adaptiveFactors, keyRisks, priorityRiskIds: priorities.ids });
+  return { answers, levels, terms, adaptiveFactors, keyRisks, priorityRiskIds: priorities.ids };
 }
 
-export async function loadWorkspace(cityId: string, crva: Crva, taxonomy: Taxonomy, signal?: AbortSignal) {
+export async function loadWorkspace(cityId: string, crva: Crva, taxonomy: Taxonomy, city: City, signal?: AbortSignal) {
   const api = crvaClient(cityId);
   const path = { crva_id: crva.id };
+  const options = { params: { path }, signal };
   const clima = assessmentMode(crva) === "clima";
-  const [saved, { documents, coverage }, versions] = await Promise.all([
-    loadInputs(api, crva.id, signal), currentSourceInventory(api, crva.id, { crva, taxonomy }, signal),
-    result(api.GET("/crva/{crva_id}/versions", { params: { path }, signal })),
+  const [saved, documents, checked, versions] = await Promise.all([
+    loadInputs(api, crva.id, signal), result(api.GET("/crva/{crva_id}/documents", options)),
+    result(api.GET("/crva/{crva_id}/source-coverage", options)), result(api.GET("/crva/{crva_id}/versions", options)),
   ]);
+  const coverage = calculateSourceCoverage(documents, checked, taxonomy.essentialSources, assessmentMode(crva));
   const canSuggest =
     clima && crva.status !== "ready_to_report" && coverage.validation === "completed" &&
     documents.some((document) => document.latestRun?.status !== "failed");
@@ -42,8 +46,8 @@ export async function loadWorkspace(cityId: string, crva: Crva, taxonomy: Taxono
     : [];
   const suggestions = byStep.flatMap((group) => group.items);
   const data: AssessmentData = {
-    cityId, crva, clima, taxonomy, suggestions, documents, coverage, versions,
-    ...applySuggestions(saved, suggestions),
+    cityId, city, crva, clima, taxonomy, suggestions, documents, coverage, versions,
+    ...applySuggestions(saved, suggestions, { taxonomy }),
   };
   return { saved, data };
 }
@@ -55,15 +59,18 @@ async function finishWrites(writes: Promise<unknown>[]) {
   if (failure) throw failure.reason;
 }
 
+async function saveLevel(api: Client, id: string, key: string, level: Level | undefined) {
+  const params = { path: { crva_id: id, key } };
+  // The service stores a level only once it is chosen, and N/A only with its reason.
+  if (level?.value && (level.value !== "N/A" || level.naReason?.trim()))
+    return result(api.PUT("/crva/{crva_id}/levels/{key}", { params, body: level }));
+  const { response } = await api.DELETE("/crva/{crva_id}/levels/{key}", { params });
+  if (!response.ok) throw new Error(`The CRVA service could not clear this level (${response.status}).`);
+}
+
 /** Save changed slices only. A failed operation can be safely retried using
  * the same snapshot. Key risks must reach the service before their ranking. */
-export async function persist(
-  api: Client,
-  id: string,
-  previous: Inputs,
-  next: Inputs,
-  progress?: Crva["partProgress"],
-) {
+export async function persist(api: Client, id: string, previous: Inputs, next: Inputs) {
   const path = { crva_id: id };
   const params = { path };
   const changes = new Map<Step, Record<string, Answer>>();
@@ -75,24 +82,20 @@ export async function persist(
     group[key] = answer;
     changes.set(step, group);
   }
-  // Send the hub summary only when a part percentage changes.
-  if (progress) changes.set("a1", { ...changes.get("a1"), [progressKey]: userAnswer(progress) });
   const writes: Promise<unknown>[] = [];
   if (next.terms !== previous.terms)
     writes.push(result(api.PUT("/crva/{crva_id}/terms", { params, body: next.terms })));
   if (next.adaptiveFactors !== previous.adaptiveFactors) {
     writes.push(result(api.PUT("/crva/{crva_id}/adaptive-factors", { params, body: next.adaptiveFactors })));
   }
-  for (const [key, level] of Object.entries(next.levels)) {
-    if (previous.levels[key] === level || !level.value || (level.value === "N/A" && !level.naReason?.trim()))
-      continue;
-    writes.push(result(api.PUT("/crva/{crva_id}/levels/{key}", { params: { path: { ...path, key } }, body: level })));
+  for (const key of new Set([...Object.keys(previous.levels), ...Object.keys(next.levels)])) {
+    if (previous.levels[key] !== next.levels[key]) writes.push(saveLevel(api, id, key, next.levels[key]));
   }
   if (next.keyRisks !== previous.keyRisks) {
     writes.push(result(api.PUT("/crva/{crva_id}/key-risks", { params, body: next.keyRisks })));
   }
   await finishWrites(writes);
-  if (next.priorityRiskIds !== previous.priorityRiskIds && next.priorityRiskIds.length >= 5) {
+  if (next.priorityRiskIds !== previous.priorityRiskIds) {
     await result(api.PUT("/crva/{crva_id}/priority-risks", { params, body: { ids: next.priorityRiskIds } }));
   }
   await finishWrites(

@@ -1,4 +1,4 @@
-import { testForm } from "./form";
+import { city, testForm, unknownCity } from "./form";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,12 +43,13 @@ beforeEach(() => {
 
 afterEach(() => sessionStorage.clear());
 
-function renderSources(mode: "manual" | "clima" = "manual", aiConsent = mode === "clima") {
+function renderSources(mode: "manual" | "clima" = "manual", { aiConsent = mode === "clima", demo = true, profile = city } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const onContinue = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <Sources cityId="riverton" crva={{ ...testForm().crva, mode, aiConsent }} taxonomy={taxonomy} onExit={vi.fn()} onContinue={onContinue} />
+      <Sources cityId="riverton" crva={{ ...testForm().crva, mode, aiConsent }} taxonomy={taxonomy}
+        city={profile} demo={demo} onExit={vi.fn()} onContinue={onContinue} />
     </QueryClientProvider>,
   );
   return { onContinue };
@@ -94,7 +95,7 @@ describe("Sources workflow", () => {
 
   it("keeps a Clima assessment without consent on the manual path", async () => {
     documents = [documentFixture()];
-    renderSources("clima", false);
+    renderSources("clima", { aiConsent: false });
     await screen.findByText("Without AI");
     expect(screen.queryByRole("button", { name: /Validate source coverage/ })).toBeNull();
     await waitFor(() => expect(next()).toBeEnabled());
@@ -113,10 +114,10 @@ describe("Sources workflow", () => {
     await waitFor(() => expect(next()).toBeEnabled(), { timeout: 3000 });
     const region = screen.getByRole("region", { name: "Your documents table" });
     expect(within(region).getAllByText("Not verified")).toHaveLength(3);
-    expect(within(region).queryByLabelText("Matched in demo data")).not.toBeInTheDocument();
+    expect(within(region).queryByLabelText("Matched")).not.toBeInTheDocument();
     expect(screen.getByText("2 of 13 essential requirements covered")).toBeInTheDocument();
     expect(screen.queryByText(/every declared source confirmed/)).not.toBeInTheDocument();
-    expect(screen.getByText(/rather than reading your PDF/)).toBeInTheDocument();
+    expect(screen.getByText(/Your PDF is not read/)).toBeInTheDocument();
     fireEvent.click(next());
     expect(onContinue).toHaveBeenCalledOnce();
   });
@@ -134,9 +135,8 @@ describe("Sources workflow", () => {
     fireEvent.click(button("Remove Edited city plan"));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
-      "Review any answers that relied on it. This demo does not automatically flag or update existing drafts.",
+      "Review any answers that relied on it: they are not flagged or updated for you.",
     );
-    expect(dialog).not.toHaveTextContent("are flagged");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(api.remove).not.toHaveBeenCalled();
     fireEvent.click(button("Remove Edited city plan"));
@@ -145,14 +145,28 @@ describe("Sources workflow", () => {
     expect(api.remove).toHaveBeenCalledWith("doc-1");
   });
 
-  it("saves an explicit demo source request without sending email", async () => {
+  it("saves a source request for an address the city enters, without sending email", async () => {
     renderSources();
     await ready();
     fireEvent.click(screen.getAllByRole("button", { name: "Ava Patel (Health dpt.)" })[0]);
     expect(screen.getByText(/No email is sent/)).toBeInTheDocument();
-    fireEvent.click(button("Save demo request"));
+    expect(button("Save request")).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: /email/i }), { target: { value: "health@city.example" } });
+    fireEvent.click(button("Save request"));
     expect(await screen.findByText("Requested")).toBeInTheDocument();
-    expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ coreSource: 3, toEmail: "ava.patel@riverton.example" }));
+    expect(api.request).toHaveBeenCalledWith(expect.objectContaining({ coreSource: 3, toEmail: "health@city.example" }));
+  });
+
+  it("offers sample data only in the demo", async () => {
+    renderSources("manual", { demo: false, profile: unknownCity });
+    await ready();
+    const file = new File(["pdf"], "plan.pdf", { type: "application/pdf" });
+    fireEvent.change(upload(), { target: { files: [file] } });
+    fireEvent.click(button("Edit details for plan.pdf"));
+    expect(screen.queryByRole("button", { name: /Autofill/ })).toBeNull();
+    fireEvent.click(button("Back"));
+    expect(screen.queryByText(/demo/i)).toBeNull();
+    expect(screen.queryByText(/Provided for your city|Demo/)).toBeNull();
   });
 
   it("describes horizontally scrollable tables and gives document actions distinct names", async () => {

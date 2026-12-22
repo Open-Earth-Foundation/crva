@@ -1,9 +1,9 @@
-import { uniqueRecordId } from "@domain/context-model";
+import { recordSlug } from "@domain/context-model";
 import { demoFields } from "./demo";
-import type { AssessmentForm, Factor, Risk } from "@domain/workflow";
+import { areaKey, type AssessmentForm, type Factor, type Risk } from "@domain/workflow";
 
 function factorSample(name: string, effect: Factor["effect"], categoryId: string, strength: string, description: string, hazard?: string) {
-  const factor: Factor = { id: uniqueRecordId(name, []), name, effect, categoryId, hazardIds: hazard ? [hazard] : [] };
+  const factor: Factor = { id: recordSlug(name), name, effect, categoryId, hazardIds: hazard ? [hazard] : [] };
   return { factor, description, strength };
 }
 
@@ -102,7 +102,7 @@ export function prioritiesDemo(form: AssessmentForm) {
     const risk: Risk = {
       id: sample.id, name: sample.name, hazardId: sample.hazard, groupIds: sample.group ? [sample.group] : [],
       sectorIds: sample.sector ? [sample.sector] : [], basisCells: [base],
-      cascading: sample.id === "flooding_informal_settlements", linkedRiskIds: [],
+      cascading: sample.id === "flooding_informal_settlements", linkedRiskIds: [], previousAssessments: [],
     };
     risks.push(risk);
   }
@@ -125,7 +125,7 @@ export function prioritiesDemo(form: AssessmentForm) {
     for (const risk of risks) if (ids.length < 5 && !ids.includes(risk.id)) ids.push(risk.id);
     form.setPriorities(ids);
     set(
-      "e2.riverton_city.progress_tracking",
+      areaKey(form, "e2", "progress_tracking"),
       "The Climate Change Directorate reviews priority risks every year and after major events, and reports progress in the Climate Action Plan update.",
     );
   }

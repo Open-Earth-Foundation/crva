@@ -3,10 +3,11 @@
 from fastapi import APIRouter, Depends
 
 from app.contract.coverage import SourceCoverage, SourceRequest, ValidationAccepted
+from app.mock.cities import city_profile, has_samples
 from app.mock.fixtures.loader import load_fixture
 from app.mock.scenarios import Scenario, run_status, scenario, step_seconds
 from app.mock.store import store
-from app.routes.assessment import OwnedId
+from app.routes.assessment import EditableId, OwnedId
 
 router = APIRouter(tags=["coverage"])
 
@@ -31,21 +32,40 @@ def validation_status(state: dict) -> str:
     return "completed" if status in ("completed", "failed") else "running"
 
 
+def check_results(crva_id: str) -> dict[int, dict]:
+    """What the check finds per essential source: sample results for Riverton, and
+    for any other city what its documents say they cover."""
+    if has_samples(store.crvas[crva_id]["city_id"]):
+        return {row["n"]: row for row in load_fixture("sources")["coverage"]}
+    documents = [doc for doc in store.documents.values() if doc["crva_id"] == crva_id]
+    results = {}
+    for source in load_fixture("taxonomy")["essentialSources"]:
+        matched = [doc["document_id"] for doc in documents if source["n"] in doc["details"]["covers"]]
+        status = "covered" if matched else "pending"
+        results[source["n"]] = {"status": status, "matchedDocs": matched, "notFoundIn": []}
+    return results
+
+
 def build_coverage(crva_id: str) -> dict:
     """The checklist as it stands now."""
     state = coverage_state(crva_id)
     validation = validation_status(state)
     file_ids = store.document_ids(crva_id)
-    results = {r["n"]: r for r in load_fixture("sources")["coverage"]}
+    provided = {s["n"] for s in city_profile(store.crvas[crva_id]["city_id"])["providedSources"]}
+    results = check_results(crva_id)
     rows = []
     for source in load_fixture("taxonomy")["essentialSources"]:
         result = results[source["n"]]
-        if source["n"] in state["requested"]:
-            status = "requested"
-        elif validation == "completed" or result["status"] == "provided":
-            status = result["status"]
+        checked = result["status"] if validation == "completed" else "pending"
+        found = checked in ("covered", "limited") and any(
+            f in file_ids or f in file_ids.values() for f in result["matchedDocs"]
+        )
+        if source["n"] in provided:
+            status = "provided"
+        elif source["n"] in state["requested"] and not found:
+            status = "requested"  # until a checked document answers the request
         else:
-            status = "pending"
+            status = "pending" if checked == "provided" else checked
         rows.append(
             {
                 **source,
@@ -59,7 +79,7 @@ def build_coverage(crva_id: str) -> dict:
 
 
 @router.post("/crva/{crva_id}/source-coverage/validate", response_model=ValidationAccepted, status_code=202)
-async def validate_coverage(crva_id: OwnedId, sc: Scenario = Depends(scenario)) -> dict:
+async def validate_coverage(crva_id: EditableId, sc: Scenario = Depends(scenario)) -> dict:
     state = coverage_state(crva_id)
     state["started_at"] = store.now()
     state["scenario"] = sc
@@ -72,6 +92,6 @@ async def get_coverage(crva_id: OwnedId) -> dict:
 
 
 @router.post("/crva/{crva_id}/source-requests", response_model=SourceRequest, status_code=201)
-async def create_source_request(crva_id: OwnedId, body: SourceRequest) -> SourceRequest:
+async def create_source_request(crva_id: EditableId, body: SourceRequest) -> SourceRequest:
     coverage_state(crva_id)["requested"].add(body.core_source)
     return body

@@ -1,4 +1,4 @@
-import { testForm, emptyTaxonomy } from "../form";
+import { testForm, testRisk, emptyTaxonomy } from "../form";
 import { vi } from "vitest";
 import type { ReportProps } from "@domain/result-view";
 
@@ -39,10 +39,7 @@ export function makeProps(overrides: Partial<ReportProps> = {}): ReportProps {
     },
     terms: { mappings: [], confirmed: true }, adaptiveFactors: [],
     keyRisks: [
-      {
-        id: "heat_illness", name: "Heat illness among older people", hazardId: "extreme_heat",
-        groupIds: ["older_people"], sectorIds: [], basisCells: [], cascading: false, linkedRiskIds: [],
-      },
+      testRisk("heat_illness", { name: "Heat illness among older people", hazardId: "extreme_heat", groupIds: ["older_people"] }),
     ],
     priorityRiskIds: ["heat_illness"], coverage: { rows: [], total: 13, covered: 2, validation: "idle" },
     versions: [
@@ -53,7 +50,7 @@ export function makeProps(overrides: Partial<ReportProps> = {}): ReportProps {
   form.answers["e1.riverton_city.key_risks"] = { value: form.keyRisks, origin: "user", confirmed: true, edited: false };
   return {
     form, progress: { complete: [], missing: [], unconfirmed: [], progress: [], ready: true },
-    version: form.versions[0], selectVersion: vi.fn(), current: true, screen: "report", onReady: vi.fn(),
+    version: form.versions[0], selectVersion: vi.fn(), current: true, changed: [], screen: "report", onReady: vi.fn(),
     pending: false, ...overrides,
   };
 }

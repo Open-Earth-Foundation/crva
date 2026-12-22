@@ -1,12 +1,16 @@
 import { useState } from "react";
 import styles from "./guide.module.css";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "assessment");
-
-export const questions = t("faq", { returnObjects: true }) as [string, string][];
+/** Common questions with their answers, in the language shown now. */
+export function useQuestions() {
+  const { t } = useTranslation("assessment");
+  return t("faq", { returnObjects: true }) as [string, string][];
+}
 
 export function Help() {
+  const { t } = useTranslation("assessment");
+  const questions = useQuestions();
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(false);
   const query = search.trim().toLocaleLowerCase();

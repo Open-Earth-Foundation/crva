@@ -1,7 +1,9 @@
 import { climateHazards, climateReceptors, impactBase } from "./climate-model";
-import { CONTEXT_AREA, entered } from "./context-model";
-import { RESULT_LEVELS, redactPrivateSourceNames, canShare, exportCsv } from "./report-model";
-import type { AssessmentForm, Risk, Step } from "./workflow";
+import { entered } from "./context-model";
+import { RESULT_LEVELS, redactPrivateSourceNames, canShare, exportCsv, reportLevel, reportRisks } from "./report-model";
+import { sourceLabel } from "./sources";
+import { text } from "./text";
+import { areaKey, cityArea, type AssessmentForm, type Risk, type Step, type Version } from "./workflow";
 
 export { RESULT_LEVELS };
 
@@ -10,14 +12,10 @@ export function resultLevelRank(value: string | undefined): number {
 }
 
 export function resultLevelLabel(form: AssessmentForm, value: string | undefined): string {
-  if (!value) return "Not rated";
-  if (value === "N/A") return "N/A";
-  if (value === "dont_know") return "Don’t know";
-  return (
-    form.taxonomy.levels.find((level) => level.id === value)?.label ??
-    { very_low: "Very Low", low: "Low", medium: "Medium", high: "High", very_high: "Very high", dont_know: "Don’t know" }[value] ??
-    value
-  );
+  if (!value) return text("not-rated");
+  if (value === "N/A") return text("na");
+  if (value === "dont_know") return text("dont-know");
+  return form.taxonomy.levels.find((level) => level.id === value)?.label ?? value.replaceAll("_", " ");
 }
 
 export function resultText(form: AssessmentForm, key: string, fallback = ""): string {
@@ -43,7 +41,7 @@ export function resultFigure(form: AssessmentForm, key: string): number | null {
 }
 
 export function resultReason(form: AssessmentForm, key: string, answerKey?: string): string {
-  return (form.levels[key]?.reason?.trim() || (answerKey ? resultText(form, answerKey).trim() : "") || "No reason given");
+  return (form.levels[key]?.reason?.trim() || (answerKey ? resultText(form, answerKey).trim() : "") || text("no-reason-given"));
 }
 
 export function resultRiskNames(form: AssessmentForm, risk: Risk) {
@@ -57,6 +55,8 @@ export function resultRiskNames(form: AssessmentForm, risk: Risk) {
     ],
   };
 }
+
+type SupportingStep = Extract<Step, "a21" | "a22" | "a23" | "b11" | "b12" | "b21" | "b22" | "c13" | "c23">;
 
 /** Matrix coordinates come from B/C only. E remains the city's separate risk judgement. */
 export function dashboardRiskEntries(form: AssessmentForm, future: boolean) {
@@ -97,38 +97,66 @@ export function resultBand(likelihood: number, impact: number): number {
 }
 
 export function dashboardSupporting(form: AssessmentForm) {
-  function section(step: Step, title: string, ...fields: string[]) {
-    const owner = step === "b21" || step === "c23" ? "medium" : CONTEXT_AREA;
+  function section(step: SupportingStep, ...fields: string[]) {
+    const owner = step === "b21" || step === "c23" ? "medium" : cityArea(form);
     const keys = fields.map(field => `${step}.${owner}.${field}`);
-    return { step, title, keys, added: keys.some(key => entered(form.answers[key]?.value)) };
+    return { step, title: text(`supporting-${step}`), keys, added: keys.some(key => entered(form.answers[key]?.value)) };
   }
   return [
-    section("a21", "Location and natural features", "location", "natural_features"),
-    section("a22", "Future population", "population_2050", "over_65_share_2050"),
-    section("a23", "Socio-economic profile", "profile", "poverty"),
-    section("b11", "Temperature and rainfall records", "temperature_average", "rainfall_year"),
-    section("b21", "Future climate and scenarios", "temperature_change", "rainfall_change"),
-    section("b12", "Hazard changes and local stories", "hazard_change", "local_stories"),
-    section("b22", "Risk zones and cascading hazards", "risk_zones", "cascading_hazards"),
-    section("c13", "Most affected areas today", "affected_areas"),
-    section("c23", "Most affected areas in 2050", "affected_areas"),
+    section("a21", "location", "natural_features"),
+    section("a22", "population_2050", "over_65_share_2050"),
+    section("a23", "profile", "poverty"),
+    section("b11", "temperature_average", "rainfall_year"),
+    section("b21", "temperature_change", "rainfall_change"),
+    section("b12", "hazard_change", "local_stories"),
+    section("b22", "risk_zones", "cascading_hazards"),
+    section("c13", "affected_areas"),
+    section("c23", "affected_areas"),
   ];
 }
 
 export { climateAllHazards as dashboardHazards } from "./climate-model";
 
+/** Outside the app a source id says nothing, so exports name the source. */
+function withSourceNames(form: AssessmentForm) {
+  return Object.fromEntries(
+    Object.entries(form.answers).map(([key, answer]) => [
+      key, answer.sourceLink ? { ...answer, sourceLink: sourceLabel(form, answer.sourceLink) } : answer,
+    ]),
+  );
+}
+
+/** What the action-planning module gets: the ranked risks and who they affect. No answers, expert notes
+ * or sources, and private document names are masked. */
+export function hiapHandoff(form: AssessmentForm, version: Version) {
+  const names = (risk: Risk) => ({
+    vulnerableGroups: risk.groupIds.map((id) => climateReceptors(form, false).find((group) => group.id === id)?.label ??
+      form.taxonomy.groupOptions.find((group) => group.id === id)?.label ?? id),
+    sectors: risk.sectorIds.map(
+      (id) => form.taxonomy.keySectors.flatMap((sector) => sector.subSectors).find((sector) => sector.id === id)?.label ?? id,
+    ),
+  });
+  return redactPrivateSourceNames(form, {
+    cityId: form.cityId, title: form.crva.title, version: version.version, generatedAt: version.createdAt,
+    priorityRisks: reportRisks(form).map((risk) => ({
+      rank: risk.rank, name: risk.name, hazard: risk.hazard, ...names(risk),
+      today: reportLevel(form, `e1.${risk.id}.today`), in2050: reportLevel(form, `e1.${risk.id}.in_2050`),
+    })),
+  });
+}
+
 export function dashboardExport(form: AssessmentForm, version: number) {
   return redactPrivateSourceNames(form, {
     title: form.crva.title, version, mode: form.crva.mode,
     sources: form.documents.filter(doc => canShare(form, doc)).map(({ file, details }) => ({ file, details })),
-    coverage: form.coverage, answers: form.answers, levels: form.levels, keyRisks: form.keyRisks,
+    coverage: form.coverage, answers: withSourceNames(form), levels: form.levels, keyRisks: form.keyRisks,
     priorityRiskIds: form.priorityRiskIds, adaptiveFactors: form.adaptiveFactors, terms: form.terms,
   });
 }
 
 export function dashboardCsv(form: AssessmentForm): string {
   return exportCsv(form, [
-    ["Key", "Level", "Reason", "Confidence"],
+    [text("csv-key"), text("csv-level"), text("csv-reason"), text("csv-confidence")],
     ...Object.entries(form.levels).map(([key, level]) => [
       key, resultLevelLabel(form, level.value), level.value === "N/A" ? level.naReason : level.reason,
       level.confidence,
@@ -136,13 +164,13 @@ export function dashboardCsv(form: AssessmentForm): string {
   ]);
 }
 
-export function climateSeries(form: AssessmentForm, today: string, capitalize = false) {
-  const values = (field: string) => ["low", "medium", "high"].map(scenario => ({
-    label: capitalize ? scenario[0].toUpperCase() + scenario.slice(1) : scenario,
+export function climateSeries(form: AssessmentForm, today: string) {
+  const values = (field: string) => (["low", "medium", "high"] as const).map(scenario => ({
+    label: text(`scenario-${scenario}`),
     value: resultFigure(form, `b21.${scenario}.${field}`),
   }));
   return {
-    heat: [{ label: today, value: resultFigure(form, "b21.riverton_city.very_hot_days_today") }, ...values("very_hot_days")],
+    heat: [{ label: today, value: resultFigure(form, areaKey(form, "b21", "very_hot_days_today")) }, ...values("very_hot_days")],
     rain: values("rainfall_change"),
   };
 }

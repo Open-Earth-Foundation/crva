@@ -6,17 +6,16 @@ import type { AssessmentForm } from "@domain/workflow";
 import { populationFigureIssue, type PopulationFigure } from "@domain/context-model";
 
 import styles from "./context.module.css";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "context");
-
-export function ContextCard({ title, note = t("required"), form, name, status, sourceHint, children }: {
+export function ContextCard({ title, note, form, name, status, sourceHint, children }: {
   title: string; note?: string; form?: AssessmentForm; name?: string; status?: ReactNode; sourceHint?: string; children: ReactNode;
 }) {
+  const { t } = useTranslation("context");
   return (
     <section className="field-card">
       <div className={styles.title}>
-        <span><h2>{title}</h2>{note && (<>{" "}<span className={styles.note}>{note}</span></>)}</span>
+        <span><h2>{title}</h2>{" "}<span className={styles.note}>{note ?? t("required")}</span></span>
         {status ?? (form && name ? <Draft form={form} name={name} /> : null)}
       </div>
       {children}
@@ -25,11 +24,10 @@ export function ContextCard({ title, note = t("required"), form, name, status, s
   );
 }
 
-export function TextAnswer({ form, name, label, placeholder = "", rows = 3, fallback = "", list = false }: {
-  form: AssessmentForm; name: string; label: string; placeholder?: string; rows?: number; fallback?: string;
-  list?: boolean;
+export function TextAnswer({ form, name, label, placeholder = "", rows = 3, list = false }: {
+  form: AssessmentForm; name: string; label: string; placeholder?: string; rows?: number; list?: boolean;
 }) {
-  const raw = form.value<string | string[]>(name, fallback);
+  const raw = form.value<string | string[]>(name, "");
   const value = Array.isArray(raw) ? raw.map((line) => `• ${line}`).join("\n") : (raw ?? "");
   return (
     <textarea aria-label={label} rows={rows} placeholder={placeholder} value={value} onChange={(event) =>
@@ -59,6 +57,7 @@ export function FigureInput({ label, value, onChange, unit = "", placeholder = "
 }
 
 export function GivenSource({ children }: { children: ReactNode }) {
+  const { t } = useTranslation("context");
   return (
     <p className={styles.source}>
       {t("source")}{" "}
@@ -73,6 +72,7 @@ export function GivenSource({ children }: { children: ReactNode }) {
 }
 
 export function Stronger({ form, added, children }: { form: AssessmentForm; added: boolean; children: ReactNode; }) {
+  const { t } = useTranslation("context");
   return (
     <details className={styles.strong}>
       <summary>
@@ -93,6 +93,7 @@ export function Stronger({ form, added, children }: { form: AssessmentForm; adde
 export function SupportingText({ form, name, title, placeholder, hint }: {
   form: AssessmentForm; name: string; title: string; placeholder: string; hint?: string;
 }) {
+  const { t } = useTranslation("context");
   return (
     <Stronger form={form} added={!!form.value(name, "")}>
       <ContextCard title={title} note={t("optional-raises-your-c40-assessment-level")} form={form} name={name}>

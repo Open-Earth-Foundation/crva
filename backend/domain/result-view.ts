@@ -1,6 +1,8 @@
-import type { AssessmentForm, Screen, Version } from "./workflow";
+import type { AssessmentData, AssessmentForm, Screen, Version } from "./workflow";
 import type { Progress } from "./progress";
-import type { SourceVersionStatus } from "./source-version";
+
+/** What the city saved after the latest version; `null` when the service could not say. */
+export type ChangedSinceVersion = AssessmentData["crva"]["changedSinceVersion"] | null;
 
 export interface ResultProps {
   form: AssessmentForm;
@@ -8,7 +10,7 @@ export interface ResultProps {
   version: Version;
   selectVersion: (version: number) => void;
   current: boolean;
-  sourceStatus?: SourceVersionStatus;
+  changed: ChangedSinceVersion;
   onGenerate?: () => void;
   generating?: boolean;
 }

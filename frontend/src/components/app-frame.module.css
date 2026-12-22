@@ -6,9 +6,6 @@
   font: 675 20px/1.1 "Instrument Sans Variable", sans-serif; letter-spacing: -0.025em;
 }
 .brand small { display: block; font-size: 12px; line-height: 1.25; font-weight: 400; letter-spacing: 0; }
-.avatar { display: grid; place-items: center; background: var(--soft); border-radius: 50%; width: 36px; height: 36px;
-  font-size: 0.75rem; margin-right: 12px;
-}
 .launcher { display: grid; place-items: center; width: 44px; height: 44px; }
 .launcher:hover { background: var(--soft); border-radius: 6px; }
 .frame .main { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1180px;
@@ -18,7 +15,6 @@
   .frame .bar { padding: 0 16px; }
   .frame .main { padding: 24px 14px 60px; }
   .brand { font-size: 17px; }
-  .avatar { margin-right: 0; }
   .launcher svg { width: 24px; }
 }
 @media print {

@@ -21,7 +21,12 @@ class Crva(ApiModel):
     status: CrvaStatus
     mode: Mode
     ai_consent: bool
-    part_progress: dict[str, int] = Field(description="Percent done per part letter A to E.")
+    part_progress: dict[str, int] = Field(
+        description="Percent of required steps done per part letter A to E, computed from the saved answers."
+    )
+    changed_since_version: list[Literal["answers", "sources"]] = Field(
+        description="What was saved after the latest version was generated. Ready to Report needs it empty."
+    )
     resume_step: Step | None
     created_at: datetime
 

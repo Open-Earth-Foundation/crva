@@ -2,6 +2,7 @@ import { strToU8, zipSync } from "fflate";
 import { dashboardCsv, dashboardExport } from "@domain/results-model";
 import type { AssessmentForm } from "@domain/workflow";
 import { downloadFile, downloadJson } from "@/lib/download";
+import { recordSlug } from "@domain/context-model";
 import { redactPrivateSourceNames, reportCsv, reportExport } from "@domain/report-model";
 import type { ReportProps } from "@domain/result-view";
 
@@ -12,7 +13,10 @@ export function reportZip(files: { name: string; text: string }[]): Uint8Array<A
   return zipSync(entries, { level: 0 });
 }
 
-function documentHtml(props: ReportProps, title: string) {
+const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+
+function documentHtml(props: ReportProps, name: string) {
+  const title = escapeHtml(name);
   const { form } = props;
   const node = document.querySelector("[data-report-document]")?.cloneNode(true) as HTMLElement | undefined;
   node?.querySelectorAll("button, textarea, select, [data-export-exclude]").forEach((element) => element.remove());
@@ -26,7 +30,7 @@ function documentHtml(props: ReportProps, title: string) {
     .map((sheet) => { try { return Array.from(sheet.cssRules).map((rule) => rule.cssText).join("\n"); } catch { return ""; } })
     .join("\n");
   const content = node?.innerHTML ?? `<h1>${title}</h1><pre>${
-    JSON.stringify(reportExport(props), null, 2).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    escapeHtml(JSON.stringify(reportExport(props), null, 2))
   }</pre>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><style>${sheetStyles}\nbody{font-family:Arial,sans-serif;line-height:1.6;color:#1c3567;max-width:900px;margin:40px auto;background:white}
 table{border-collapse:collapse;width:100%;min-width:0!important}
@@ -35,7 +39,8 @@ td,th{min-width:0!important;border:1px solid #dce0e8;padding:8px}section{margin-
 }
 
 export function downloadReport(props: ReportProps, format: ReportFormat, title: string) {
-  const filename = `riverton-crva-v${props.version.version}`;
+  const { city, crva } = props.form;
+  const filename = `${recordSlug(city.name ?? crva.title)}-crva-v${props.version.version}`;
   if (format === "print") {
     const collapsed = Array.from(document.querySelectorAll<HTMLDetailsElement>("[data-report-document] details:not([open])"));
     collapsed.forEach((element) => { element.open = true; });

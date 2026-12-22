@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { crvaClient, result, type Crva } from "@/api/client";
-import { assessmentMode, parts, required, stepNames } from "@domain/workflow";
+import { assessmentMode, partTitle, parts, required, stepName } from "@domain/workflow";
 import { AppFrame } from "./app-frame";
 import { Dialog } from "./dialog";
 import { MethodDialog } from "./method-dialog";
@@ -137,7 +137,7 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
           </div>
           <p className="muted">
             <span>{t(`mode-${assessmentMode(crva)}`)}</span> ·{" "}
-            {draft ? t("resume-at", { step: crva.resumeStep ? stepNames[crva.resumeStep] : t("intro.0.name") }) : t("generated-details")}
+            {draft ? t("resume-at", { step: crva.resumeStep ? stepName(crva.resumeStep) : t("intro.0.name") }) : t("generated-details")}
           </p>
         </div>
         <div className="actions">
@@ -151,7 +151,7 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
       <progress aria-label={t("required-steps")} value={done} max={total} />
       <div className={styles.counts}>
         {progress.map((p) => (
-          <span className="muted" key={p.id}>{p.done === p.total ? "✓" : `${p.done}/${p.total}`} {p.id} · {p.title}</span>
+          <span className="muted" key={p.id}>{p.done === p.total ? "✓" : `${p.done}/${p.total}`} {p.id} · {partTitle(p.id)}</span>
         ))}
       </div>
       <details>

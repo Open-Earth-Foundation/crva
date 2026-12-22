@@ -1,14 +1,14 @@
-import { CONTEXT_AREA as AREA, contextGroups, contextSectors, groupName } from "./context-model";
-import type { AssessmentState } from "./workflow";
+import { contextGroups, contextSectors, groupName } from "./context-model";
+import { text } from "./text";
+import { areaKey, type AssessmentState } from "./workflow";
 
 export type ClimateItem = { id: string; label: string };
 export type AffectedArea = { name: string; hazards: string[]; reason: string; source?: string };
-export { AREA };
-export const districtMapKey = `c13.${AREA}.district_map`;
+export const districtMapKey = (form: Pick<AssessmentState, "taxonomy">) => areaKey(form, "c13", "district_map");
 
 export function climateHazards(form: AssessmentState, future = false): ClimateItem[] {
-  const today = form.value<string[]>(`b12.${AREA}.hazards`, []);
-  const futureKey = `b22.${AREA}.hazards`;
+  const today = form.value<string[]>(areaKey(form, "b12", "hazards"), []);
+  const futureKey = areaKey(form, "b22", "hazards");
   const ids = future && Object.hasOwn(form.answers, futureKey) ? form.value<string[]>(futureKey, []) : today;
   return ids.map((id) => form.taxonomy.hazards.find((h) => h.id === id) ?? { id, label: id });
 }
@@ -52,8 +52,8 @@ export function impactSummary(form: AssessmentState, step: string, scenario = "m
     return affected.length ? [`${r.label}: ${affected.map((h) => h.label).join(", ")}`] : [];
   });
   return hits.length
-    ? `Based on the levels you set, the most affected are: ${hits.join("; ")}.`
-    : "No impact is set to High or Very high. Review the levels and describe which groups or sectors are most affected.";
+    ? text("impact-summary", { affected: hits.join("; ") })
+    : text("impact-summary-none");
 }
 
 export const RESULT_LEVELS: readonly string[] = ["very_low", "low", "medium", "high", "very_high"];

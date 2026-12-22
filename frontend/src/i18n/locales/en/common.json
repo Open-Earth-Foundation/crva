@@ -83,7 +83,7 @@
   "note-manual": "This can make your CRVA take noticeably longer, especially the city context and impact steps.",
   "commitments-title": "Our commitments when you use Clima",
   "commitments": [
-    "Use sample PDFs only. This preview uses fictional Riverton data for suggestions and citations.",
+    "Use sample PDFs only. In this preview, suggestions and citations are sample data and are not read from your documents.",
     "Check each draft against the sources you approved before confirming it.",
     "Clima never sets a level, ranks a risk or decides for you. Every judgement is yours.",
     "When there’s no supporting evidence, Clima says “No evidence found”."
@@ -94,7 +94,6 @@
   "cancel": "Cancel",
   "starting": "Starting…",
   "risk-assessment-part-of-digital-service-home": "Risk assessment, part of Digital Service — home",
-  "elena-vidal-riverton-demo": "Elena Vidal · Riverton demo", "elena-vidal": "Elena Vidal", "ev": "EV",
   "digital-service-apps": "Digital Service apps", "risk-assessment": "Risk assessment",
   "other-services-will-be-available-from-your-city": "Other services will be available from your city dashboard when connected.",
   "breadcrumb": "Breadcrumb", "back": "← Back"

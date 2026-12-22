@@ -1,0 +1,9 @@
+{
+  "name": "Riverton",
+  "boundary": "The assessment covers the City of Riverton (187 km²), using the official administrative boundary.",
+  "population": {"value": 342000, "year": 2022},
+  "providedSources": [
+    {"n": 1, "title": "City boundary", "publisher": "National mapping agency", "year": 2024},
+    {"n": 2, "title": "Population census", "publisher": "National Statistics Office", "year": 2022}
+  ]
+}

@@ -1,5 +1,5 @@
-import { testForm, emptyTaxonomy } from "../form";
-import { type Answer, type AssessmentForm, type Risk, type Taxonomy, type Version } from "@domain/workflow";
+import { testForm, testRisk, emptyTaxonomy } from "../form";
+import { type Answer, type AssessmentForm, type Taxonomy, type Version } from "@domain/workflow";
 
 export const answer = (value: unknown): Answer => ({ value, confirmed: true, edited: false, origin: "user" });
 const taxonomy: Taxonomy = {
@@ -11,10 +11,6 @@ const taxonomy: Taxonomy = {
   })),
   factorCategories: [{ id: "government", label: "Governmental" }],
 };
-const risk = (id: string, name: string, patch: Partial<Risk> = {}): Risk => ({
-  id, name, hazardId: "heat", groupIds: ["older"], sectorIds: [], basisCells: [], cascading: false,
-  linkedRiskIds: [], expertNote: null, ...patch,
-});
 export const currentVersion: Version = { version: 2, createdAt: "2026-12-15T12:00:00Z", readyAt: null, unconfirmed: [] };
 
 export function makeForm(patch: Partial<AssessmentForm> = {}): AssessmentForm {
@@ -44,9 +40,9 @@ export function makeForm(patch: Partial<AssessmentForm> = {}): AssessmentForm {
     },
     documents: [], coverage: { total: 13, covered: 2, rows: [], validation: "completed" },
     keyRisks: [
-      risk("older-risk", "Heat illness among older residents"),
-      risk("power-risk", "Heat power cuts", { groupIds: [], sectorIds: ["energy"] }),
-      risk("flood-risk", "Flooded substations", { hazardId: "flood", groupIds: [], sectorIds: ["energy"] }),
+      testRisk("older-risk", { name: "Heat illness among older residents" }),
+      testRisk("power-risk", { name: "Heat power cuts", groupIds: [], sectorIds: ["energy"] }),
+      testRisk("flood-risk", { name: "Flooded substations", hazardId: "flood", groupIds: [], sectorIds: ["energy"] }),
     ],
     priorityRiskIds: ["older-risk"], adaptiveFactors: [], terms: { confirmed: false, mappings: [] },
     suggestions: [],

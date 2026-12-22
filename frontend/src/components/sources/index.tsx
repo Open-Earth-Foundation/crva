@@ -12,16 +12,15 @@ import {
   calculateSourceCoverage, MAX_SOURCE_DOCUMENTS, sourceDetailsComplete, sourceFileIssue, sourceWarnings,
   type SourceCoverage, type SourceDetails, type SourceDocument,
 } from "@domain/sources";
-import { assessmentMode, type Taxonomy } from "@domain/workflow";
+import { newRecordId } from "@domain/context-model";
+import { assessmentMode, type City, type Taxonomy } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
-import { Icon, SourceTable, Tag, shortSource, fileSize, documentName } from "./shared";
+import { Icon, SourceTable, Tag, shortSource, FileSize, documentName } from "./shared";
 import { SourceChecklist } from "./checklist";
 import { DetailsEditor, RequestEditor } from "./editors";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "sources");
+import { useTranslation } from "react-i18next";
 
 type PendingSource = { id: string; file: File; details: SourceDetails };
 type Modal =
@@ -31,15 +30,13 @@ type Modal =
   | { kind: "remove"; document: SourceDocument }
   | { kind: "request"; source: SourceCoverage["rows"][number] };
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : t("something-went-wrong-please-try-again");
-}
-
-export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
-  cityId: string; crva: Crva; taxonomy: Taxonomy;
+export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, onContinue }: {
+  cityId: string; crva: Crva; taxonomy: Taxonomy; city: City; demo?: boolean;
   onExit: () => void;
   onContinue: () => void;
 }) {
+  const { t } = useTranslation("sources");
+  const errorText = (error: unknown) => error instanceof Error ? error.message : t("something-went-wrong-please-try-again");
   const api = useMemo(() => sourcesApi(cityId, crva.id), [cityId, crva.id]);
   const queryClient = useQueryClient();
   const documentKey = useMemo(() => ["crva", cityId, crva.id, "documents"], [cityId, crva.id]);
@@ -100,10 +97,10 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
   const startTip = !documents.length
     ? t("upload-at-least-one-document-to-continue")
     : running
-      ? t("the-demo-coverage-check-is-running-you-can")
+      ? t("the-coverage-check-is-running-you-can")
       : !complete
         ? t("complete-each-documents-details-to-continue")
-        : t("run-the-demo-source-coverage-check-to-continue");
+        : t("run-the-source-coverage-check-to-continue");
 
   useEffect(() => {
     if (!running || pollExpired) return;
@@ -124,7 +121,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
     for (const file of files) {
       const issue = sourceFileIssue(file);
       if (issue) issues.push(issue);
-      else valid.push({ id: crypto.randomUUID(), file, details: { covers: [] } });
+      else valid.push({ id: newRecordId(file.name), file, details: { covers: [] } });
     }
     if (documents.length + pending.length + valid.length > MAX_SOURCE_DOCUMENTS) {
       setError(t("an-assessment-can-hold-at-most-documents-remove", { MAX_SOURCE_DOCUMENTS }));
@@ -232,11 +229,11 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
   const validCount = checked.filter(item => !item.warnings.length).length;
   function coverageMessage() {
     if (!clima) return "";
-    if (running) return t("demo-coverage-check-running");
+    if (running) return t("coverage-check-running");
     if (validationPending) return t("to-validate", { documentsCount: documents.length });
-    if (coverage.rows.some(row => row.status === "notFound")) return t("some-declarations-have-no-demo-match-review-them");
+    if (coverage.rows.some(row => row.status === "notFound")) return t("some-declarations-have-no-match-review-them");
     const unverified = checked.some(item => item.declarations.some(d => !d.matched && !d.missing));
-    return unverified ? t("some-declarations-are-unverified-review-them-or-continue") : t("declared-sources-matched-in-the-demo-data");
+    return unverified ? t("some-declarations-are-unverified-review-them-or-continue") : t("declared-sources-matched");
   }
 
   return (
@@ -255,6 +252,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
             {t("upload-your-documents-and-for-each-one-add")}{" "}
             {clima ? t("its-details-are-validated-as-you-add-it") : t("each-document-is-validated-as-you-add-it")}
           </p>
+          {demo && clima && (<p className="notice">{t("demo-coverage-uses-sample-results")}</p>)}
         </header>
         {notice && (<span className="sr-only" role="status">{notice}</span>)}
         {(documentsQuery.isError || coverageQuery.isError) && (
@@ -335,8 +333,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
                               <div key={number}>
                                 {number} · {name}{" "}
                                 {clima && !validationPending && (matched && !missing
-                                  ? <span className={styles.found} aria-label={t("matched-in-demo-data")}>✓</span>
-                                  : <Tag status="warn">{missing ? t("not-found-in-demo-result") : t("not-verified")}</Tag>)}
+                                  ? <span className={styles.found} aria-label={t("matched-in-the-document")}>✓</span>
+                                  : <Tag status="warn">{missing ? t("not-found-in-documents") : t("not-verified")}</Tag>)}
                               </div>
                             ))}
                             {clima && validationPending && (<span className={styles.muted}>{t("not-validated-yet")}</span>)}
@@ -369,11 +367,14 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
               </SourceTable>
             </>
           )}
-          <button className={`link ${styles.demoEntry}`} onClick={() => show({ kind: "upload" })}>
-            {t("demo-only-try-sample-documents")}
-          </button>
+          {demo && (
+            <button className={`link ${styles.demoEntry}`} onClick={() => show({ kind: "upload" })}>
+              {t("demo-only-try-sample-documents")}
+            </button>
+          )}
         </section>
-        <SourceChecklist coverage={coverage} documents={documents} clima={clima} download={download}
+        <SourceChecklist coverage={coverage} documents={documents} provided={city.providedSources} clima={clima}
+          download={demo ? download : undefined}
           onRequest={(source) => show({ kind: "request", source })} />
         <nav className={styles.navigation} aria-label={t("step-navigation")}>
           <button className="secondary" onClick={onExit}>{t("back-2")}</button>
@@ -384,7 +385,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
           <div className={`${styles.uploadArea} ${dragging ? styles.dragging : ""}`} role="group" aria-label={t("upload-files")} {...dropHandlers}>
             <p className={styles.small}>
               {t("add-each-documents-details-and-the-essential-sources")}
-              {clima ? ". Then run the demo coverage check against Riverton sample results; your PDF is not read by AI." : "."}
+              {clima && ` ${t("then-run-the-coverage-check")}`}
             </p>
             {!pending.length ? (
               <button className={`secondary ${styles.dialogDrop}`} disabled={busy} onClick={() => fileInput.current?.click()}>
@@ -396,7 +397,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
                   <li key={source.id}>
                     <span>
                       <Icon name="file" /> {source.file.name}{" "}
-                      <span className={styles.small}>· {fileSize(source.file)}</span>
+                      <span className={styles.small}>· <FileSize file={source.file} /></span>
                     </span>
                     <div className={styles.actions}>
                       <Tag status={sourceDetailsComplete(source.details) ? "ok" : "warn"}>
@@ -417,17 +418,19 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
               </ul>
             )}
             <p className={styles.small}>{t("pdf-maximum-size-20-mb-per-document")}</p>
-            <div className={styles.demo}>
-              <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
-              <button className="secondary" disabled={busy || documents.length + pending.length >= MAX_SOURCE_DOCUMENTS}
-                onClick={() => {
-                  const used = new Set([...documents.map((document) => document.file), ...pending.map((source) => source.file.name)]);
-                  const capacity = MAX_SOURCE_DOCUMENTS - documents.length - pending.length;
-                  selectFiles(demoFiles.filter(file => !used.has(file)).slice(0, Math.min(3, capacity)).map(createDemoSourceFile));
-                }}>
-                {t("use-demo-documents")}
-              </button>
-            </div>
+            {demo && (
+              <div className={styles.demo}>
+                <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
+                <button className="secondary" disabled={busy || documents.length + pending.length >= MAX_SOURCE_DOCUMENTS}
+                  onClick={() => {
+                    const used = new Set([...documents.map((document) => document.file), ...pending.map((source) => source.file.name)]);
+                    const capacity = MAX_SOURCE_DOCUMENTS - documents.length - pending.length;
+                    selectFiles(demoFiles.filter(file => !used.has(file)).slice(0, Math.min(3, capacity)).map(createDemoSourceFile));
+                  }}>
+                  {t("use-demo-documents")}
+                </button>
+              </div>
+            )}
             {pending.length > 0 && (
               <button className="link" disabled={busy} onClick={() => fileInput.current?.click()}>{t("add-another-pdf")}</button>
             )}
@@ -447,7 +450,7 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
       )}
       {(modal?.kind === "details" || modal?.kind === "edit") && (
         <DetailsEditor source={modal.kind === "details" ? modal.source : modal.document}
-          taxonomy={taxonomy} clima={clima} busy={busy} error={error} onClose={close}
+          taxonomy={taxonomy} clima={clima} demo={demo} busy={busy} error={error} onClose={close}
           onBack={() => (modal.kind === "details" ? show({ kind: "upload" }) : close())} onSave={saveDetails} />
       )}
       {modal?.kind === "remove" && (
@@ -466,7 +469,8 @@ export function Sources({ cityId, crva, taxonomy, onExit, onContinue }: {
         </Dialog>
       )}
       {modal?.kind === "request" && (
-        <RequestEditor source={modal.source} crva={crva} busy={busy} error={error} onClose={close} onSave={request => saveChange(() => api.request(request), t("request-saved-for-this-demo-no-email-was"))} />
+        <RequestEditor source={modal.source} crva={crva} busy={busy} error={error} onClose={close}
+          onSave={request => saveChange(() => api.request(request), t("request-saved-no-email-was"))} />
       )}
     </div>
   );

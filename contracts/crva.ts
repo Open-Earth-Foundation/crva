@@ -22,6 +22,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/crva/city": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get City
+         * @description What OEF already knows about the city, for A1, A2 and the report.
+         */
+        get: operations["get_city_crva_city_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/crva/fields": {
         parameters: {
             query?: never;
@@ -92,7 +112,7 @@ export interface paths {
         get: operations["get_adaptive_factors_crva__crva_id__adaptive_factors_get"];
         /**
          * Put Adaptive Factors
-         * @description Replace the D1 list. Levels and answers of a dropped factor stay saved.
+         * @description Replace the D1 list. A removed factor takes its answer and level with it.
          */
         put: operations["put_adaptive_factors_crva__crva_id__adaptive_factors_put"];
         post?: never;
@@ -170,7 +190,10 @@ export interface paths {
         };
         /** Get Key Risks */
         get: operations["get_key_risks_crva__crva_id__key_risks_get"];
-        /** Put Key Risks */
+        /**
+         * Put Key Risks
+         * @description Replace the E1 list. A removed risk takes its E1 and E2 answers, levels and rank with it.
+         */
         put: operations["put_key_risks_crva__crva_id__key_risks_put"];
         post?: never;
         delete?: never;
@@ -207,7 +230,11 @@ export interface paths {
         /** Put Level */
         put: operations["put_level_crva__crva_id__levels__key__put"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete Level
+         * @description Clear a level the city no longer stands by. Also `204` when it was not set.
+         */
+        delete: operations["delete_level_crva__crva_id__levels__key__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -244,10 +271,9 @@ export interface paths {
          * Mark Ready To Report
          * @description Mark the latest version Ready to Report: only a `generated` CRVA moves on.
          *
-         *     The CRVA ends here; the Report module submits to GCoM. The real service also
-         *     refuses with 409 while the CRVA is incomplete (a Core answer missing or not
-         *     confirmed, or fewer than 4 enabling or 4 inhibiting factors). The mock does
-         *     not check completeness.
+         *     `409` when answers or sources changed after that version was generated, or when it
+         *     is incomplete: a required step is missing or a core answer is not confirmed. The
+         *     CRVA ends here and rejects every later write; the Report module submits to GCoM.
          */
         post: operations["mark_ready_to_report_crva__crva_id__ready_to_report_post"];
         delete?: never;
@@ -487,8 +513,8 @@ export interface components {
          * AdaptiveFactor
          * @description Something that helps the city adapt or makes it harder (D1).
          *
-         *     The client chooses `id` (a slug unique in the CRVA; a factor Clima proposes
-         *     comes with one). Its level is `d1.{id}.strength`, its text `d1.{id}.description`.
+         *     The client chooses `id` (a factor Clima proposes comes with one) and never reuses
+         *     it. Its level is `d1.{id}.strength`, its text `d1.{id}.description`.
          */
         AdaptiveFactor: {
             /**
@@ -536,12 +562,18 @@ export interface components {
              * @enum {string}
              */
             origin: "aiDraft" | "city" | "user";
-            /** Sourcelink */
+            /**
+             * Sourcelink
+             * @description Where the answer comes from: a `documentId`, `provided:{n}` for a source OEF provides, or the label of a citation without a document.
+             */
             sourceLink?: string | null;
             /** Value */
             value: unknown;
         };
-        /** AreaItem */
+        /**
+         * AreaItem
+         * @description An area a source can cover. The one with scope `city` is the `{area}` of answer keys.
+         */
         AreaItem: {
             /** Id */
             id: string;
@@ -587,6 +619,29 @@ export interface components {
             pageEnd?: number | null;
             /** Quote */
             quote?: string | null;
+        };
+        /** CityPopulation */
+        CityPopulation: {
+            /** Value */
+            value: number;
+            /** Year */
+            year?: number | null;
+        };
+        /**
+         * CityProfile
+         * @description What OEF already knows about the city. `null` means not provided: never guess a value.
+         */
+        CityProfile: {
+            /**
+             * Boundary
+             * @description A description of the official area, which the city can use as its A1 answer.
+             */
+            boundary: string | null;
+            /** Name */
+            name: string | null;
+            population: components["schemas"]["CityPopulation"] | null;
+            /** Providedsources */
+            providedSources: components["schemas"]["ProvidedSource"][];
         };
         /** ClaimEvidence */
         ClaimEvidence: {
@@ -648,6 +703,11 @@ export interface components {
         Crva: {
             /** Aiconsent */
             aiConsent: boolean;
+            /**
+             * Changedsinceversion
+             * @description What was saved after the latest version was generated. Ready to Report needs it empty.
+             */
+            changedSinceVersion: ("answers" | "sources")[];
             /** Cityid */
             cityId: string;
             /**
@@ -664,7 +724,7 @@ export interface components {
             mode: "clima" | "manual";
             /**
              * Partprogress
-             * @description Percent done per part letter A to E.
+             * @description Percent of required steps done per part letter A to E, computed from the saved answers.
              */
             partProgress: {
                 [key: string]: number;
@@ -752,6 +812,7 @@ export interface components {
             answers: {
                 [key: string]: components["schemas"]["Answer"];
             };
+            city: components["schemas"]["CityProfile"];
             /**
              * Createdat
              * Format: date-time
@@ -771,6 +832,7 @@ export interface components {
              * @description When this version was marked Ready to Report; `null` otherwise.
              */
             readyAt: string | null;
+            sources: components["schemas"]["SourceInventory"];
             terms: components["schemas"]["TermsSave"];
             /**
              * Unconfirmed
@@ -1106,8 +1168,8 @@ export interface components {
          *     A risk has exactly one hazard: two hazards on the same sector or group are
          *     two key risks.
          *
-         *     The client chooses `id` (a slug unique in the CRVA; a key risk Clima proposes
-         *     comes with one). E1 and E2 answer and level keys use it: `e1.{id}.today`.
+         *     The client chooses `id` (a key risk Clima proposes comes with one) and never
+         *     reuses it. E1 and E2 answer and level keys use it: `e1.{id}.today`.
          * @example {
          *       "basisCells": [
          *         "c11.river_flood.people_in_poverty.impact",
@@ -1162,6 +1224,12 @@ export interface components {
             linkedRiskIds: string[];
             /** Name */
             name: string;
+            /**
+             * Previousassessments
+             * @description Oldest first.
+             * @default []
+             */
+            previousAssessments: components["schemas"]["PreviousRiskAssessment"][];
             /**
              * Sectorids
              * @description Taxonomy sub-sector ids (A2.4).
@@ -1232,6 +1300,23 @@ export interface components {
             printed: components["schemas"]["Printed"];
             verification: components["schemas"]["Verification"];
         };
+        /**
+         * PreviousRiskAssessment
+         * @description The city's judgement before the risk's hazard, groups or sectors changed. For reference only.
+         */
+        PreviousRiskAssessment: {
+            /**
+             * Answers
+             * @description The E1 and E2 answers it had, by key.
+             * @default {}
+             */
+            answers: {
+                [key: string]: components["schemas"]["Answer"];
+            };
+            in2050?: components["schemas"]["LevelSet"] | null;
+            risk: components["schemas"]["RiskSubject"];
+            today?: components["schemas"]["LevelSet"] | null;
+        };
         /** Printed */
         Printed: {
             /** Value */
@@ -1239,11 +1324,27 @@ export interface components {
         };
         /**
          * PriorityRisks
-         * @description The ordered ids of the priority risks (at least 5, no repeats).
+         * @description The ordered ids of the priority risks, no repeats.
+         *
+         *     A ranking can be saved while it is still short; Ready to Report needs at least 5.
          */
         PriorityRisks: {
             /** Ids */
             ids: string[];
+        };
+        /**
+         * ProvidedSource
+         * @description An essential source OEF supplies, so the city does not upload it.
+         */
+        ProvidedSource: {
+            /** N */
+            n: number;
+            /** Publisher */
+            publisher?: string | null;
+            /** Title */
+            title: string;
+            /** Year */
+            year?: number | null;
         };
         /**
          * ReadyToReport
@@ -1259,6 +1360,33 @@ export interface components {
             readyAt: string;
             /** Version */
             version: number;
+        };
+        /**
+         * RiskSubject
+         * @description What a key risk was about when the city judged it.
+         */
+        RiskSubject: {
+            /**
+             * Basiscells
+             * @default []
+             */
+            basisCells: string[];
+            /** Expertnote */
+            expertNote?: string | null;
+            /**
+             * Groupids
+             * @default []
+             */
+            groupIds: string[];
+            /** Hazardid */
+            hazardId: string;
+            /** Name */
+            name: string;
+            /**
+             * Sectorids
+             * @default []
+             */
+            sectorIds: string[];
         };
         /**
          * RunCoverage
@@ -1285,14 +1413,6 @@ export interface components {
              * @enum {string}
              */
             status: "queued" | "running" | "completed" | "failed";
-        };
-        /**
-         * SavedPriorityRisks
-         * @description The ordered ids of the saved priority risks (empty until saved).
-         */
-        SavedPriorityRisks: {
-            /** Ids */
-            ids: string[];
         };
         /** ScenarioItem */
         ScenarioItem: {
@@ -1352,6 +1472,15 @@ export interface components {
              * @enum {string}
              */
             validation: "idle" | "running" | "completed";
+        };
+        /**
+         * SourceInventory
+         * @description The documents and their coverage when the version was generated, without the PDFs.
+         */
+        SourceInventory: {
+            coverage: components["schemas"]["SourceCoverage"];
+            /** Documents */
+            documents: components["schemas"]["Document"][];
         };
         /**
          * SourceRef
@@ -1744,6 +1873,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Crva"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_city_crva_city_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityProfile"];
                 };
             };
             /** @description Validation Error */
@@ -2288,6 +2446,36 @@ export interface operations {
             };
         };
     };
+    delete_level_crva__crva_id__levels__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                crva_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_priority_risks_crva__crva_id__priority_risks_get: {
         parameters: {
             query?: never;
@@ -2305,7 +2493,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SavedPriorityRisks"];
+                    "application/json": components["schemas"]["PriorityRisks"];
                 };
             };
             /** @description Validation Error */

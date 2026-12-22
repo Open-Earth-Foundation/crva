@@ -4,13 +4,12 @@ import { useState } from "react";
 import type { AssessmentForm, Suggestion } from "@domain/workflow";
 import { Dialog } from "../dialog";
 import styles from "../assessment/fields.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "clima");
+import { useTranslation } from "react-i18next";
 
 type FieldProps = { form: AssessmentForm; name: string };
 
 export function Draft({ form, name }: FieldProps) {
+  const { t } = useTranslation("clima");
   const answer = form.answers[name];
   if (!form.clima) return null;
   if (answer?.confirmed)
@@ -28,6 +27,7 @@ export function Draft({ form, name }: FieldProps) {
 }
 
 export function Citation({ item }: { item: Suggestion }) {
+  const { t } = useTranslation("clima");
   const [open, setOpen] = useState(false);
   const cite = item.citation;
   if (!cite) return null;
@@ -44,7 +44,7 @@ export function Citation({ item }: { item: Suggestion }) {
           <strong>{cite.label}</strong>
           {cite.quote && <q>{cite.quote}</q>}
           {cite.kind === "document" && !cite.documentId && (
-            <p className="notice">{t("this-example-citation-comes-from-the-riverton-sample")}</p>
+            <p className="notice">{t("this-citation-is-not-linked-to-a-document")}</p>
           )}
         </Dialog>
       )}
@@ -53,6 +53,7 @@ export function Citation({ item }: { item: Suggestion }) {
 }
 
 export function Evidence({ form, name }: FieldProps) {
+  const { t } = useTranslation("clima");
   const evidence = form.clima ? form.suggestions.find((s) => s.key === name && s.kind === "evidence") : undefined;
   if (!evidence) return null;
   return (
