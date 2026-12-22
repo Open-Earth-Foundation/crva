@@ -1,3 +1,4 @@
+import { Alert, Button } from "@open-earth-foundation/gds-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { crvaClient, result } from "@/api/client";
@@ -179,14 +180,14 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     <AppFrame home={home} onHome={leave}>
       <div className={styles.crumb}>
         <div>
-          <button className="link" onClick={leave}>{t("crva-hub")}</button>{" "}
+          <Button variant="ghost" size="sm" onClick={leave}>{t("crva-hub")}</Button>{" "}
           / {form.crva.title}
         </div>
         {editing ? (
-          <button className="link" onClick={() => go("sources")}>
-            <span role="status">{status === "saving" ? t("saving") : status === "failed" ? t("not-saved") : t("autosaved")}</span>
+          <Button variant="ghost" size="sm" onClick={() => go("sources")}>
+            <span role="status">{status === "saving" ? t("saving") : status === "failed" ? t("not-saved") : t("autosaved")}</span>{" "}
             · {data.coverage.covered} {t("of")} {data.coverage.total} {t("essential-sources-covered")}
-          </button>
+          </Button>
         ) : (
           version && (
             <span>
@@ -199,22 +200,22 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
       {status === "failed" && (
         <div role="alert" className={styles.failure}>
           {t("some-changes-havent-been-saved-your-edits-are")}
-          <button className="secondary" onClick={() => flush()}>{t("retry-saving")}</button>
+          <Button variant="secondary" onClick={() => flush()}>{t("retry-saving")}</Button>
         </div>
       )}
-      {error && (<div className="notice" role="alert">{error}</div>)}
+      {error && (<Alert kind="critical" title={error} />)}
       {editing && form.clima && data.documents.some((doc) => doc.latestRun?.status === "failed") && (
-        <p className="notice">{t("a-document-could-not-be-read-check-your")}</p>
+        <Alert kind="warning" role="note" title={t("a-document-could-not-be-read-check-your")} />
       )}
       {editing && form.clima && !!form.suggestions.length && form.suggestions.every((s) => s.noEvidence) && (
-        <p className="notice">{t("no-supporting-evidence-was-found-enter-the-answers")}</p>
+        <Alert kind="warning" role="note" title={t("no-supporting-evidence-was-found-enter-the-answers")} />
       )}
       {editing && versions.length > 0 && (
         <div className={styles.improve}>
           <div><strong>{t("improving-your-crva")}</strong><p>{t("changes-are-saved-to-the-draft-generate-a")}</p></div>
           <div className="actions">
-            <button className="secondary" onClick={() => go("dash")}>{t("back-to-results")}</button>
-            <button className="primary" disabled={pending} onClick={createVersion}>{t("save-as-new-version")}</button>
+            <Button variant="secondary" onClick={() => go("dash")}>{t("back-to-results")}</Button>
+            <Button variant="primary" disabled={pending} onClick={createVersion}>{t("save-as-new-version")}</Button>
           </div>
         </div>
       )}
@@ -235,17 +236,15 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           {!form.clima && guide}
         </div>
       ) : snapshot.isError ? (
-        <div className="notice" role="alert">
-          {t("couldnt-load-the-saved-version")}{" "}
-          <button className="link" onClick={() => snapshot.refetch()}>{t("retry")}</button>
-        </div>
+        <Alert kind="critical" title={t("couldnt-load-the-saved-version")}
+          action={<Button variant="ghost" size="sm" onClick={() => snapshot.refetch()}>{t("retry")}</Button>} />
       ) : !snapshot.data ? (<p role="status">{t("opening-the-saved-version")}</p>) : screen === "dash" ? (
         <div className={styles.results} data-expanded={rail}>
           <div className={styles.rail}>
-            <button className="secondary" aria-expanded={rail} onClick={() => setRail(!rail)}>
+            <Button variant="secondary" aria-expanded={rail} onClick={() => setRail(!rail)}>
               {rail ? t("hide") : ""}
               {form.clima ? t("clima") : t("help")}
-            </button>
+            </Button>
             {rail && guide}
           </div>
           <div className={styles.panel}><Dashboard {...resultProps} /></div>

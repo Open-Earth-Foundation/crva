@@ -1,9 +1,11 @@
+import { Button, Table, TextField } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
 import { contextGroups, customGroupId, groupListKey, groupName, type CustomGroup, type Figure } from "@domain/context-model";
 import { areaKey, type AssessmentForm } from "@domain/workflow";
 
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./context.module.css";
 import { ContextCard, SupportingText, TextAnswer } from "./fields";
 import { useTranslation } from "react-i18next";
@@ -35,31 +37,31 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
       <ContextCard title={t("vulnerable-groups")} form={chosen.length ? form : undefined} name={listKey}>
         <div className={styles.chips}>
           {options.map((group) => (
-            <button key={group.id} className={styles.chip} aria-pressed={chosen.includes(group.id)} onClick={() => toggle(group.id)}>
+            <Button key={group.id} variant={chosen.includes(group.id) ? "primary" : "secondary"} size="sm" aria-pressed={chosen.includes(group.id)} onClick={() => toggle(group.id)}>
               {chosen.includes(group.id) ? "✓" : "+"} {group.label}
-            </button>
+            </Button>
           ))}
         </div>
         <form className={styles.row} onSubmit={event => { event.preventDefault(); add(); }}>
-          <input className={styles.grow} aria-label={t("your-own-group")} placeholder={t("add-your-own-group-e-g-outdoor-market")}
+          <TextField className={styles.grow} label={<FieldLabel accessible={t("your-own-group")} />} placeholder={t("add-your-own-group-e-g-outdoor-market")}
             value={ownGroup} onChange={(e) => setOwnGroup(e.target.value)} />
-          <button className="secondary" type="submit">{t("add-your-own-group")}</button>
+          <Button variant="secondary" type="submit">{t("add-your-own-group")}</Button>
         </form>
         <span className={styles.sr} role="status">{message}</span>
         <p className="muted">{t("these-groups-are-used-again-in-climate-impacts")}</p>
       </ContextCard>
       <ContextCard title={t("about-each-group")} form={chosen.length ? form : undefined} name={listKey}>
         <div className={`${styles.table} ${styles.groupTable}`}>
-          <table>
-            <thead>
-              <tr>
-                <th>{t("group")}</th>
-                <th>{t("who-they-are-and-why-they-are-vulnerable")}</th>
-                <th>{t("size")}</th>
-                <th>{t("where-they-live")}</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table.Root>
+            <Table.Head>
+              <Table.Row>
+                <Table.HeaderCell>{t("group")}</Table.HeaderCell>
+                <Table.HeaderCell>{t("who-they-are-and-why-they-are-vulnerable")}</Table.HeaderCell>
+                <Table.HeaderCell>{t("size")}</Table.HeaderCell>
+                <Table.HeaderCell>{t("where-they-live")}</Table.HeaderCell>
+              </Table.Row>
+            </Table.Head>
+            <Table.Body>
               {chosen.length ? (
                 chosen.map((id) => {
                   const label = groupName(form, id), key = `a25.${id}`, size = form.value<Figure | null>(`${key}.size`, null);
@@ -70,15 +72,15 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
                       ? Number((Number(size?.value) * 100).toFixed(8))
                       : (size?.value ?? "");
                   return (
-                    <tr key={id}>
-                      <td><b>{label}</b></td>
-                      <td>
+                    <Table.Row key={id}>
+                      <Table.Cell><b>{label}</b></Table.Cell>
+                      <Table.Cell>
                         <TextAnswer form={form} name={`${key}.description`} label={t("who-are", { label })} rows={2}
                           placeholder={t("who-they-are-and-why-they-are-vulnerable")} />
                         <SourceLink form={form} name={`${key}.description`} hint={t("social-vulnerability-data-or-community-input")} />
-                      </td>
-                      <td>
-                        <input aria-label={t("size-of", { label })} placeholder={t("size-if-known")} inputMode="decimal" value={sizeValue}
+                      </Table.Cell>
+                      <Table.Cell>
+                        <TextField label={<FieldLabel accessible={t("size-of", { label })} />} placeholder={t("size-if-known")} inputMode="decimal" value={sizeValue}
                           onChange={(e) => {
                             const value = e.target.value;
                             form.set(`${key}.size`, {
@@ -92,17 +94,17 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
                           <option value="share of workers">{t("of-workers")}</option>
                         </select>
                         <SourceLink form={form} name={`${key}.size`} />
-                      </td>
-                      <td>
+                      </Table.Cell>
+                      <Table.Cell>
                         <TextAnswer form={form} name={`${key}.location`} label={t("where-live", { label })} rows={2}
                           placeholder={t("where-they-live")} />
-                      </td>
-                    </tr>
+                      </Table.Cell>
+                    </Table.Row>
                   );
                 })
-              ) : (<tr><td colSpan={4} className="muted">{t("choose-groups-above-each-one-you-choose-gets")}</td></tr>)}
-            </tbody>
-          </table>
+              ) : (<Table.Empty colSpan={4}>{t("choose-groups-above-each-one-you-choose-gets")}</Table.Empty>)}
+            </Table.Body>
+          </Table.Root>
         </div>
       </ContextCard>
       <SupportingText form={form} name={areaKey(form, "a25", "groups_vs_risk_areas")}

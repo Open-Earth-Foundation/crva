@@ -1,7 +1,9 @@
+import { Button, Checkbox, TextField } from "@open-earth-foundation/gds-react";
 import { useRef, useState } from "react";
 import type { AssessmentForm } from "@domain/workflow";
 import { districtMapKey, type AffectedArea, type ClimateItem } from "@domain/climate-model";
 import { MAX_DISTRICT_BYTES, parseDistrictMap, type DistrictMap } from "@/lib/crva/district-map";
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./districts.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -64,9 +66,9 @@ export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
     }
   }
   const upload = (
-    <button type="button" className="secondary" disabled={busy} onClick={() => input.current?.click()}>
+    <Button type="button" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
       {busy ? t("reading-file") : map ? t("replace-boundaries") : t("upload-geojson")}
-    </button>
+    </Button>
   );
   const visible = map?.districts.filter((d) => normalize(d.name).includes(normalize(filter))) ?? [];
   const count = map?.districts.filter((d) => selected.has(normalize(d.name))).length;
@@ -108,9 +110,9 @@ export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
           ) : (
             <p>
               {t("select-hazards-in")}{" "}
-              <button type="button" className="link" onClick={() => form.go(form.step === "c23" ? "b22" : "b12")}>
+              <Button type="button" variant="ghost" size="sm" onClick={() => form.go(form.step === "c23" ? "b22" : "b12")}>
                 {form.step === "c23" ? "B2.2" : "B1.2"}
-              </button>{" "}
+              </Button>{" "}
               {t("to-assign-districts")}
             </p>
           )}
@@ -138,18 +140,17 @@ export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
             <div className={styles.list}>
               <strong aria-live="polite">{count} {t("of")} {map.districts.length} {t("selected")}</strong>
               {map.districts.length > 8 && (
-                <input type="search" aria-label={t("find-a-district")} placeholder={t("find-a-district")} value={filter}
+                <TextField type="search" label={<FieldLabel accessible={t("find-a-district")} />} placeholder={t("find-a-district")} value={filter}
                   onChange={(e) => setFilter(e.target.value)} />
               )}
               <div>
                 {visible.map((d) => (
-                  <label key={d.name} onMouseEnter={() => setFocus(d.name)} onMouseLeave={() => setFocus("")} onFocus={() => setFocus(d.name)}
+                  <div key={d.name} onMouseEnter={() => setFocus(d.name)} onMouseLeave={() => setFocus("")} onFocus={() => setFocus(d.name)}
                     onBlur={() => setFocus("")}>
-                    <input type="checkbox" disabled={!hazard} checked={selected.has(normalize(d.name))} onChange={() => toggle(d.name)}
-                      aria-label={d.name} />
-                    {map.districts.length <= 12 && <span>{map.districts.indexOf(d) + 1}</span>}
-                    {d.name}
-                  </label>
+                    <Checkbox disabled={!hazard} checked={selected.has(normalize(d.name))} onCheckedChange={() => toggle(d.name)}>
+                      {map.districts.length <= 12 && <span aria-hidden="true">{map.districts.indexOf(d) + 1} </span>}{d.name}
+                    </Checkbox>
+                  </div>
                 ))}
                 {!visible.length && <p>{t("no-matching-districts")}</p>}
               </div>

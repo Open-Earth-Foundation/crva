@@ -1,3 +1,4 @@
+import { Button } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import type { Progress } from "@domain/progress";
 import { adjacent, isStep, optionalSteps, required, stepName, type AssessmentForm, type Screen } from "@domain/workflow";
@@ -75,7 +76,7 @@ export function Demo({ form }: Pick<Props, "form">) {
   return (
     <div className={styles.demo}>
       <span><strong>{t("demo-only")}</strong> {t("fills-empty-fields-with-examples")}</span>
-      <button className="secondary" onClick={() => fill(form)}>{t("autofill-this-screen")}</button>
+      <Button variant="secondary" onClick={() => fill(form)}>{t("autofill-this-screen")}</Button>
     </div>
   );
 }
@@ -85,13 +86,13 @@ export function StepFooter({ form, progress }: Omit<Props, "screen">) {
   const { previous, next } = adjacent(form.step);
   return (
     <footer className={styles.footer}>
-      <button type="button" className="secondary" onClick={() => form.go(previous)}>{t("back")}</button>
+      <Button type="button" variant="secondary" onClick={() => form.go(previous)}>{t("back")}</Button>
       {!progress.complete.includes(form.step) && required(form.step) && (
         <span className="muted">{t("you-can-come-back-to-missing-answers")}</span>
       )}
-      <button type="button" className="primary" onClick={() => form.go(next)}>
+      <Button type="button" variant="primary" onClick={() => form.go(next)}>
         {next === "review" ? t("review-your-crva") : t("next")} →
-      </button>
+      </Button>
     </footer>
   );
 }

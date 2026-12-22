@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Badge, Button, Checkbox, Radio, RadioGroup, TextField } from "@open-earth-foundation/gds-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
@@ -10,6 +11,7 @@ import {
   type AffectedArea,
 } from "@domain/climate-model";
 import { DistrictPicker } from "./districts";
+import { FieldLabel, levelKind } from "@/components/gds-helpers";
 import styles from "./climate.module.css";
 
 import { Icon, Card, Text, TextCard, Strengthening } from "./fields";
@@ -20,16 +22,15 @@ type Props = { form: AssessmentForm };
 export function ScenarioSwitch({ form, selected, change }: Props & { selected: string; change: (scenario: string) => void }) {
   const { t } = useTranslation("climate");
   return (
-    <div className={styles.scenarios} role="radiogroup" aria-label={t("scenario")}>
-      <span className="muted">{t("scenario-2")}</span>
+    <RadioGroup className={styles.scenarios} label={t("scenario-2")} aria-label={t("scenario")} value={selected}
+      onValueChange={(value) => change(value as string)}>
       {form.taxonomy.scenarios.filter((s) => s.id !== "low")
         .map((s) => (
-          <button key={s.id} role="radio" aria-checked={selected === s.id} className={selected === s.id ? "primary" : "secondary"}
-            onClick={() => change(s.id)}>
+          <Radio key={s.id} value={s.id}>
             {s.id === "medium" ? t("medium-required") : t("high-recommended")}
-          </button>
+          </Radio>
         ))}
-    </div>
+    </RadioGroup>
   );
 }
 
@@ -97,7 +98,7 @@ export function Impacts({ form }: Props) {
     <>
       <StepHeading title={title} lead={lead} />
       {form.impactKey && !linkedAvailable && (
-        <p className="notice" role="status" tabIndex={-1} ref={unavailable}>{t("the-linked-impact-is-no-longer-available-in")}</p>
+        <Alert kind="warning" tabIndex={-1} ref={unavailable} title={t("the-linked-impact-is-no-longer-available-in")} />
       )}
       {future && <ScenarioSwitch form={form} selected={scenario} change={setScenario} />}
       <Card title={
@@ -137,9 +138,9 @@ export function Impacts({ form }: Props) {
                               ref={isSelected ? selectedCell : undefined} onClick={() => chooseCell(h.id, r.id)}>
                               {level && (
                                 <span className={styles.cellLevel}>
-                                  <span className={`${styles.levelTag} ${styles[`tone_${level.value}`] ?? ""}`}>
+                                  <Badge kind={levelKind(level.value)}>
                                     {form.taxonomy.levels.find((l) => l.id === level.value)?.label ?? level.value}
-                                  </span>
+                                  </Badge>
                                   {future && hazardIncreases(form, h.id, scenario) && (<small className="muted">{t("vs-today")}</small>)}
                                 </span>
                               )}
@@ -169,10 +170,10 @@ export function Impacts({ form }: Props) {
           <div className={styles.empty}>
             <p>{t("add-hazards-and")} {sectors ? t("key-sectors") : t("vulnerable-groups")} {t("before-assessing-impacts")}</p>
             <div className={styles.checks}>
-              <button className="secondary" onClick={() => form.go("b12")}>{t("add-hazards")}</button>
-              <button className="secondary" onClick={() => form.go(sectors ? "a24" : "a25")}>
+              <Button variant="secondary" onClick={() => form.go("b12")}>{t("add-hazards")}</Button>
+              <Button variant="secondary" onClick={() => form.go(sectors ? "a24" : "a25")}>
                 {t("add")} {kind}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -195,11 +196,11 @@ export function Impacts({ form }: Props) {
           {form.documents.length ? (
             form.documents.map((document) => (<p key={document.documentId}>▤ {document.details.title ?? document.file}</p>))
           ) : (<p className="muted">{t("choose-an-approved-source-or-upload-evidence-of")}</p>)}
-          <button className="secondary" onClick={() => form.go("sources")}>{t("upload-impact-records-reports-or-interview-notes")}</button>
+          <Button variant="secondary" onClick={() => form.go("sources")}>{t("upload-impact-records-reports-or-interview-notes")}</Button>
         </Card>
       )}
       <Card title={t("most-affected", { kind, value2: future ? t("in-2050") : "" })} action={
-          form.clima ? (<span className="tag">{complete ? t("ai-draft") : t("set-every-level-first-then-ai-draft")}</span>) : undefined
+          form.clima ? (<Badge>{complete ? t("ai-draft") : t("set-every-level-first-then-ai-draft")}</Badge>) : undefined
         }>
         {form.clima ? (
           <>
@@ -209,9 +210,9 @@ export function Impacts({ form }: Props) {
                 {future ? t("for-the-scenario", { scenario: scenarioName }) : ""}{t("it-will-be-based-on-your-levels-not")}
               </p>
             )}
-            <button className="secondary" disabled={!complete} onClick={() => form.set(summaryKey, impactSummary(form, step, scenario))}>
+            <Button variant="secondary" disabled={!complete} onClick={() => form.set(summaryKey, impactSummary(form, step, scenario))}>
               {summary ? t("draft-again") : t("draft-summary")}
-            </button>
+            </Button>
           </>
         ) : (
           <>
@@ -251,31 +252,24 @@ export function AffectedAreas({ form }: Props) {
         <div className={styles.areaList}>
           {areas.map((area, index) => (
             <div className={styles.area} key={index}>
-              <label>
-                {t("area")}
-                <input aria-label={t("area-2", { value1: index + 1 })} placeholder={t("e-g-district")} value={area.name}
-                  onChange={(event) => edit(index, { name: event.target.value })} />
-              </label>
+              <TextField label={<FieldLabel accessible={t("area-2", { value1: index + 1 })}>{t("area")}</FieldLabel>}
+                placeholder={t("e-g-district")} value={area.name} onChange={(event) => edit(index, { name: event.target.value })} />
               <fieldset>
                 <legend>{t("hazards-that-affect-it")}</legend>
                 <div className={styles.checks}>
                   {hazards.map((h) => (
-                    <label key={h.id}>
-                      <input type="checkbox" checked={area.hazards.includes(h.id)} onChange={(event) =>
+                    <Checkbox key={h.id} checked={area.hazards.includes(h.id)} onCheckedChange={(checked) =>
                           edit(index, {
-                            hazards: event.target.checked ? [...area.hazards, h.id] : area.hazards.filter((id) => id !== h.id),
-                          }) } />
+                            hazards: checked ? [...area.hazards, h.id] : area.hazards.filter((id) => id !== h.id),
+                          }) }>
                       {h.label}
-                    </label>
+                    </Checkbox>
                   ))}
                 </div>
               </fieldset>
-              <label>
-                {t("why-it-is-affected")}
-                <input aria-label={t("why-area-is-affected", { value1: index + 1 })} value={area.reason}
-                  placeholder={t("e-g-low-lying-streets-near-the-channel")}
-                  onChange={(event) => edit(index, { reason: event.target.value })} />
-              </label>
+              <TextField label={<FieldLabel accessible={t("why-area-is-affected", { value1: index + 1 })}>{t("why-it-is-affected")}</FieldLabel>}
+                value={area.reason} placeholder={t("e-g-low-lying-streets-near-the-channel")}
+                onChange={(event) => edit(index, { reason: event.target.value })} />
               <label>
                 {t("source")}
                 <select aria-label={t("source-for-area", { value1: index + 1 })} value={area.source ?? ""}
@@ -284,16 +278,16 @@ export function AffectedAreas({ form }: Props) {
                   {sourceOptions(form).map(({ id, label }) => (<option key={id} value={id}>{label}</option>))}
                 </select>
               </label>
-              <button className={`link ${styles.areaRemove}`} onClick={() => form.set(name, areas.filter((_, i) => i !== index)) }
+              <Button variant="ghost" size="sm" className={styles.areaRemove} onClick={() => form.set(name, areas.filter((_, i) => i !== index)) }
                 aria-label={t("remove-area", { value1: area.name || index + 1 })}>
                 {t("remove-area-2")}
-              </button>
+              </Button>
             </div>
           ))}
         </div>
-        <button className="secondary" onClick={() => form.set(name, [...areas, { name: "", hazards: [], reason: "" }])}>
+        <Button variant="secondary" onClick={() => form.set(name, [...areas, { name: "", hazards: [], reason: "" }])}>
           {t("add-area")}
-        </button>
+        </Button>
         <SourceLink form={form} name={name} hint={t("risk-maps-in-the-climate-action-plan-or")} />
       </Card>
       {future && (

@@ -1,3 +1,4 @@
+import { Button, TextField } from "@open-earth-foundation/gds-react";
 import type { TFunction } from "i18next";
 import { useRef, useState } from "react";
 import { stepName, isStep, type AssessmentForm, type Screen } from "@domain/workflow";
@@ -5,6 +6,7 @@ import { climateHazards, climateReceptors } from "@domain/climate-model";
 import type { Progress } from "@domain/progress";
 import { Citation } from "./suggestions";
 import { useQuestions } from "../assessment/help";
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "../assessment/guide.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -87,7 +89,7 @@ export function ClimaChat(props: Props) {
         {t("clima-2")}<span aria-hidden>{expanded ? "−" : "+"}</span>
       </button>
       <div><strong>{t("clima-2")}</strong><p>{t("prepared-answers")}</p></div>
-      <input type="search" placeholder={t("search-chat-history")} aria-label={t("search-chat-history")} value={search}
+      <TextField type="search" placeholder={t("search-chat-history")} label={<FieldLabel accessible={t("search-chat-history")} />} value={search}
         onChange={(e) => setSearch(e.target.value)} />
       <p className={styles.label}>
         —{" "}
@@ -116,17 +118,17 @@ export function ClimaChat(props: Props) {
       {suggestions.length > 0 && (
         <div className={styles.quick}>
           <div>{t("quick-answers")}</div>
-          {suggestions.map((q) => (<button key={q} className="secondary" onClick={() => ask(q)}>{q}</button>))}
+          {suggestions.map((q) => (<Button key={q} variant="secondary" size="sm" onClick={() => ask(q)}>{q}</Button>))}
         </div>
       )}
       <form className={styles.ask} onSubmit={(event) => {
           event.preventDefault();
           ask(text); }}>
-        <input aria-label={t("ask-clima-about-this-crva")} placeholder={t("ask-clima-about-this-crva")} value={text}
+        <TextField label={<FieldLabel accessible={t("ask-clima-about-this-crva")} />} placeholder={t("ask-clima-about-this-crva")} value={text}
           onChange={(e) => setText(e.target.value)} />
-        <button className="secondary" type="submit" disabled={!text.trim()} aria-label={t("send")}>
+        <Button variant="secondary" type="submit" iconOnly disabled={!text.trim()} aria-label={t("send")}>
           ↑
-        </button>
+        </Button>
       </form>
     </aside>
   );

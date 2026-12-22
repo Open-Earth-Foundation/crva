@@ -127,7 +127,7 @@ describe("Sources workflow", () => {
     coverage = remoteCoverage("completed");
     renderSources("clima");
     fireEvent.click(await screen.findByRole("button", { name: "Edit details for My city plan" }));
-    fireEvent.change(screen.getByLabelText("Title *"), { target: { value: "Edited city plan" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /^Title/ }), { target: { value: "Edited city plan" } });
     fireEvent.click(button("Save details"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(api.update).toHaveBeenCalledWith("doc-1", expect.objectContaining({ title: "Edited city plan" }));

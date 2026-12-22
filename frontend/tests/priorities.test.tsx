@@ -15,7 +15,7 @@ describe("adaptation factors", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "+ Add a factor" })[0]);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Add factor" })).toBeDisabled();
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Factor name" }), { target: { value: "Warning service" } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Factor name/ }), { target: { value: "Warning service" } });
     expect(latest().adaptiveFactors).toEqual([]);
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Category" }), { target: { value: "service" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add factor" }));
@@ -62,7 +62,7 @@ describe("key risks", () => {
     const latest = renderStep(form);
     fireEvent.click(screen.getByRole("button", { name: "+ Add a risk" }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk name" }), { target: { value: "Future river flood displacement" } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Risk name/ }), { target: { value: "Future river flood displacement" } });
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Hazard" }), { target: { value: "river_flood" } });
     fireEvent.click(within(dialog).getByRole("checkbox", { name: "Older people" }));
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk description" }), {
@@ -98,7 +98,7 @@ describe("key risks", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Add a risk" }));
     const dialog = screen.getByRole("dialog");
     const save = within(dialog).getByRole("button", { name: "Add risk" });
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk name" }), { target: { value: "Heat illness" } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Risk name/ }), { target: { value: "Heat illness" } });
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk description" }), {
       target: { value: "Heat affects older residents." },
     });
@@ -178,7 +178,7 @@ describe("custom groups and changed assessment links", () => {
     const latest = renderStep(form);
     fireEvent.click(screen.getByRole("button", { name: "+ Add a risk" }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk name" }), { target: { value: "Lost fishing income" } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Risk name/ }), { target: { value: "Lost fishing income" } });
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk description" }), { target: { value: "Flooding stops fishing." } });
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Hazard" }), { target: { value: "river_flood" } });
     expect(within(dialog).getByRole("button", { name: "Add risk" })).toBeDisabled();

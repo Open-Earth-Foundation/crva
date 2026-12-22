@@ -1,3 +1,4 @@
+import { Alert, Button, Card } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { sourceLabel } from "@domain/sources";
 import { optionalSteps, stepName, type AssessmentForm, type Step } from "@domain/workflow";
@@ -23,7 +24,7 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
   return (
     <>
       <StepHeading title={t("review-your-crva")} lead={t("check-your-answers-then-generate-the-crva")} />
-      <section className={`field-card ${styles.progressCard}`} aria-labelledby="review-progress-heading">
+      <Card aria-labelledby="review-progress-heading"><div className={`stack ${styles.progressCard}`}>
         <h2 id="review-progress-heading">{t("progress-by-part")}</h2>
         {progress.progress.map((part) => {
           const firstMissing = progress.missing.find((s) => s[0] === part.id.toLowerCase());
@@ -37,16 +38,16 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
                 {firstMissing && (<span>{part.done}/{part.total} {t("done-required-items-missing")}</span>)}
                 {!firstMissing && <span>{t("all-required-done")}</span>}
               </div>
-              <button type="button" className={styles.editPart} aria-label={t("edit", { title: part.title })}
+              <Button type="button" variant="secondary" size="sm" className={styles.editPart} aria-label={t("edit", { title: part.title })}
                 onClick={() => form.go(firstMissing ?? part.steps[0])}>
                 {t("edit-2")}
-              </button>
+              </Button>
             </div>
           );
         })}
-      </section>
+      </div></Card>
       <div className={styles.reviewInfo}>
-        <section className="field-card">
+        <Card><div className="stack">
           <h2>{t("data-age")}</h2>
           {years.length > 0 && (
             <p>
@@ -60,11 +61,11 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
             </p>
           )}
           {!years.length && <p>{t("no-dated-uploads-to-check")}</p>}
-          <button className="link" style={{ justifySelf: "start" }} onClick={() => form.go("sources")}>
+          <Button variant="ghost" size="sm" style={{ justifySelf: "start" }} onClick={() => form.go("sources")}>
             {form.coverage.covered} {t("of")} {form.coverage.total} {t("essential-sources-covered-review-sources")}
-          </button>
-        </section>
-        <section className="field-card">
+          </Button>
+        </div></Card>
+        <Card><div className="stack">
           <h2>
             {t("optional-items")}{" "}
             {added === optional.length ? t("all-added") : t("you-can-add-later")}
@@ -75,16 +76,16 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
             {optional.map((s) => (
               <div key={s} className="field-title">
                 <span>{progress.complete.includes(s) && "✓ "}{stepName(s)}</span>
-                <button className="link" onClick={() => form.go(s)}>
+                <Button variant="ghost" size="sm" onClick={() => form.go(s)}>
                   {progress.complete.includes(s) ? t("edit-2") : t("add")} →
-                </button>
+                </Button>
               </div>
             ))}
           </details>
-        </section>
+        </div></Card>
       </div>
       {progress.unconfirmed.length > 0 && (
-        <section className="field-card" aria-labelledby="review-confirmations-heading">
+        <Card aria-labelledby="review-confirmations-heading"><div className="stack">
           <h2 id="review-confirmations-heading">{t("answers-to-confirm")}</h2>
           <p className="muted">{t("review-these-proposed-answers-before-preparing-your-crva")}</p>
           <ul className={styles.draftReview}>
@@ -94,23 +95,23 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
               return (
                 <li key={part.id}>
                   <span>{part.id} · {part.title}</span>
-                  <button type="button" className="secondary"
+                  <Button type="button" variant="secondary"
                     aria-label={t("review-draft-for", { value1: count, value2: count === 1 ? "" : "s", title: part.title })}
                     onClick={() => setConfirmPart(part.id)}>
                     {t("review")} {count} {t("draft")}{count === 1 ? "" : "s"}
-                  </button>
+                  </Button>
                 </li>
               );
             })}
           </ul>
-        </section>
+        </div></Card>
       )}
-      {!progress.ready && (<p className="notice">{t("you-can-generate-and-export-a-draft-with-2")}</p>)}
+      {!progress.ready && (<Alert kind="warning" role="note" title={t("you-can-generate-and-export-a-draft-with-2")} />)}
       <footer className={styles.footer}>
-        <button type="button" className="secondary" onClick={() => form.go("e2")}>{t("back")}</button>
-        <button type="button" className="primary" onClick={onGenerate} disabled={pending}>
+        <Button type="button" variant="secondary" onClick={() => form.go("e2")}>{t("back")}</Button>
+        <Button type="button" variant="primary" onClick={onGenerate} disabled={pending}>
           {pending ? t("generating") : form.versions.length ? t("generate-a-new-version") : t("generate-crva")} →
-        </button>
+        </Button>
       </footer>
       {confirmPart && (
         <Dialog title={t("review-part-drafts", { confirmPart, keysCount: keys.length })} onClose={() => setConfirmPart(null)} wide >
@@ -119,25 +120,25 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
             const answer = form.answers[key];
             const [step, ...path] = key.split(".");
             return (
-              <section className="field-card" key={key}>
+              <Card key={key}><div className="stack">
                 <div className="field-title">
                   <strong>{stepName(step as Step)} · {path.join(" / ").replaceAll("_", " ")}</strong>
-                  <button className="link" onClick={() => form.go(step as Step)}>{t("edit-3")}</button>
+                  <Button variant="ghost" size="sm" onClick={() => form.go(step as Step)}>{t("edit-3")}</Button>
                 </div>
                 <AnswerValue value={answer.value} />
                 <div className="field-title">
                   <span className="muted">{answer.sourceLink ? sourceLabel(form, answer.sourceLink) : t("no-source")}</span>
-                  <button className="secondary" onClick={() => form.confirm(key)}>{t("confirm-answer")}</button>
+                  <Button variant="secondary" onClick={() => form.confirm(key)}>{t("confirm-answer")}</Button>
                 </div>
-              </section>
+              </div></Card>
             );
           })}
           <div className="actions">
-            <button className="secondary" onClick={() => setConfirmPart(null)}>{t("close")}</button>
+            <Button variant="secondary" onClick={() => setConfirmPart(null)}>{t("close")}</Button>
             {keys.length > 0 && (
-              <button className="primary" onClick={() => { keys.forEach(form.confirm); setConfirmPart(null); }}>
+              <Button variant="primary" onClick={() => { keys.forEach(form.confirm); setConfirmPart(null); }}>
                 {t("confirm-all")} {keys.length} {t("reviewed-drafts")}
-              </button>
+              </Button>
             )}
           </div>
         </Dialog>

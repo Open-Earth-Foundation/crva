@@ -1,3 +1,4 @@
+import { Alert, Badge, Button, Checkbox, Radio, RadioGroup, Table, TextField } from "@open-earth-foundation/gds-react";
 import { useEffect, useRef, useState } from "react";
 
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
@@ -7,6 +8,7 @@ import { newRecordId, type TeamMember } from "@domain/context-model";
 import { providedLabel } from "@domain/sources";
 import { areaKey, termsKey, type AssessmentForm } from "@domain/workflow";
 
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./context.module.css";
 import { ContextCard, GivenSource, TextAnswer } from "./fields";
 import { useTranslation } from "react-i18next";
@@ -30,10 +32,10 @@ export function Baseline({ form }: { form: AssessmentForm }) {
     <>
       <StepHeading title={t("a1-baseline-information")} />
       <div className={styles.pair}>
-        <ContextCard title={t("assessment-area")} status={boundarySource && <span className="tag">{t("provided-by-oef")}</span>}>
+        <ContextCard title={t("assessment-area")} status={boundarySource && <Badge>{t("provided-by-oef")}</Badge>}>
           {boundarySource ? (
             <><div className={styles.map}>{t("map-city-boundary")}</div><GivenSource>{boundarySource}</GivenSource></>
-          ) : (<p className="notice">{t("no-city-boundary-provided")}</p>)}
+          ) : (<Alert kind="warning" role="note" title={t("no-city-boundary-provided")} />)}
           <p className="muted">{t("if-the-assessment-covers-more-than-the-official")}</p>
         </ContextCard>
         <ContextCard title={t("area-description")} form={form} name={areaDescriptionKey} sourceHint={t("city-boundary")}>
@@ -42,66 +44,63 @@ export function Baseline({ form }: { form: AssessmentForm }) {
           {boundary && !form.value(areaDescriptionKey, "") && (
             <div>
               <p className="muted">{boundary}</p>
-              <button className="secondary" onClick={fillOfficialArea}>{t("use-the-official-description")}</button>
+              <Button variant="secondary" size="sm" onClick={fillOfficialArea}>{t("use-the-official-description")}</Button>
             </div>
           )}
         </ContextCard>
       </div>
       <TermsEditor form={form} />
-      <ContextCard title={t("crva-team")} status={team.length > 0 && form.answers[teamKey]?.confirmed && <span className="tag" data-tone="good">{t("confirmed")}</span>}>
+      <ContextCard title={t("crva-team")} status={team.length > 0 && form.answers[teamKey]?.confirmed && <Badge kind="good">{t("confirmed")}</Badge>}>
         <div className={styles.table}>
-          <table>
-            <thead>
-              <tr>
-                {["name", "occupation", "role"].map(field => <th key={field}>{t(field)}</th>)}
-                <th><span className={styles.sr}>{t("actions")}</span></th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table.Root>
+            <Table.Head>
+              <Table.Row>
+                {["name", "occupation", "role"].map(field => <Table.HeaderCell key={field}>{t(field)}</Table.HeaderCell>)}
+                <Table.HeaderCell><span className={styles.sr}>{t("actions")}</span></Table.HeaderCell>
+              </Table.Row>
+            </Table.Head>
+            <Table.Body>
               {team.map((member, i) => (
-                <tr key={member.id}>
+                <Table.Row key={member.id}>
                   {(["name", "occupation"] as const).map(field => (
-                    <td key={field}>
-                      <input aria-label={t(`team-member-${field}`, { value1: i + 1 })} placeholder={t(field)} value={member[field]}
+                    <Table.Cell key={field}>
+                      <TextField label={<FieldLabel accessible={t(`team-member-${field}`, { value1: i + 1 })} />} placeholder={t(field)} value={member[field]}
                         onChange={e => updateMember(i, { [field]: e.target.value })} />
-                    </td>
+                    </Table.Cell>
                   ))}
-                  <td>
+                  <Table.Cell>
                     <select aria-label={t("team-member-role", { value1: i + 1 })} value={member.role}
                       onChange={(e) => updateMember(i, { role: e.target.value })}>
                       {["Member", "Editor", "Admin"].map((role) => (<option key={role} value={role}>{t(role.toLowerCase())}</option>))}
                     </select>
-                  </td>
-                  <td>
-                    <button className="secondary" onClick={() => form.set(teamKey, team.filter((_, n) => n !== i)) }
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Button variant="secondary" onClick={() => form.set(teamKey, team.filter((_, n) => n !== i)) }
                       aria-label={t("remove-team-member", { value1: i + 1 })}>
                       {t("remove")}
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </Table.Cell>
+                </Table.Row>
               ))}
-            </tbody>
-          </table>
+            </Table.Body>
+          </Table.Root>
         </div>
         <div>
-          <button className="secondary" onClick={() => form.set(teamKey, [
+          <Button variant="secondary" onClick={() => form.set(teamKey, [
             ...team, { id: newRecordId("member"), name: "", occupation: "", role: "Member" },
           ])}>
             {t("add-team-member")}
-          </button>
+          </Button>
         </div>
       </ContextCard>
       <ContextCard title={t("monitoring-and-reporting-team")}>
-        <div className={styles.row} role="radiogroup" aria-label={t("monitoring-and-reporting-team")}>
+        <RadioGroup className={styles.row} label={<FieldLabel accessible={t("monitoring-and-reporting-team")} />}
+          aria-label={t("monitoring-and-reporting-team")} value={form.value(monitoringKey, "same")}
+          onValueChange={(value) => form.set(monitoringKey, value)}>
           {[["same", t("same-as-crva-team")], ["other", t("a-different-team")], ["tbd", t("to-be-defined")]].map(([value, label]) => (
-            <label key={value} className={styles.radio}>
-              <input type="radio" name="monitoring-team" value={value}
-                checked={form.value(monitoringKey, "same") === value}
-                onChange={() => form.set(monitoringKey, value)} />
-              {label}
-            </label>
+            <Radio key={value} value={value}>{label}</Radio>
           ))}
-        </div>
+        </RadioGroup>
       </ContextCard>
     </>
   );
@@ -170,21 +169,21 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
   }
   return (
     <ContextCard title={t("conversion-to-ipcc-terminology")} status={
-        <span className="tag" data-tone={form.terms.confirmed ? "good" : undefined}>
+        <Badge kind={form.terms.confirmed ? "good" : undefined}>
           {form.terms.confirmed ? t("confirmed") : t("review-and-confirm")}
-        </span> }>
+        </Badge> }>
       <p className="muted">
         {t("terms-must-be-consistent-with-ipcc-ar6-and")}
         {manual && t("add-terms-your-documents-use-or-scan-them")}
       </p>
       {manual && (
         <form className={styles.row} onSubmit={event => { event.preventDefault(); add(); }}>
-          <input className={styles.grow} aria-label={t("add-a-term")} placeholder={t("add-a-term-your-documents-use")} value={term}
+          <TextField className={styles.grow} label={<FieldLabel accessible={t("add-a-term")} />} placeholder={t("add-a-term-your-documents-use")} value={term}
             onChange={(e) => setTerm(e.target.value)} />
-          <button className="secondary" type="submit">{t("add-term")}</button>
-          <button className="secondary" type="button" onClick={() => void scan()} disabled={scanning}>
+          <Button variant="secondary" type="submit">{t("add-term")}</Button>
+          <Button variant="secondary" type="button" onClick={() => void scan()} disabled={scanning}>
             {scanning ? t("scanning") : t("scan-my-documents-for-terms")}
-          </button>
+          </Button>
         </form>
       )}
       {error && (<p role="alert" className={styles.error}>{error}</p>)}
@@ -201,27 +200,27 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
       )}
       {mappings.length > 0 && (
         <div className={styles.table}>
-          <table>
-            <thead>
-              <tr>
-                <th>{manual ? t("term-in-your-sources") : t("your-term")}</th>
-                <th>{manual ? t("where-it-appears") : t("document-name")}</th>
-                {!manual && <th>{t("page")}</th>}
-                <th>{t("ipcc-term")}</th>
-                {manual && <th>{t("status")}</th>}
-              </tr>
-            </thead>
-            <tbody>
+          <Table.Root>
+            <Table.Head>
+              <Table.Row>
+                <Table.HeaderCell>{manual ? t("term-in-your-sources") : t("your-term")}</Table.HeaderCell>
+                <Table.HeaderCell>{manual ? t("where-it-appears") : t("document-name")}</Table.HeaderCell>
+                {!manual && <Table.HeaderCell>{t("page")}</Table.HeaderCell>}
+                <Table.HeaderCell>{t("ipcc-term")}</Table.HeaderCell>
+                {manual && <Table.HeaderCell>{t("status")}</Table.HeaderCell>}
+              </Table.Row>
+            </Table.Head>
+            <Table.Body>
               {mappings.map((mapping, index) => (
-                <tr key={mapping.term}>
-                  <td>“{mapping.term}”</td>
-                  <td className="muted">
+                <Table.Row key={mapping.term}>
+                  <Table.Cell>“{mapping.term}”</Table.Cell>
+                  <Table.Cell className="muted">
                     {manual
                       ? `${sourceName(mapping)}${mapping.where.page ? ` · p. ${mapping.where.page}` : ""}`
                       : `“${sourceName(mapping)}”`}
-                  </td>
-                  {!manual && <td>{mapping.where.page ?? "—"}</td>}
-                  <td>
+                  </Table.Cell>
+                  {!manual && <Table.Cell>{mapping.where.page ?? "—"}</Table.Cell>}
+                  <Table.Cell>
                     <select aria-label={t("ipcc-term-for", { term: mapping.term })} value={mapping.ipccTerm ?? ""}
                       onChange={(e) => change(index, e.target.value)}>
                       <option value="">
@@ -231,23 +230,21 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
                       </option>
                       {options.map((option) => (<option key={option.id} value={option.id}>{option.label}</option>))}
                     </select>
-                  </td>
-                  {manual && <td className={mapping.ipccTerm ? "muted" : styles.warning}>
+                  </Table.Cell>
+                  {manual && <Table.Cell className={mapping.ipccTerm ? "muted" : styles.warning}>
                     {!mapping.ipccTerm ? t("needs-your-choice") : form.terms.confirmed ? t("confirmed") : t("matched-review-and-confirm")}
-                  </td>}
-                </tr>
+                  </Table.Cell>}
+                </Table.Row>
               ))}
-            </tbody>
-          </table>
+            </Table.Body>
+          </Table.Root>
         </div>
       )}
       {!manual && <SourceLink form={form} name={termsKey(form)} />}
       {manual && mappings.length > 0 && (<p className="muted">{t("matches-come-from-the-crva-terms-dictionary-built")}</p>)}
-      <label className={styles.radio}>
-        <input type="checkbox" checked={form.terms.confirmed} disabled={unresolved > 0}
-          onChange={(event) => updateTerms({ mappings, confirmed: event.target.checked })} />
+      <Checkbox checked={form.terms.confirmed} disabled={unresolved > 0} onCheckedChange={(checked) => updateTerms({ mappings, confirmed: checked })}>
         {t("i-confirm-the-terms-in-these-documents-are")}
-      </label>
+      </Checkbox>
     </ContextCard>
   );
 }
