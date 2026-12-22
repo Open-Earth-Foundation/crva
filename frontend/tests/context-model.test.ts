@@ -56,8 +56,17 @@ describe("context demo and completion", () => {
     expect(contextComplete(form, "a22")).toBe(false);
   });
 
-  it("gives custom groups stable, collision-safe identifiers", () => {
-    expect(customGroupId("Café workers", [])).toBe("custom_cafe_workers");
-    expect(customGroupId("Café workers", ["custom_cafe_workers"])).toBe("custom_cafe_workers_2");
+  it("gives a custom group added again under the same name its own identifier", () => {
+    const first = customGroupId("Café workers"), second = customGroupId("Café workers");
+    expect(first).toMatch(/^custom_cafe_workers_/);
+    expect(second).not.toBe(first);
+  });
+
+  it("asks for a description of the area, also when the city has an official one", () => {
+    const form = makeForm("a1", { terms: { mappings: [], confirmed: true } });
+    expect(form.city.boundary).toBeTruthy();
+    expect(contextComplete(form, "a1")).toBe(false);
+    form.set("a1.riverton_city.description", "The whole city.");
+    expect(contextComplete(form, "a1")).toBe(true);
   });
 });

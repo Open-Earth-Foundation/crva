@@ -1,40 +1,42 @@
 import { StepHeading } from "@/components/assessment/fields";
 import {
-  AGE_BANDS, CONTEXT_AREA, percentageTotalValid, populationFigureIssue, type ContextFeature, type Figure,
+  AGE_BANDS, percentageTotalValid, populationFigureIssue, type ContextFeature, type Figure,
 } from "@domain/context-model";
-import { RIVERTON_POPULATION, type AssessmentForm } from "@domain/workflow";
+import { providedLabel, sourceOptions } from "@domain/sources";
+import { areaKey, type AssessmentForm } from "@domain/workflow";
 
 import styles from "./context.module.css";
 import { ContextCard, FigureInput, GivenSource, Stronger, TextAnswer } from "./fields";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "context");
+import { useTranslation } from "react-i18next";
 
 export function Location({ form }: { form: AssessmentForm }) {
-  const key = `a21.${CONTEXT_AREA}.natural_features`;
+  const { t } = useTranslation("context");
+  const key = areaKey(form, "a21", "natural_features"), locationKey = areaKey(form, "a21", "location");
+  const boundarySource = providedLabel(form, 1);
   const emptyFeature = { type: "", name: "", effect: "", description: "" };
   const features = form.value<ContextFeature[]>(key, [emptyFeature]);
   function update(index: number, patch: Partial<ContextFeature>) {
     form.set(key, features.map((feature, i) => (i === index ? { ...feature, ...patch } : feature)));
   }
-  const sourceOptions = form.documents.map((document) => ({ id: document.documentId, label: document.details?.title || document.file }));
   const fields = [
     { key: "type", title: "type", label: "feature-type", options: form.taxonomy.featureTypes },
-    { key: "name", title: "name", label: "feature-name", placeholder: "e-g-lowmoor-channel" },
+    { key: "name", title: "name", label: "feature-name", placeholder: "e-g-river-or-channel" },
     { key: "effect", title: "effect-on-risk", label: "feature-effect-on-risk", options: form.taxonomy.featureEffects },
     { key: "description", title: "what-it-does", label: "feature-description", placeholder: "e-g-floods-low-lying-streets-after-heavy" },
-    { key: "source", title: "source-2", label: "feature-source", options: sourceOptions },
+    { key: "source", title: "source-2", label: "feature-source", options: sourceOptions(form) },
   ] as const;
   return (
     <>
       <StepHeading title={t("a2-1-location-and-geography")} lead={t("where-the-city-is-and-the-natural-features")} optional />
-      <div className={styles.pair}>
-        <ContextCard title={t("location-map")} status={<span className="tag">{t("confirmed")}</span>}>
-          <div className={styles.map}>{t("map-riverton-within-meridia")}</div>
-          <GivenSource>{t("municipal-boundary-shapefile")}</GivenSource>
-        </ContextCard>
-        <ContextCard title={t("location-in-the-country")} form={form} name={`a21.${CONTEXT_AREA}.location`} sourceHint={t("the-climate-action-plan-or-a-national-atlas")}>
-          <TextAnswer form={form} name={`a21.${CONTEXT_AREA}.location`} label={t("location-in-the-country")}
+      <div className={boundarySource && styles.pair}>
+        {boundarySource && (
+          <ContextCard title={t("location-map")} status={<span className="tag">{t("provided-by-oef")}</span>}>
+            <div className={styles.map}>{t("map-the-city-in-its-country")}</div>
+            <GivenSource>{boundarySource}</GivenSource>
+          </ContextCard>
+        )}
+        <ContextCard title={t("location-in-the-country")} form={form} name={locationKey} sourceHint={t("the-climate-action-plan-or-a-national-atlas")}>
+          <TextAnswer form={form} name={locationKey} label={t("location-in-the-country")}
             placeholder={t("describe-where-the-city-is-in-the-country")} rows={4} />
         </ContextCard>
       </div>
@@ -86,12 +88,13 @@ type Life = { women?: string | number; men?: string | number; average?: string |
 type Age = { bands: { band: string; percent: string | number }[]; year?: string | number };
 
 export function Population({ form }: { form: AssessmentForm }) {
-  const genderKey = `a22.${CONTEXT_AREA}.gender`,
-    ageKey = `a22.${CONTEXT_AREA}.age_profile`,
-    lifeKey = `a22.${CONTEXT_AREA}.life_expectancy`;
+  const { t } = useTranslation("context");
+  const { population } = form.city, censusSource = providedLabel(form, 2);
+  const genderKey = areaKey(form, "a22", "gender"), ageKey = areaKey(form, "a22", "age_profile"),
+    lifeKey = areaKey(form, "a22", "life_expectancy");
   const gender = form.value<Gender>(genderKey, {}), life = form.value<Life>(lifeKey, {});
   const age = form.value<Age>(ageKey, { bands: AGE_BANDS.map((band) => ({ band, percent: "" })) });
-  const popKey = `a22.${CONTEXT_AREA}.population_2050`, olderKey = `a22.${CONTEXT_AREA}.over_65_share_2050`;
+  const popKey = areaKey(form, "a22", "population_2050"), olderKey = areaKey(form, "a22", "over_65_share_2050");
   const pop = form.value<Figure>(popKey, {}), older = form.value<Figure>(olderKey, {});
   const genderValues = [
     gender.women, gender.men,
@@ -111,10 +114,10 @@ export function Population({ form }: { form: AssessmentForm }) {
   return (
     <>
       <StepHeading title={t("a2-2-population")} lead={t("who-lives-in-the-city-today-and-how")} />
-      <ContextCard title={t("total-population")} status={<span className="tag">{t("provided-by-oef")}</span>}>
-        <div className={styles.population}>{RIVERTON_POPULATION.toLocaleString("en-US")}</div>
-        <p className="muted">{t("census-year-2022")}</p>
-        <GivenSource>{t("census-2022-via-oef")}</GivenSource>
+      <ContextCard title={t("total-population")} status={population && <span className="tag">{t("provided-by-oef")}</span>}>
+        <div className={styles.population}>{population ? population.value.toLocaleString("en-US") : t("not-provided")}</div>
+        {population?.year && <p className="muted">{t("census-year", { year: population.year })}</p>}
+        {population && censusSource && <GivenSource>{censusSource}</GivenSource>}
       </ContextCard>
       <ContextCard title={t("gender-profile")} form={form} name={genderKey} sourceHint={t("the-population-census-or-official-statistics-national-statistics")}>
         <div className={styles.figures}>
@@ -160,29 +163,33 @@ export function Population({ form }: { form: AssessmentForm }) {
   );
 }
 
-const indicators = [
-  ["poverty", t("poverty"), t("residents")], ["unemployment", t("unemployment"), "%"],
-  ["informal_work", t("informal-work"), t("workers")], ["higher_education", t("higher-education"), t("adults")],
-  ["informal_settlements", t("informal-settlements"), t("residents")],
-  ["food_insecurity", t("food-insecurity"), t("households")],
-  ["median_household_income", t("median-household-income"), t("mrd")],
+/** The unit is saved with the answer, so it stays the same in every language. Only its text is translated. */
+const INDICATORS = [
+  { id: "poverty", text: "poverty", unit: "% residents", unitText: "residents" },
+  { id: "unemployment", text: "unemployment", unit: "%", unitText: "percent" },
+  { id: "informal_work", text: "informal-work", unit: "% workers", unitText: "workers" },
+  { id: "higher_education", text: "higher-education", unit: "% adults", unitText: "adults" },
+  { id: "informal_settlements", text: "informal-settlements", unit: "% residents", unitText: "residents" },
+  { id: "food_insecurity", text: "food-insecurity", unit: "% households", unitText: "households" },
+  { id: "median_household_income", text: "median-household-income", unit: "local currency", unitText: "local-currency" },
 ] as const;
 
 export function SocioEconomic({ form }: { form: AssessmentForm }) {
+  const { t } = useTranslation("context");
   return (
     <>
       <StepHeading title={t("a2-3-socio-economic-profile")} lead={t("the-citys-economy-and-living-conditions-and-how")} optional />
-      <ContextCard title={t("socio-economic-indicators")} note={t("suggested")} form={form} name={`a23.${CONTEXT_AREA}.poverty`} sourceHint={t("the-census-household-surveys-or-a-social-vulnerability")}>
+      <ContextCard title={t("socio-economic-indicators")} note={t("suggested")} form={form} name={areaKey(form, "a23", "poverty")} sourceHint={t("the-census-household-surveys-or-a-social-vulnerability")}>
         <div className={styles.indicators}>
-          {indicators.map(([id, label, unit]) => {
-            const key = `a23.${CONTEXT_AREA}.${id}`, figure = form.value<Figure>(key, {});
+          {INDICATORS.map(({ id, text, unit, unitText }) => {
+            const key = areaKey(form, "a23", id), figure = form.value<Figure>(key, {}), label = t(text);
             return (
               <div className={styles.indicator} key={id}>
                 <span>{label}</span>
                 <span className={styles.unit}>
                   <input aria-label={label} value={figure.value ?? ""} placeholder="—" inputMode="decimal"
-                    onChange={(e) => form.set(key, { ...figure, value: e.target.value, unit })} />
-                  <span>{unit}</span>
+                    onChange={(e) => form.set(key, { ...figure, value: e.target.value, unit: figure.unit ?? unit })} />
+                  <span>{figure.unit && figure.unit !== unit ? figure.unit : t(unitText)}</span>
                 </span>
                 <span className="muted">{t("year")}</span>
                 <input aria-label={t("year-2", { label })} value={figure.year ?? ""} placeholder={t("e-g-2023")} inputMode="numeric"
@@ -200,8 +207,8 @@ export function SocioEconomic({ form }: { form: AssessmentForm }) {
         ],
         ["future", t("future-socio-economic-projections"), t("where-available"), t("how-the-economy-and-population-may-change-by"), t("national-or-city-development-plans")],
       ].map(([id, title, note, placeholder, hint]) => (
-        <ContextCard key={id} title={title} note={note} sourceHint={hint} form={form} name={`a23.${CONTEXT_AREA}.${id}`}>
-          <TextAnswer form={form} name={`a23.${CONTEXT_AREA}.${id}`} label={title} placeholder={placeholder} />
+        <ContextCard key={id} title={title} note={note} sourceHint={hint} form={form} name={areaKey(form, "a23", id)}>
+          <TextAnswer form={form} name={areaKey(form, "a23", id)} label={title} placeholder={placeholder} />
         </ContextCard>
       ))}
     </>

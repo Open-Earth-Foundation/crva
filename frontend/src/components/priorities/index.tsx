@@ -7,14 +7,13 @@ import { Dialog } from "@/components/dialog";
 import { climateAllHazards, climateHazards, climateReceptors } from "@domain/climate-model";
 import {
   basisLabel, levelLabel, movePriority, priorityList, riskNames, riskIssues, riskDependenciesChanged,
-  uniqueRecordId, type CustomGroupMapping, type PreviousRiskAssessment,
+  type CustomGroupMapping,
 } from "@domain/priorities-model";
-import type { AssessmentForm, Risk, Step } from "@domain/workflow";
+import { newRecordId } from "@domain/context-model";
+import { areaKey, type AssessmentForm, type Risk, type Step } from "@domain/workflow";
 import styles from "./priorities.module.css";
 import { Adaptation } from "./adaptation";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "priorities");
+import { useTranslation } from "react-i18next";
 
 type Props = { form: AssessmentForm };
 
@@ -26,6 +25,7 @@ function EditorText({ form, name, label, placeholder, rows = 2 }: Props & { name
 }
 
 function LevelTag({ form, name }: Props & { name: string }) {
+  const { t } = useTranslation("priorities");
   return (
     <span aria-label={`${name.endsWith("today") ? t("risk-level-today") : t("risk-level-in-2050")}: ${levelLabel(form, name)}`}
       className={`${styles.levelTag} ${styles[`level_${form.levels[name]?.value}`] ?? ""}`}>
@@ -35,6 +35,7 @@ function LevelTag({ form, name }: Props & { name: string }) {
 }
 
 function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: () => void }) {
+  const { t } = useTranslation("priorities");
   const [name, setName] = useState(initial?.name ?? "");
   const [hazard, setHazard] = useState(initial?.hazardId ?? "");
   const [groups, setGroups] = useState(initial?.groupIds ?? []);
@@ -78,7 +79,7 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
       <form className="stack" onSubmit={(event) => {
           event.preventDefault();
           if (!valid) return;
-          const id = initial?.id ?? uniqueRecordId(name, form.keyRisks.map((r) => r.id));
+          const id = initial?.id ?? newRecordId(name);
           const impactGroups = [...groups.filter((id) => allowedGroups.has(id)), ...customMappings.map((m) => m.customGroupId)];
           const today = climateHazards(form).some((item) => item.id === hazard),
             future = climateHazards(form, true).some((item) => item.id === hazard);
@@ -96,7 +97,7 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
             id, name: name.trim(), hazardId: hazard, groupIds: validGroups, sectorIds: validSectors, basisCells,
             cascading,
             linkedRiskIds: cascading ? links.filter((link) => form.keyRisks.some((r) => r.id === link && r.id !== id)) : [],
-            expertNote: initial?.expertNote ?? null,
+            expertNote: initial?.expertNote ?? null, previousAssessments: initial?.previousAssessments ?? [],
           };
           form.setRisks(initial ? form.keyRisks.map((r) => (r.id === initial.id ? risk : r)) : [...form.keyRisks, risk]);
           form.set(`e1.${id}.description`, description.trim());
@@ -186,7 +187,7 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
 }
 
 function currentRiskForm(form: AssessmentForm, id: string): AssessmentForm {
-  return form.value<unknown[]>(`e1.${id}.assessment_history`, []).length
+  return form.keyRisks.find((risk) => risk.id === id)?.previousAssessments?.length
     ? {
         ...form,
         suggestions: form.suggestions.filter((item) => !item.key.startsWith(`e1.${id}.`) && item.key !== `e2.${id}.why_it_matters`),
@@ -195,6 +196,7 @@ function currentRiskForm(form: AssessmentForm, id: string): AssessmentForm {
 }
 
 function KeyRisks({ form }: Props) {
+  const { t } = useTranslation("priorities");
   const [editing, edit] = useState<Risk | "new" | null>(null);
   const [notes, showNotes] = useState<string[]>([]);
   const remove = (id: string) => {
@@ -214,7 +216,7 @@ function KeyRisks({ form }: Props) {
         const issues = riskIssues(form, risk);
         const rated = form.levels[`e1.${risk.id}.today`]?.value && form.levels[`e1.${risk.id}.in_2050`]?.value;
         const hasNotes = notes.includes(risk.id) || Boolean(risk.expertNote);
-        const history = form.value<PreviousRiskAssessment[]>(`e1.${risk.id}.assessment_history`, []);
+        const history = risk.previousAssessments ?? [];
         return (
           <article className={`field-card ${styles.risk}`} key={risk.id}>
             <div className="field-title">
@@ -251,12 +253,12 @@ function KeyRisks({ form }: Props) {
                             <p key={period}>
                               <b>
                                 {label}:{" "}
-                                {(form.taxonomy.levels.find((level) => level.id === entry.levels[period]?.value)?.label ??
-                                  entry.levels[period]?.value) ||
+                                {(form.taxonomy.levels.find((level) => level.id === entry[period]?.value)?.label ??
+                                  entry[period]?.value) ||
                                   t("not-set")}
                               </b>
                               <br />
-                              {String(entry.answers[`${prefix}.${field}`]?.value ?? entry.levels[period]?.reason ?? "")}
+                              {String(entry.answers[`${prefix}.${field}`]?.value ?? entry[period]?.reason ?? "")}
                             </p>
                           ))}
                           {entry.answers[`e2.${risk.id}.why_it_matters`]?.value ? (
@@ -339,8 +341,9 @@ function KeyRisks({ form }: Props) {
 }
 
 function PriorityRisks({ form }: Props) {
+  const { t } = useTranslation("priorities");
   const chosen = priorityList(form);
-  const ids = chosen.map((r) => r.id);
+  const ids = chosen.map((r) => r.id), trackingKey = areaKey(form, "e2", "progress_tracking");
   const risks = [...chosen, ...form.keyRisks.filter((r) => !ids.includes(r.id))];
   const [dragging, setDragging] = useState<string | null>(null);
   const [announcement, announce] = useState("");
@@ -443,11 +446,11 @@ function PriorityRisks({ form }: Props) {
         <div className="field-card">
           <div className="field-title">
             <strong>{t("tracking-progress")} <span className="muted">{t("optional")}</span></strong>
-            <Draft form={form} name="e2.riverton_city.progress_tracking" />
+            <Draft form={form} name={trackingKey} />
           </div>
-          <EditorText form={form} name="e2.riverton_city.progress_tracking" label={t("tracking-progress")}
+          <EditorText form={form} name={trackingKey} label={t("tracking-progress")}
             placeholder={t("who-reviews-the-priority-risks-and-how-often")} />
-          <SourceLink form={form} name="e2.riverton_city.progress_tracking" hint={t("the-climate-action-plan-monitoring-section")} />
+          <SourceLink form={form} name={trackingKey} hint={t("the-climate-action-plan-monitoring-section")} />
         </div>
       </details>
     </>

@@ -1,6 +1,7 @@
 """Document routes: upload a PDF, start its extraction run, edit and delete it."""
 
 from datetime import UTC, datetime
+from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
@@ -8,10 +9,11 @@ from pydantic import ValidationError
 
 from app.contract.documents import Document, DocumentDetails, UploadAccepted
 from app.deps import city_id
+from app.mock.cities import has_samples, taxonomy_for
 from app.mock.fixtures.loader import load_fixture
 from app.mock.scenarios import Scenario, scenario
 from app.mock.store import store
-from app.routes.assessment import OwnedCrva, OwnedId, allows_ai
+from app.routes.assessment import EditableCrva, OwnedId, allows_ai, require_editable
 from app.routes.coverage import reset_validation
 from app.routes.extraction import run_summary
 
@@ -25,7 +27,7 @@ MAX_FILE_BYTES = 20 * 1024 * 1024  # no limit decided yet; 20 MB as in the proto
 router = APIRouter(tags=["documents"])
 
 
-def compute_checks(details: dict) -> list[dict]:
+def compute_checks(details: dict, taxonomy: dict) -> list[dict]:
     """Quick checks on the details that were provided; absent details are skipped."""
     checks = []
 
@@ -41,7 +43,7 @@ def compute_checks(details: dict) -> list[dict]:
             f"Older than {MAX_AGE_YEARS} years; it may be out of date.",
         )
     if (area := details.get("area")) is not None:
-        wider = any(a["id"] == area and a["scope"] == "wider" for a in load_fixture("taxonomy")["areas"])
+        wider = any(a["id"] == area and a["scope"] == "wider" for a in taxonomy["areas"])
         check(
             "area",
             not wider,
@@ -49,9 +51,7 @@ def compute_checks(details: dict) -> list[dict]:
             "Covers a wider area than the city; evidence may not be local.",
         )
     if (licence := details.get("licence")) is not None:
-        private = any(
-            lic["id"] == licence and not lic["shareable"] for lic in load_fixture("taxonomy")["licences"]
-        )
+        private = any(lic["id"] == licence and not lic["shareable"] for lic in taxonomy["licences"])
         check("licence", not private, "Can be shared.", "The licence does not allow sharing this document.")
     return checks
 
@@ -61,9 +61,15 @@ def build_document(doc: dict) -> dict:
     latest = next((r for r in reversed(store.runs.values()) if r["document_id"] == doc["document_id"]), None)
     return {
         **doc,
-        "checks": compute_checks(doc["details"]),
+        "checks": compute_checks(doc["details"], taxonomy_for(store.crvas[doc["crva_id"]]["city_id"])),
         "latest_run": run_summary(latest) if latest else None,
     }
+
+
+def documents_of(crva_id: str) -> list[dict]:
+    """The CRVA's documents, newest first."""
+    docs = [d for d in store.documents.values() if d["crva_id"] == crva_id]
+    return [build_document(d) for d in reversed(docs)]
 
 
 def get_owned_document(document_id: str, city: str) -> dict:
@@ -75,9 +81,23 @@ def get_owned_document(document_id: str, city: str) -> dict:
     return doc
 
 
+def get_editable_document(document_id: str, city: str = Depends(city_id)) -> dict:
+    """The stored document for a write: 409 once its CRVA is Ready to Report."""
+    doc = get_owned_document(document_id, city)
+    require_editable(store.crvas[doc["crva_id"]])
+    return doc
+
+
+EditableDocument = Annotated[dict, Depends(get_editable_document)]
+
+
+def sample_details(crva: dict, filename: str | None) -> dict:
+    return load_fixture("sources")["uploads"].get(filename, {}) if has_samples(crva["city_id"]) else {}
+
+
 @router.post("/crva/{crva_id}/documents", response_model=UploadAccepted, status_code=202)
 async def upload_document(
-    crva: OwnedCrva,
+    crva: EditableCrva,
     file: UploadFile = File(...),
     details: str | None = Form(None),
     sc: Scenario = Depends(scenario),
@@ -93,7 +113,7 @@ async def upload_document(
         parsed = (
             DocumentDetails.model_validate_json(details)
             if details is not None
-            else DocumentDetails.model_validate(load_fixture("sources")["uploads"].get(file.filename, {}))
+            else DocumentDetails.model_validate(sample_details(crva, file.filename))
         )
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=f"Invalid details: {exc}") from exc
@@ -127,8 +147,7 @@ async def upload_document(
 
 @router.get("/crva/{crva_id}/documents", response_model=list[Document])
 async def list_documents(crva_id: OwnedId) -> list[dict]:
-    docs = [d for d in store.documents.values() if d["crva_id"] == crva_id]
-    return [build_document(d) for d in reversed(docs)]
+    return documents_of(crva_id)
 
 
 @router.get("/documents/{document_id}", response_model=Document)
@@ -137,16 +156,14 @@ async def get_document(document_id: str, city: str = Depends(city_id)) -> dict:
 
 
 @router.patch("/documents/{document_id}", response_model=Document)
-async def update_document(document_id: str, body: DocumentDetails, city: str = Depends(city_id)) -> dict:
-    doc = get_owned_document(document_id, city)
+async def update_document(doc: EditableDocument, body: DocumentDetails) -> dict:
     doc["details"] = {**doc["details"], **body.model_dump(exclude_unset=True)}
     reset_validation(doc["crva_id"])
     return build_document(doc)
 
 
 @router.delete("/documents/{document_id}", status_code=204)
-async def delete_document(document_id: str, city: str = Depends(city_id)) -> Response:
-    doc = get_owned_document(document_id, city)
-    store.delete_document(document_id)
+async def delete_document(doc: EditableDocument) -> Response:
+    store.delete_document(doc["document_id"])
     reset_validation(doc["crva_id"])
     return Response(status_code=204)

@@ -9,13 +9,11 @@ import { isScreen } from "@domain/workflow";
 import { AppFrame } from "../app-frame";
 import { Sources } from "../sources";
 import { Workspace } from "./workspace";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "assessment");
+type Props = { cityId: string; id: string; step: string; version?: number; impactKey?: string; demo?: boolean };
 
-type Props = { cityId: string; id: string; step: string; version?: number; impactKey?: string };
-
-export function Assessment({ cityId, id, step, version, impactKey }: Props) {
+export function Assessment({ cityId, id, step, version, impactKey, demo = false }: Props) {
   const router = useRouter();
   const home = `/cities/${encodeURIComponent(cityId)}/crva`;
   const assessment = useQuery({
@@ -29,11 +27,11 @@ export function Assessment({ cityId, id, step, version, impactKey }: Props) {
   const target = isScreen(step) ? step : draft ? (crva.resumeStep ?? "sources") : "dash";
   const startAtSources = !entered && crva?.status !== "ready_to_report" &&
     (target === "sources" || (draft && !crva.resumeStep));
-  const taxonomy = assessment.data?.taxonomy;
+  const { taxonomy, city } = assessment.data ?? {};
   const workspace = useQuery({
     queryKey: ["crva", cityId, id, "workspace"],
-    queryFn: crva && taxonomy && !startAtSources
-      ? ({ signal }) => loadWorkspace(cityId, crva, taxonomy, signal)
+    queryFn: crva && taxonomy && city && !startAtSources
+      ? ({ signal }) => loadWorkspace(cityId, crva, taxonomy, city, signal)
       : skipToken,
     staleTime: Infinity, gcTime: 0, retry: 1,
   });
@@ -42,10 +40,10 @@ export function Assessment({ cityId, id, step, version, impactKey }: Props) {
     !data.documents.length || data.documents.some(doc => !sourceDetailsComplete(doc.details)) ||
     (data.clima && data.coverage.validation !== "completed")
   );
-  if (crva && taxonomy && (startAtSources || incomplete)) {
+  if (crva && taxonomy && city && (startAtSources || incomplete)) {
     return (
       <AppFrame home={home}>
-        <Sources cityId={cityId} crva={crva} taxonomy={taxonomy}
+        <Sources cityId={cityId} crva={crva} taxonomy={taxonomy} city={city} demo={demo}
           onExit={() => router.push(home)}
           onContinue={() => {
             if (startAtSources) setEntered(true);
@@ -60,10 +58,14 @@ export function Assessment({ cityId, id, step, version, impactKey }: Props) {
     return <AppFrame home={home}><Loading failed={pending.isError} retry={pending.refetch} home={home} /></AppFrame>;
   }
   const initial = target === "sources" ? (crva.resumeStep ?? "a1") : target;
-  return <Workspace key={crva.id} {...workspace.data} initial={initial} home={home} initialVersion={version} initialImpact={impactKey} />;
+  return (
+    <Workspace key={crva.id} {...workspace.data} initial={initial} home={home} initialVersion={version}
+      initialImpact={impactKey} demo={demo} />
+  );
 }
 
 function Loading({ failed, retry, home }: { failed: boolean; retry: () => void; home: string }) {
+  const { t } = useTranslation("assessment");
   return failed ? (
     <div className="field-card" role="alert">
       <h1>{t("we-couldnt-open-this-assessment")}</h1>

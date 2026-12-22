@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { optionalSteps, stepNames, type AssessmentForm, type Step } from "@domain/workflow";
+import { sourceLabel } from "@domain/sources";
+import { optionalSteps, stepName, type AssessmentForm, type Step } from "@domain/workflow";
 import type { Progress } from "@domain/progress";
 import { Dialog } from "../dialog";
 import { StepHeading } from "./fields";
 import styles from "./workspace.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "assessment");
+import { useTranslation } from "react-i18next";
 
 type Props = { form: AssessmentForm; progress: Progress; onGenerate: () => void; pending: boolean };
 
 export function Review({ form, progress, onGenerate, pending }: Props) {
+  const { t } = useTranslation("assessment");
   const [confirmPart, setConfirmPart] = useState<string | null>(null);
   const years = form.documents.flatMap((d) => (d.details.year ? [d.details.year] : []));
   const oldest = Math.min(...years);
@@ -74,7 +74,7 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
             <summary>{t("view-optional-steps")}{added}/{optional.length})</summary>
             {optional.map((s) => (
               <div key={s} className="field-title">
-                <span>{progress.complete.includes(s) && "✓ "}{stepNames[s]}</span>
+                <span>{progress.complete.includes(s) && "✓ "}{stepName(s)}</span>
                 <button className="link" onClick={() => form.go(s)}>
                   {progress.complete.includes(s) ? t("edit-2") : t("add")} →
                 </button>
@@ -121,12 +121,12 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
             return (
               <section className="field-card" key={key}>
                 <div className="field-title">
-                  <strong>{stepNames[step as Step]} · {path.join(" / ").replaceAll("_", " ")}</strong>
+                  <strong>{stepName(step as Step)} · {path.join(" / ").replaceAll("_", " ")}</strong>
                   <button className="link" onClick={() => form.go(step as Step)}>{t("edit-3")}</button>
                 </div>
                 <AnswerValue value={answer.value} />
                 <div className="field-title">
-                  <span className="muted">{answer.sourceLink ?? t("riverton-example")}</span>
+                  <span className="muted">{answer.sourceLink ? sourceLabel(form, answer.sourceLink) : t("no-source")}</span>
                   <button className="secondary" onClick={() => form.confirm(key)}>{t("confirm-answer")}</button>
                 </div>
               </section>

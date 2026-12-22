@@ -4,30 +4,32 @@ import { useState } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
 import { Dialog } from "@/components/dialog";
-import type { AssessmentForm } from "@domain/workflow";
-import { AREA, climateHazards, levelIsSet } from "@domain/climate-model";
+import { areaKey, type AssessmentForm } from "@domain/workflow";
+import { climateHazards, levelIsSet } from "@domain/climate-model";
 import styles from "./climate.module.css";
 
 import { Icon, Card, Text, Input, TextCard, Period, Strengthening } from "./fields";
 import { Impacts, AffectedAreas, ScenarioSwitch } from "./impacts";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "climate");
 type Props = { form: AssessmentForm };
 
+const extras = { month: { text: "month", example: "e-g-jan" }, year: { text: "year-2", example: "e-g-2023" } } as const;
+
 function ClimateToday({ form }: Props) {
+  const { t } = useTranslation("climate");
   const weather = t("national-weather-service-records");
-  const indicators = (rows: { label: string; key: string; unit?: string; extra?: string }[]) => (
+  const indicators = (rows: { label: string; key: string; unit?: string; extra?: "month" | "year" }[]) => (
     <div className={styles.indicators}>
       {rows.map((row) => (
         <div className={styles.indicator} key={row.key}>
           <span>{row.label}</span>
-          <Input form={form} name={`b11.${AREA}.${row.key}`} label={row.label} unit={row.unit} placeholder="—" />
+          <Input form={form} name={areaKey(form, "b11", row.key)} label={row.label} unit={row.unit} placeholder="—" />
           {row.extra ? (
             <>
-              <span className="muted">{row.extra === "month" ? t("month") : t("year-2")}</span>
-              <Input form={form} name={`b11.${AREA}.${row.key}`} part={row.extra} label={`${row.label}: ${row.extra}`}
-                placeholder={row.extra === "month" ? "e.g. Jan" : "e.g. 2023"} />
+              <span className="muted">{t(extras[row.extra].text)}</span>
+              <Input form={form} name={areaKey(form, "b11", row.key)} part={row.extra} label={`${row.label}: ${t(extras[row.extra].text)}`}
+                placeholder={t(extras[row.extra].example)} />
             </>
           ) : (<><span /><span /></>)}
         </div>
@@ -38,33 +40,33 @@ function ClimateToday({ form }: Props) {
     <>
       <StepHeading title={t("b1-1-temperature-and-rainfall-today-and-in")} lead={t("the-citys-usual-climate-today-and-how-it")}
         optional />
-      <Card title={t("temperature-today")} optional action={<Draft form={form} name={`b11.${AREA}.temperature_average`} />}>
+      <Card title={t("temperature-today")} optional action={<Draft form={form} name={areaKey(form, "b11", "temperature_average")} />}>
         {indicators([
           { label: t("yearly-average"), key: "temperature_average", unit: "°C" },
           { label: t("hottest-month-average"), key: "temperature_hottest_month", unit: "°C", extra: "month" },
           { label: t("highest-recorded"), key: "temperature_highest", unit: "°C", extra: "year" },
         ])}
-        <SourceLink form={form} name={`b11.${AREA}.temperature_average`} hint={weather} />
+        <SourceLink form={form} name={areaKey(form, "b11", "temperature_average")} hint={weather} />
       </Card>
-      <Card title={t("rainfall-today")} optional action={<Draft form={form} name={`b11.${AREA}.rainfall_year`} />}>
+      <Card title={t("rainfall-today")} optional action={<Draft form={form} name={areaKey(form, "b11", "rainfall_year")} />}>
         {indicators([
           { label: t("per-year"), key: "rainfall_year", unit: "mm" },
           { label: t("wettest-months"), key: "wettest_months" },
           { label: t("wettest-day"), key: "wettest_day", unit: "mm", extra: "year" },
         ])}
-        <SourceLink form={form} name={`b11.${AREA}.rainfall_year`} hint={weather} />
+        <SourceLink form={form} name={areaKey(form, "b11", "rainfall_year")} hint={weather} />
       </Card>
-      <Card title={t("historic-trends")} optional action={<Draft form={form} name={`b11.${AREA}.historic_trends`} />}>
-        <Period form={form} name={`b11.${AREA}.trend_baseline`} label={t("baseline-from")} />
-        <Text form={form} name={`b11.${AREA}.historic_trends`} label={t("historic-trends")}
+      <Card title={t("historic-trends")} optional action={<Draft form={form} name={areaKey(form, "b11", "historic_trends")} />}>
+        <Period form={form} name={areaKey(form, "b11", "trend_baseline")} label={t("baseline-from")} />
+        <Text form={form} name={areaKey(form, "b11", "historic_trends")} label={t("historic-trends")}
           placeholder={t("how-have-temperature-and-rainfall-changed-since-the")} rows={2} />
-        <SourceLink form={form} name={`b11.${AREA}.historic_trends`} hint={weather} />
+        <SourceLink form={form} name={areaKey(form, "b11", "historic_trends")} hint={weather} />
       </Card>
-      <TextCard form={form} title={t("differences-by-season-and-area")} name={`b11.${AREA}.seasons`} optional
+      <TextCard form={form} title={t("differences-by-season-and-area")} name={areaKey(form, "b11", "seasons")} optional
         hint={t("the-climate-action-plan-or-urban-heat-island")} placeholder={t("how-does-the-climate-differ-by-season-and")}
       />
       <Card title={t("data-period")} optional>
-        <Period form={form} name={`b11.${AREA}.data_period`} />
+        <Period form={form} name={areaKey(form, "b11", "data_period")} />
         <p className="muted">{t("use-data-from-the-last-10-years-if")}</p>
       </Card>
     </>
@@ -72,9 +74,10 @@ function ClimateToday({ form }: Props) {
 }
 
 function FutureClimate({ form }: Props) {
-  const scenarios = [...new Set(["medium", ...form.value<string[]>(`b21.${AREA}.scenarios`, ["medium"])])];
+  const { t } = useTranslation("climate");
+  const scenarios = [...new Set(["medium", ...form.value<string[]>(areaKey(form, "b21", "scenarios"), ["medium"])])];
   const rows = form.taxonomy.scenarios.filter((s) => scenarios.includes(s.id));
-  const today = form.value<{ value?: number }>(`b21.${AREA}.very_hot_days_today`, {}).value ?? "—";
+  const today = form.value<{ value?: number }>(areaKey(form, "b21", "very_hot_days_today"), {}).value ?? "—";
   const projections = [
     { title: t("temperature-change-by-2050"), fields: [
       { key: "temperature_change", heading: t("average-change"), caption: "average-change-2", unit: "°C" },
@@ -97,14 +100,14 @@ function FutureClimate({ form }: Props) {
           {form.taxonomy.scenarios.map((s) => (
             <label key={s.id}>
               <input type="checkbox" checked={scenarios.includes(s.id)} disabled={s.id === "medium"} onChange={(event) =>
-                  form.set(`b21.${AREA}.scenarios`, event.target.checked ? [...scenarios, s.id] : scenarios.filter((id) => id !== s.id))
+                  form.set(areaKey(form, "b21", "scenarios"), event.target.checked ? [...scenarios, s.id] : scenarios.filter((id) => id !== s.id))
                 } />
               {s.label}
               {s.id === "medium" && <span className="muted"> {t("required-2")}</span>}
             </label>
           ))}
         </div>
-        <SourceLink form={form} name={`b21.${AREA}.scenarios`} hint={hint} />
+        <SourceLink form={form} name={areaKey(form, "b21", "scenarios")} hint={hint} />
       </Card>
       {projections.map(({ title, fields }) => {
         const name = `b21.medium.${fields[0].key}`;
@@ -132,7 +135,7 @@ function FutureClimate({ form }: Props) {
           </Card>
         );
       })}
-      <TextCard form={form} title={t("models-and-method")} name={`b21.${AREA}.models_and_method`} optional
+      <TextCard form={form} title={t("models-and-method")} name={areaKey(form, "b21", "models_and_method")} optional
         hint={t("the-national-adaptation-plan-or-the-projections-technical")}
         placeholder={t("which-climate-models-baseline-and-method-were-used")} />
     </>
@@ -140,9 +143,10 @@ function FutureClimate({ form }: Props) {
 }
 
 function Hazards({ form }: Props) {
+  const { t } = useTranslation("climate");
   const future = form.step === "b22";
   const step = future ? "b22" : "b12";
-  const listKey = `${step}.${AREA}.hazards`;
+  const listKey = areaKey(form, step, "hazards");
   const hazards = climateHazards(form, future);
   const [selected, select] = useState("");
   const [adding, setAdding] = useState(false);
@@ -246,7 +250,7 @@ function Hazards({ form }: Props) {
                     {form.clima && <SourceLink form={form} name={`${base}.timescale`} />}
                   </div>
                 </div>
-                <Card title={t("heat-map-in-2050-scenario", { scenario })}>
+                <Card title={t("heat-map-in-2050-scenario", { scenario: t(`scenario-${scenario}`) })}>
                   <div className={styles.map}>{t("map-where-heat-will-be-highest-in-2050")}</div>
                 </Card>
               </>

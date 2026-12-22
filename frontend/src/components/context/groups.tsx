@@ -1,39 +1,38 @@
 import { useState } from "react";
 
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
-import { CONTEXT_AREA, contextGroups, customGroupId, groupListKey, groupName, type CustomGroup, type Figure } from "@domain/context-model";
-import type { AssessmentForm } from "@domain/workflow";
+import { contextGroups, customGroupId, groupListKey, groupName, type CustomGroup, type Figure } from "@domain/context-model";
+import { areaKey, type AssessmentForm } from "@domain/workflow";
 
 import styles from "./context.module.css";
 import { ContextCard, SupportingText, TextAnswer } from "./fields";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "context");
+import { useTranslation } from "react-i18next";
 
 export function VulnerableGroups({ form }: { form: AssessmentForm }) {
+  const { t } = useTranslation("context");
   const [ownGroup, setOwnGroup] = useState("");
   const [message, setMessage] = useState("");
-  const customKey = `a25.${CONTEXT_AREA}.custom_groups`;
+  const listKey = groupListKey(form), customKey = areaKey(form, "a25", "custom_groups");
   const custom = form.value<CustomGroup[]>(customKey, []);
   const options = [...form.taxonomy.groupOptions, ...custom];
   const chosen = contextGroups(form);
   function toggle(id: string) {
-    form.set(groupListKey, chosen.includes(id) ? chosen.filter((group) => group !== id) : [...chosen, id]);
+    form.set(listKey, chosen.includes(id) ? chosen.filter((group) => group !== id) : [...chosen, id]);
   }
   function add() {
     const label = ownGroup.trim();
     if (!label) return;
     const existing = options.find((option) => option.label.toLocaleLowerCase() === label.toLocaleLowerCase());
-    const id = existing?.id ?? customGroupId(label, options.map(option => option.id));
+    const id = existing?.id ?? customGroupId(label);
     if (!existing) form.set(customKey, [...custom, { id, label }]);
-    if (!chosen.includes(id)) form.set(groupListKey, [...chosen, id]);
+    if (!chosen.includes(id)) form.set(listKey, [...chosen, id]);
     setMessage(existing ? t("is-selected", { label: existing.label }) : t("added", { label }));
     setOwnGroup("");
   }
   return (
     <>
       <StepHeading title={t("a2-5-vulnerable-groups-and-communities")} lead={t("people-and-communities-more-likely-to-be-harmed")} />
-      <ContextCard title={t("vulnerable-groups")} form={chosen.length ? form : undefined} name={groupListKey}>
+      <ContextCard title={t("vulnerable-groups")} form={chosen.length ? form : undefined} name={listKey}>
         <div className={styles.chips}>
           {options.map((group) => (
             <button key={group.id} className={styles.chip} aria-pressed={chosen.includes(group.id)} onClick={() => toggle(group.id)}>
@@ -49,7 +48,7 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
         <span className={styles.sr} role="status">{message}</span>
         <p className="muted">{t("these-groups-are-used-again-in-climate-impacts")}</p>
       </ContextCard>
-      <ContextCard title={t("about-each-group")} form={chosen.length ? form : undefined} name={groupListKey}>
+      <ContextCard title={t("about-each-group")} form={chosen.length ? form : undefined} name={listKey}>
         <div className={`${styles.table} ${styles.groupTable}`}>
           <table>
             <thead>
@@ -106,7 +105,7 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
           </table>
         </div>
       </ContextCard>
-      <SupportingText form={form} name={`a25.${CONTEXT_AREA}.groups_vs_risk_areas`}
+      <SupportingText form={form} name={areaKey(form, "a25", "groups_vs_risk_areas")}
         title={t("where-vulnerable-groups-live-vs-high-risk-areas")}
         placeholder={t("where-do-vulnerable-groups-live-compared-with-the")}
         hint={t("a-social-vulnerability-index-or-the-risk-maps")} />

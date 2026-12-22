@@ -1,4 +1,4 @@
-import { testForm, emptyTaxonomy } from "../form";
+import { testForm, testRisk, emptyTaxonomy } from "../form";
 import type { Answer, AssessmentForm, Risk, Taxonomy } from "@domain/workflow";
 
 const taxonomy = {
@@ -28,10 +28,8 @@ const taxonomy = {
   ],
 } as Taxonomy;
 export const answer = (value: unknown): Answer => ({ value, origin: "user", confirmed: true, edited: true });
-export const risks: Risk[] = Array.from({ length: 5 }, (_, i) => ({
-  id: `risk_${i + 1}`, name: `Risk ${i + 1}`, hazardId: "extreme_heat", groupIds: ["older_people"], sectorIds: [],
-  basisCells: [], cascading: false, linkedRiskIds: [],
-}));
+export const risks: Risk[] = Array.from({ length: 5 }, (_, i) =>
+  testRisk(`risk_${i + 1}`, { name: `Risk ${i + 1}`, hazardId: "extreme_heat", groupIds: ["older_people"] }));
 
 export function makeForm(overrides: Partial<AssessmentForm> = {}) {
   return testForm({

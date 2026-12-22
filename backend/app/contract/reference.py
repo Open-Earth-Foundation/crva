@@ -1,6 +1,8 @@
-"""Reference contract: the pick lists served by GET /crva/taxonomy."""
+"""Reference contract: the pick lists and what OEF already knows about the city."""
 
 from typing import Literal
+
+from pydantic import Field
 
 from app.contract.base import ApiModel
 
@@ -25,6 +27,8 @@ class ScenarioItem(TaxonomyItem):
 
 
 class AreaItem(TaxonomyItem):
+    """An area a source can cover. The one with scope `city` is the `{area}` of answer keys."""
+
     scope: Literal["city", "wider"]
 
 
@@ -56,3 +60,28 @@ class Taxonomy(ApiModel):
     feature_effects: list[TaxonomyItem]
     factor_categories: list[TaxonomyItem]
     essential_sources: list[EssentialSource]
+
+
+class CityPopulation(ApiModel):
+    value: int
+    year: int | None = None
+
+
+class ProvidedSource(ApiModel):
+    """An essential source OEF supplies, so the city does not upload it."""
+
+    n: int = Field(ge=1, le=13)
+    title: str
+    publisher: str | None = None
+    year: int | None = None
+
+
+class CityProfile(ApiModel):
+    """What OEF already knows about the city. `null` means not provided: never guess a value."""
+
+    name: str | None
+    boundary: str | None = Field(
+        description="A description of the official area, which the city can use as its A1 answer."
+    )
+    population: CityPopulation | None
+    provided_sources: list[ProvidedSource]

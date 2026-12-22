@@ -124,13 +124,22 @@ describe("climate decisions", () => {
     expect(latest().levels["c21.high.extreme_heat.older_people.impact"].value).toBe("low");
   });
 
+  it("shows a level again as open once the city clears it", () => {
+    const cleared = "c11.extreme_heat.older_people.impact";
+    renderStep(makeForm({ clima: true, levels: { [cleared]: { value: "" }, "c11.river_flood.older_people.impact": { value: "low" } } }));
+    const cell = (hazard: string) => screen.getByRole("button", { name: `${hazard} × Older people` });
+    expect(cell("Extreme Heat")).toHaveTextContent("Pick scales");
+    expect(cell("River Flood")).toHaveTextContent("Low");
+    expect(screen.getByRole("button", { name: "Draft summary" })).toBeDisabled();
+  });
+
   it("retains structured climate indicator metadata when the value changes", () => {
     const latest = renderStep(
       makeForm({ step: "b11", answers: { "b11.riverton_city.temperature_highest": answer({ value: 43, unit: "°C", year: 2023 }) } }),
     );
     fireEvent.change(screen.getByRole("textbox", { name: "Highest recorded" }), { target: { value: "44" } });
     expect(latest().value("b11.riverton_city.temperature_highest", {})).toEqual({ value: 44, unit: "°C", year: 2023 });
-    fireEvent.change(screen.getByRole("textbox", { name: "Highest recorded: year" }), { target: { value: "2024" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Highest recorded: Year" }), { target: { value: "2024" } });
     expect(latest().value("b11.riverton_city.temperature_highest", {})).toEqual({ value: 44, unit: "°C", year: "2024" });
   });
 

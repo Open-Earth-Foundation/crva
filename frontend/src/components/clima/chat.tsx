@@ -1,21 +1,20 @@
+import type { TFunction } from "i18next";
 import { useRef, useState } from "react";
-import { stepNames, isStep, type AssessmentForm, type Screen } from "@domain/workflow";
+import { stepName, isStep, type AssessmentForm, type Screen } from "@domain/workflow";
 import { climateHazards, climateReceptors } from "@domain/climate-model";
 import type { Progress } from "@domain/progress";
 import { Citation } from "./suggestions";
-import { questions } from "../assessment/help";
+import { useQuestions } from "../assessment/help";
 import styles from "../assessment/guide.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "clima");
+import { useTranslation } from "react-i18next";
 
 type Props = { form: AssessmentForm; progress: Progress; screen: Screen };
 type Entry = { question: string; reply: string; screen: Screen };
 
-function tips({ form, progress, screen }: Props) {
+function tips(t: TFunction<"clima">, { form, progress, screen }: Props) {
   const sources = t("your-checklist-covers-of-essential-sources-been-added", { covered: form.coverage.covered, total: form.coverage.total, documentsCount: form.documents.length, value4: form.documents.length === 1 ? t("document-has") : t("documents-have") });
   const gaps = progress.missing.length
-    ? t("still-to-complete", { value1: progress.missing.map((s) => stepNames[s]).join(", ") })
+    ? t("still-to-complete", { value1: progress.missing.map(stepName).join(", ") })
     : progress.unconfirmed.length
       ? t("review-the-unconfirmed-drafts-before-preparing-the-handoff")
       : t("all-required-steps-and-confirmations-are-complete");
@@ -35,6 +34,8 @@ function tips({ form, progress, screen }: Props) {
 }
 
 export function ClimaChat(props: Props) {
+  const { t } = useTranslation("clima");
+  const questions = useQuestions();
   const { form, screen } = props;
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -42,8 +43,8 @@ export function ClimaChat(props: Props) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const messages = useRef<HTMLDivElement>(null);
   const match = (str: string) => str.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
-  const { introductory, gaps, sources, nextTip } = tips(props);
-  const opening = [screen === "a1" ? t("hi-elena-ill-help-you-complete-the-crva", { sources }) : "", introductory, nextTip].filter(Boolean);
+  const { introductory, gaps, sources, nextTip } = tips(t, props);
+  const opening = [screen === "a1" ? t("hi-ill-help-you-complete-the-crva", { sources }) : "", introductory, nextTip].filter(Boolean);
   const history = entries.filter((e) => (search.trim() || e.screen === screen) && match(e.question + " " + e.reply));
   const citations = [
     ...new Map(
@@ -63,17 +64,17 @@ export function ClimaChat(props: Props) {
   function ask(question: string) {
     if (!question.trim()) return;
     const first = form.keyRisks[0];
-    const replies: [RegExp, string][] = [
-      [/life expectancy/i, t("life-expectancy-at-birth-estimates-how-long-a")],
-      [/which sectors/i, t("start-with-essential-services-such-as-healthcare-transport")],
-      [/vulnerable/i, t("exposure-health-housing-and-access-to-services-all")],
-      [/happens next/i, t("marking-this-version-ready-locks-the-assessment-for")],
-      [/source|evidence|document/i, sources], [/missing|progress|left|finish/i, gaps],
-      [/level|scale/i, questions[0][1]], [/optional|empty/i, questions[2][1]],
-      [/at least|how many/i, questions[4][1]], [/share|publish|public/i, questions[5][1]],
+    // The words that pick a reply sit next to the questions in the locale file.
+    const replies: [string, string][] = [
+      ["life-expectancy", t("life-expectancy-at-birth-estimates-how-long-a")],
+      ["sectors", t("start-with-essential-services-such-as-healthcare-transport")],
+      ["vulnerable", t("exposure-health-housing-and-access-to-services-all")],
+      ["next", t("marking-this-version-ready-locks-the-assessment-for")],
+      ["sources", sources], ["missing", gaps], ["level", questions[0][1]], ["optional", questions[2][1]],
+      ["at-least", questions[4][1]], ["share", questions[5][1]],
     ];
-    if (first) replies.push([/risk/i, form.value(`e1.${first.id}.description`, first.name)]);
-    const reply = replies.find(([pattern]) => pattern.test(question))?.[1]
+    if (first) replies.push(["risk", form.value(`e1.${first.id}.description`, first.name)]);
+    const reply = replies.find(([id]) => new RegExp(t(`words.${id}`), "i").test(question))?.[1]
       ?? t("this-is-a-demo-i-can-explain-this", { introductory });
     setEntries((list) => [...list, { question: question.trim(), reply, screen }]);
     setSearch("");
@@ -83,15 +84,15 @@ export function ClimaChat(props: Props) {
   return (
     <aside aria-label={t("clima")} className={styles.guide} data-expanded={expanded}>
       <button className={styles.toggle} type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        {t("clima-riverton-sample-evidence")}<span aria-hidden>{expanded ? "−" : "+"}</span>
+        {t("clima-2")}<span aria-hidden>{expanded ? "−" : "+"}</span>
       </button>
-      <div><strong>{t("clima-2")}</strong><p>{t("demo-riverton-sample-evidence")}</p></div>
+      <div><strong>{t("clima-2")}</strong><p>{t("prepared-answers")}</p></div>
       <input type="search" placeholder={t("search-chat-history")} aria-label={t("search-chat-history")} value={search}
         onChange={(e) => setSearch(e.target.value)} />
       <p className={styles.label}>
         —{" "}
         {isStep(screen)
-          ? `${screen[0].toUpperCase()} · ${stepNames[screen]}`
+          ? `${screen[0].toUpperCase()} · ${stepName(screen)}`
           : screen === "dash" ? t("results") : screen === "gcom" ? t("report-to-gcom") : t("review")}{" "}
         —
       </p>

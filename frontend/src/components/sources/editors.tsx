@@ -5,21 +5,20 @@ import { useState } from "react";
 import { Dialog } from "@/components/dialog";
 import type { Crva } from "@/api/client";
 import { demoSourceDetails } from "@/lib/crva/sources-demo";
-import { SOURCE_GROUPS, sourceDetailsComplete, type SourceCoverage, type SourceDetails, type SourceRequest } from "@domain/sources";
+import { SOURCE_GROUPS, sourceDetailsComplete, sourceGroupTitle, type SourceCoverage, type SourceDetails, type SourceRequest } from "@domain/sources";
 import { type Taxonomy } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
-import { Icon, Tag, shortSource, fileSize } from "./shared";
-import { i18n } from "@/i18n";
+import { Icon, shortSource, FileSize } from "./shared";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "sources");
-
-export function DetailsEditor({ source, taxonomy, clima, busy, error, onClose, onBack, onSave }: {
-  source: { file: File | string; details: SourceDetails }; taxonomy: Taxonomy; clima: boolean;
+export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onClose, onBack, onSave }: {
+  source: { file: File | string; details: SourceDetails }; taxonomy: Taxonomy; clima: boolean; demo: boolean;
   busy: boolean; error: string | null; onClose: () => void; onBack: () => void;
   onSave: (details: SourceDetails) => void;
 }) {
+  const { t } = useTranslation("sources");
   const [details, setDetails] = useState(source.details);
   const { file } = source;
   const fileName = typeof file === "string" ? file : file.name;
@@ -48,20 +47,22 @@ export function DetailsEditor({ source, taxonomy, clima, busy, error, onClose, o
   }
   return (
     <Dialog title={t("edit-the-sources-details")} onClose={onClose} wide className={styles.dialog}>
-      <div className={styles.demo}>
-        <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
-        <button className="secondary" disabled={busy}
-          onClick={() => setDetails((previous) => demoSourceDetails(fileName, previous, taxonomy))}>
-          {t("autofill-the-details")}
-        </button>
-      </div>
+      {demo && (
+        <div className={styles.demo}>
+          <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
+          <button className="secondary" disabled={busy}
+            onClick={() => setDetails((previous) => demoSourceDetails(fileName, previous, taxonomy))}>
+            {t("autofill-the-details")}
+          </button>
+        </div>
+      )}
       <p className={styles.small}>
         {t("fill-in-every-detail-and-say-which-essential")}{" "}
-        {clima ? t("the-demo-compares-your-declarations-with-riverton-sample") : t("they-fill-in-your-checklist")}
+        {clima ? t("clima-looks-for-the-sources-you-tick") : t("they-fill-in-your-checklist")}
       </p>
       <div className={styles.fileBox}>
         <Icon name="file" /> {fileName}
-        {typeof file !== "string" && <span className={styles.small}> · {fileSize(file)}</span>}
+        {typeof file !== "string" && <span className={styles.small}> · <FileSize file={file} /></span>}
       </div>
       <form className={styles.form}
         onSubmit={(event) => { event.preventDefault(); if (!busy && sourceDetailsComplete(details)) onSave(details); }}>
@@ -109,8 +110,8 @@ export function DetailsEditor({ source, taxonomy, clima, busy, error, onClose, o
           <p className={styles.small}>{t("tick-every-essential-source-it-has-information-on")}</p>
           <div className={styles.coverGrid}>
             {SOURCE_GROUPS.map((group) => (
-              <div key={group.title}>
-                <b>{group.title}</b>
+              <div key={group.id}>
+                <b>{sourceGroupTitle(group.id)}</b>
                 {group.numbers.map((number) => {
                   const source = taxonomy.essentialSources.find((source) => source.n === number);
                   if (!source) return null;
@@ -145,20 +146,18 @@ export function RequestEditor({ source, crva, busy, error, onClose, onSave }: {
   onClose: () => void;
   onSave: (request: SourceRequest) => void;
 }) {
+  const { t } = useTranslation("sources");
   const [request, setRequest] = useState<SourceRequest>({
     coreSource: source.n, toName: source.helper.replace(/\s*\(.*/, ""),
-    toEmail: t("riverton-example", { value1: source.helper.split(" (")[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/\s+/g, ".") }),
-    message: t("hi-were-preparing-following-the-c40-guideline-could", { value1: source.helper.split(" ")[0], title: crva.title, value3: shortSource(source.name).toLowerCase(), name: source.name, value5: new Date().getFullYear() - 10, value6: source.usualNames.join(", ") }),
+    toEmail: "",
+    message: t("hi-were-preparing-following-the-c40-guideline-could", { title: crva.title, value3: shortSource(source.name).toLowerCase(), name: source.name, value5: new Date().getFullYear() - 10, value6: source.usualNames.join(", ") }),
   });
-  const [attachment, setAttachment] = useState("");
   return (
     <Dialog title={t("new-message")} onClose={onClose} wide className={styles.dialog}>
-      <p className={styles.small}>{t("demo-only-saves-a-source-request-no-email")}</p>
+      <p className={styles.small}>{t("saves-the-request-no-email-is-sent")}</p>
       <form className={styles.form} onSubmit={(event) => { event.preventDefault(); if (!busy) onSave(request); }}>
         <dl className={styles.messageSummary}>
-          <div><dt>{t("from-2")}</dt><dd>{t("elena-vidal-elena-vidal-riverton-example")}</dd></div>
-          <div><dt>{t("subject")}</dt><dd>{shortSource(source.name)} {t("for-the-riverton-climate-risk-assessment")}</dd></div>
+          <div><dt>{t("subject")}</dt><dd>{t("source-for-assessment", { source: shortSource(source.name), title: crva.title })}</dd></div>
         </dl>
         <div className="form-grid">
           {(["toName", "toEmail"] as const).map(key => (
@@ -174,17 +173,12 @@ export function RequestEditor({ source, crva, busy, error, onClose, onSave }: {
           <textarea rows={12} required value={request.message} disabled={busy}
             onChange={(event) => setRequest((previous) => ({ ...previous, message: event.target.value }))} />
         </label>
-        {attachment && (<Tag><Icon name="file" /> {attachment} {t("demo-attachment")}</Tag>)}
         {error && (<p className={styles.error} role="alert">{error}</p>)}
         <div className="actions">
-          <label className="secondary">
-            <input className="sr-only" type="file" disabled={busy}
-              onChange={(event) => setAttachment(event.target.files?.[0]?.name ?? "")} />
-            {t("attach")}
-          </label>
+          <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("cancel")}</button>
           <button className="primary"
             disabled={busy || !request.message.trim() || !request.toName.trim() || !request.toEmail.trim()}>
-            {busy ? t("saving") : t("save-demo-request")}
+            {busy ? t("saving") : t("save-request")}
           </button>
         </div>
       </form>

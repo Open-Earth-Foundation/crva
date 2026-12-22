@@ -3,21 +3,22 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
-import type { AssessmentForm } from "@domain/workflow";
+import { cityArea, type AssessmentForm } from "@domain/workflow";
+import { sourceOptions } from "@domain/sources";
 import {
-  AREA, climateHazards, climateReceptors, hazardIncreases, impactBase, impactSummary, matrixIsSet,
+  climateHazards, climateReceptors, hazardIncreases, impactBase, impactSummary, levelIsSet, matrixIsSet,
   type AffectedArea,
 } from "@domain/climate-model";
 import { DistrictPicker } from "./districts";
 import styles from "./climate.module.css";
 
 import { Icon, Card, Text, TextCard, Strengthening } from "./fields";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "climate");
 type Props = { form: AssessmentForm };
 
 export function ScenarioSwitch({ form, selected, change }: Props & { selected: string; change: (scenario: string) => void }) {
+  const { t } = useTranslation("climate");
   return (
     <div className={styles.scenarios} role="radiogroup" aria-label={t("scenario")}>
       <span className="muted">{t("scenario-2")}</span>
@@ -41,6 +42,7 @@ function impactSelection(key: string | undefined, step: string) {
 }
 
 export function Impacts({ form }: Props) {
+  const { t } = useTranslation("climate");
   const step = form.step;
   const future = step.startsWith("c2");
   const sectors = step.endsWith("2");
@@ -73,7 +75,7 @@ export function Impacts({ form }: Props) {
     select(`${hazardId}:${receptorId}`);
     requestEditorFocus((count) => count + 1);
   }
-  const kind = sectors ? "sectors" : "groups";
+  const kind = sectors ? t("sectors") : t("groups"), scenarioName = t(`scenario-${scenario}`);
   const title =
     step === "c11"
       ? t("c1-1-impacts-today-on-vulnerable-groups")
@@ -87,7 +89,7 @@ export function Impacts({ form }: Props) {
     ? t(future ? "you-set-the-levels-descriptions-are-optional" : "clima-drafts-the-description-you-set-how-big")
     : t("describe-the-impact-and-set-how-big-it");
   const lead = `${question} ${instructions}`;
-  const summaryKey = `${step}.${future ? scenario : AREA}.summary`;
+  const summaryKey = `${step}.${future ? scenario : cityArea(form)}.summary`;
   const complete = matrixIsSet(form, step, scenario);
   const summary = form.value<string>(summaryKey, "");
   const count = hazards.length * receptors.length;
@@ -100,14 +102,14 @@ export function Impacts({ form }: Props) {
       {future && <ScenarioSwitch form={form} selected={scenario} change={setScenario} />}
       <Card title={
           future
-            ? t("impact-level-in-2050-scenario", { scenario })
+            ? t("impact-level-in-2050-scenario", { scenario: scenarioName })
             : t("impact-level-for-each-hazard-and", { value1: sectors ? t("sector") : t("group") }) }
         action={ sectors && !future && form.clima ? <small className="muted">{t("you-set-every-level")}</small> : undefined }
       >
         {count ? (
           <>
             <p className={styles.matrixCue}>
-              {t("swipe-or-scroll-horizontally-to-see-every")} {sectors ? "sector" : "group"}{t("select-a-cell-to-edit-its-level-below")}
+              {t("swipe-or-scroll-horizontally-to-see-every")} {sectors ? t("sector") : t("group")}{t("select-a-cell-to-edit-its-level-below")}
             </p>
             <div className={styles.tableWrap} role="region" aria-label={t("impact-matrix-scroll-horizontally-for-more-columns")}
               tabIndex={0}>
@@ -124,7 +126,8 @@ export function Impacts({ form }: Props) {
                       <th scope="row"><span className={styles.matrixHazardName}>{h.label}</span></th>
                       {receptors.map((r) => {
                         const cellBase = impactBase(step, h.id, r.id, scenario);
-                        const level = form.levels[`${cellBase}.impact`];
+                        // N/A counts only with its reason, as it does for the summary and for progress.
+                        const level = levelIsSet(form, `${cellBase}.impact`) ? form.levels[`${cellBase}.impact`] : undefined;
                         const isSelected = hazard?.id === h.id && receptor?.id === r.id;
                         const desc = form.value<string>(`${cellBase}.description`, "");
                         return (
@@ -168,7 +171,7 @@ export function Impacts({ form }: Props) {
             <div className={styles.checks}>
               <button className="secondary" onClick={() => form.go("b12")}>{t("add-hazards")}</button>
               <button className="secondary" onClick={() => form.go(sectors ? "a24" : "a25")}>
-                {t("add")} {sectors ? "sectors" : "groups"}
+                {t("add")} {kind}
               </button>
             </div>
           </div>
@@ -177,12 +180,12 @@ export function Impacts({ form }: Props) {
       </Card>
       {hazard && receptor && (
         <div ref={editor} className={styles.impactEditor} tabIndex={-1} role="region"
-          aria-label={t("edit-impact", { label: hazard.label, value2: receptor.label, value3: future ? ` · 2050 · ${scenario} scenario` : "" })}
+          aria-label={t("edit-impact", { label: hazard.label, value2: receptor.label, value3: future ? t("in-scenario", { scenario: scenarioName }) : "" })}
         >
           <Card title={`${hazard.label} × ${receptor.label}${future ? " · 2050" : ""}`}
             action={<><ScaleGuide form={form} /><Draft form={form} name={`${base}.description`} /></>}>
             <LevelField key={base} form={form} name={`${base}.impact`}
-              label={t("how-big-is-the-impact", { value1: sectors ? ` for ${receptor.label}` : "" })}
+              label={t("how-big-is-the-impact", { value1: sectors ? t("for-receptor", { label: receptor.label }) : "" })}
               reasonKey={`${base}.description`} />
           </Card>
         </div>
@@ -191,7 +194,7 @@ export function Impacts({ form }: Props) {
         <Card title={t("evidence-used")}>
           {form.documents.length ? (
             form.documents.map((document) => (<p key={document.documentId}>▤ {document.details.title ?? document.file}</p>))
-          ) : form.clima ? (<p>{t("climate-action-plan-2020-sample-source")}</p>) : (<p className="muted">{t("choose-an-approved-source-or-upload-evidence-of")}</p>)}
+          ) : (<p className="muted">{t("choose-an-approved-source-or-upload-evidence-of")}</p>)}
           <button className="secondary" onClick={() => form.go("sources")}>{t("upload-impact-records-reports-or-interview-notes")}</button>
         </Card>
       )}
@@ -203,7 +206,7 @@ export function Impacts({ form }: Props) {
             {summary ? (<Text form={form} name={summaryKey} label={t("most-affected", { kind, value2: future ? t("in-2050") : "" })} />) : (
               <p className="muted">
                 {t("clima-will-draft-this-once-you-have-set")} {count} {t("impact-levels")}
-                {future ? t("for-the-scenario", { scenario }) : ""}{t("it-will-be-based-on-your-levels-not")}
+                {future ? t("for-the-scenario", { scenario: scenarioName }) : ""}{t("it-will-be-based-on-your-levels-not")}
               </p>
             )}
             <button className="secondary" disabled={!complete} onClick={() => form.set(summaryKey, impactSummary(form, step, scenario))}>
@@ -224,10 +227,12 @@ export function Impacts({ form }: Props) {
 }
 
 export function AffectedAreas({ form }: Props) {
+  const { t } = useTranslation("climate");
   const future = form.step === "c23";
   const step = future ? "c23" : "c13";
   const [scenario, setScenario] = useState("medium");
-  const name = `${step}.${future ? scenario : AREA}.affected_areas`;
+  const scenarioName = t(`scenario-${scenario}`);
+  const name = `${step}.${future ? scenario : cityArea(form)}.affected_areas`;
   const areas = form.value<AffectedArea[]>(name, [{ name: "", hazards: [], reason: "" }]);
   const hazards = climateHazards(form, future);
   const edit = (index: number, patch: Partial<AffectedArea>) =>
@@ -238,17 +243,17 @@ export function AffectedAreas({ form }: Props) {
         lead={ future ? t("where-impacts-are-likely-to-be-felt-most") : t("where-in-the-city-climate-impacts-are-felt") }
         optional />
       {future && (<Card title={t("scenario")} note=""><ScenarioSwitch form={form} selected={scenario} change={setScenario} /></Card>)}
-      <Card title={future ? t("district-boundaries-2050-scenario", { scenario }) : t("district-boundaries")} optional >
+      <Card title={future ? t("district-boundaries-2050-scenario", { scenario: scenarioName }) : t("district-boundaries")} optional >
         <DistrictPicker form={form} areas={areas} hazards={hazards} onChange={(next) => form.set(name, next)} />
       </Card>
-      <Card title={future ? t("selected-areas-scenario", { scenario }) : t("selected-areas")} optional
+      <Card title={future ? t("selected-areas-scenario", { scenario: scenarioName }) : t("selected-areas")} optional
         action={<Draft form={form} name={name} />}>
         <div className={styles.areaList}>
           {areas.map((area, index) => (
             <div className={styles.area} key={index}>
               <label>
                 {t("area")}
-                <input aria-label={t("area-2", { value1: index + 1 })} placeholder={t("e-g-lowmoor")} value={area.name}
+                <input aria-label={t("area-2", { value1: index + 1 })} placeholder={t("e-g-district")} value={area.name}
                   onChange={(event) => edit(index, { name: event.target.value })} />
               </label>
               <fieldset>
@@ -276,8 +281,7 @@ export function AffectedAreas({ form }: Props) {
                 <select aria-label={t("source-for-area", { value1: index + 1 })} value={area.source ?? ""}
                   onChange={(event) => edit(index, { source: event.target.value })}>
                   <option value="">{t("choose")}</option>
-                  {form.documents.filter((d) => d.checks.every((c) => c.ok))
-                    .map((d) => (<option key={d.documentId} value={d.documentId}>{d.details.title ?? d.file}</option>))}
+                  {sourceOptions(form).map(({ id, label }) => (<option key={id} value={id}>{label}</option>))}
                 </select>
               </label>
               <button className={`link ${styles.areaRemove}`} onClick={() => form.set(name, areas.filter((_, i) => i !== index)) }

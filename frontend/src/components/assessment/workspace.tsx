@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { crvaClient, result } from "@/api/client";
-import { currentSourceInventory, generateVersion } from "@/api/versions";
 import { versionValues } from "@domain/version-data";
-import { sourceVersionStatus } from "@domain/source-version";
 import { progressFor } from "@domain/progress";
 import { isScreen, isStep, type AssessmentData, type AssessmentForm, type Inputs, type Screen } from "@domain/workflow";
 import { AppFrame } from "../app-frame";
@@ -18,13 +16,11 @@ import { Demo, StepFooter, Stepper } from "./navigation";
 import { Review } from "./review";
 import { useAnswers } from "./use-answers";
 import styles from "./workspace.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "assessment");
+import { useTranslation } from "react-i18next";
 
 type WorkspaceProps = {
   data: AssessmentData; saved: Inputs; home: string; initial: Screen; initialVersion?: number;
-  initialImpact?: string;
+  initialImpact?: string; demo?: boolean;
 };
 
 type Location = { screen: Screen; version?: number; impactKey?: string };
@@ -46,7 +42,8 @@ function viewUrl({ screen, version, impactKey }: Location) {
   return `?${params}`;
 }
 
-export function Workspace({ data, saved, home, initial, initialVersion, initialImpact }: WorkspaceProps) {
+export function Workspace({ data, saved, home, initial, initialVersion, initialImpact, demo = false }: WorkspaceProps) {
+  const { t } = useTranslation("assessment");
   const [crva, setCrva] = useState(data.crva);
   const [versions, setVersions] = useState(data.versions);
   const [location, setLocation] = useState<Location>({ screen: viewFor(initial, data), version: initialVersion, impactKey: initialImpact });
@@ -65,10 +62,10 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   const version = versions.find((v) => v.version === location.version) ?? versions[0];
   const current = version === versions[0];
   const { inputs, methods, status, flush } = useAnswers(data, saved, isStep(screen) ? screen : undefined);
-  const inventory = useQuery({
-    queryKey: ["crva", data.cityId, crva.id, "current-source-inventory"],
-    queryFn: ({ signal }) => currentSourceInventory(api, crva.id, data, signal),
-    initialData: { documents: data.documents, coverage: data.coverage }, enabled: versions.length > 0,
+  // Asked again each time the results open: an edit or a new document may have outdated them.
+  const live = useQuery({
+    queryKey: ["crva", data.cityId, crva.id, "live", versions[0]?.version], enabled: !editing && versions.length > 0,
+    queryFn: ({ signal }) => result(api.GET("/crva/{crva_id}", { params: { path }, signal })),
     staleTime: 0, retry: 1,
   });
 
@@ -123,8 +120,9 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     if (!pending && (!editing || (await flush()))) window.location.assign(home);
   }
 
-  const frozen = !editing && snapshot.data ? versionValues(snapshot.data, crva) : null;
-  const sourceStatus = snapshot.data ? sourceVersionStatus(snapshot.data, inventory.data.documents) : "unverified";
+  const frozen = !editing && snapshot.data ? versionValues(snapshot.data, crva.status, data.taxonomy) : null;
+  // Until the service has answered, assume nothing changed; `null` means it could not tell.
+  const changed = live.isError ? null : (live.data?.changedSinceVersion ?? []);
   const values = frozen ?? inputs;
   const form: AssessmentForm = {
     ...data, ...values, ...methods, crva: frozen?.crva ?? crva, versions,
@@ -134,30 +132,19 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   };
   const progress = progressFor(form);
 
-  async function refreshInventory() {
-    const { data, isError } = await inventory.refetch();
-    if (isError || !data) throw new Error(t("could-not-verify-source-documents"));
-    return data;
-  }
-
   async function updateVersion(action: "generate" | "ready") {
     if (busy.current || crva.status === "ready_to_report") return;
-    if (action === "ready" && (!progress.ready || !current || crva.status !== "generated" || sourceStatus !== "current")) return;
+    if (action === "ready" && (!progress.ready || !current || crva.status !== "generated" || !changed || changed.length)) return;
     busy.current = true;
     setPending(true);
     setError("");
     try {
       if (action === "generate" && !(await flush())) return;
-      const sources = await refreshInventory();
       if (action === "generate") {
-        const generated = await generateVersion(api, crva.id, sources);
+        const generated = await result(api.POST("/crva/{crva_id}/generate", { params: { path } }));
         setVersions(previous => [generated, ...previous]);
         setCrva(previous => ({ ...previous, status: "generated" }));
         navigate("dash", generated.version);
-        return;
-      }
-      if (!snapshot.data || sourceVersionStatus(snapshot.data, sources.documents) !== "current") {
-        setError(t("source-documents-have-changed-generate-a-new-version"));
         return;
       }
       const latest = await result(api.GET("/crva/{crva_id}/versions", { params: { path } }));
@@ -170,7 +157,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
       setCrva(previous => ({ ...previous, status: "ready_to_report" }));
       navigate("submitted", marked.version);
     } catch {
-      if (action === "ready") void inventory.refetch();
+      if (action === "ready") void live.refetch();
       setError(t(action === "ready" ? "this-version-could-not-be-marked-ready-to" : "we-couldnt-generate-the-results-your-answers-are"));
     } finally {
       busy.current = false;
@@ -180,7 +167,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
 
   const createVersion = () => updateVersion("generate");
   const resultProps = {
-    form, progress, version, current, sourceStatus, onGenerate: createVersion, generating: pending,
+    form, progress, version, current, changed, onGenerate: createVersion, generating: pending,
     selectVersion: (n: number) => navigate(screen, n),
   };
   const fullPageReport = screen.startsWith("report");
@@ -216,7 +203,6 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
         </div>
       )}
       {error && (<div className="notice" role="alert">{error}</div>)}
-      {frozen && !frozen.hasInventory && (<p className="notice">{t("this-version-was-generated-before-source-details-were")}</p>)}
       {editing && form.clima && data.documents.some((doc) => doc.latestRun?.status === "failed") && (
         <p className="notice">{t("a-document-could-not-be-read-check-your")}</p>
       )}
@@ -232,7 +218,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           </div>
         </div>
       )}
-      {isStep(screen) && (!form.clima || /^(c[12][12]|d1|e1)$/.test(screen)) && <Demo form={form} />}
+      {demo && isStep(screen) && (!form.clima || /^(c[12][12]|d1|e1)$/.test(screen)) && <Demo form={form} />}
       {!fullPageReport && <Stepper key={screen} screen={screen} form={form} progress={progress} />}
       {editing ? (
         <div className={styles.work} data-clima={form.clima}>

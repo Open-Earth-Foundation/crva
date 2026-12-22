@@ -3,21 +3,39 @@ import { useState, type ComponentType } from "react";
 import { vi } from "vitest";
 import { userAnswer } from "@domain/answers";
 import { reassessRiskChanges } from "@domain/priorities-model";
-import { proposedAnswers, type AssessmentForm, type Taxonomy } from "@domain/workflow";
+import { proposedAnswers, type AssessmentForm, type City, type Risk, type Taxonomy } from "@domain/workflow";
 
 export const emptyTaxonomy: Taxonomy = {
-  areas: [], essentialSources: [], factorCategories: [], hazards: [], languages: [], levels: [], licences: [],
+  areas: [{ id: "riverton_city", label: "Riverton (city)", scope: "city" }], essentialSources: [], factorCategories: [], hazards: [], languages: [], levels: [], licences: [],
   scenarios: [], timescales: [], featureEffects: [], featureTypes: [], ipccTerms: [], groupOptions: [], keySectors: [],
 };
+
+/** The sample city, as the service returns it. */
+export const city: City = {
+  name: "Riverton",
+  boundary: "The assessment covers the City of Riverton (187 km²), using the official administrative boundary.",
+  population: { value: 342000, year: 2022 },
+  providedSources: [
+    { n: 1, title: "City boundary", publisher: "National mapping agency", year: 2024 },
+    { n: 2, title: "Population census", publisher: "National Statistics Office", year: 2022 },
+  ],
+};
+/** What the service returns for a city it has no data about. */
+export const unknownCity: City = { name: null, boundary: null, population: null, providedSources: [] };
+
+export const testRisk = (id: string, patch: Partial<Risk> = {}): Risk => ({
+  id, name: id, hazardId: "heat", groupIds: ["older"], sectorIds: [], basisCells: [], cascading: false,
+  linkedRiskIds: [], expertNote: null, previousAssessments: [], ...patch,
+});
 
 export function testForm(options: Partial<AssessmentForm> = {}): AssessmentForm {
   const { step = "e2", clima = false, cityId = "riverton" } = options;
   const form: AssessmentForm = {
-    step, cityId, clima, taxonomy: emptyTaxonomy, suggestions: [], documents: [], versions: [],
+    step, cityId, city, clima, taxonomy: emptyTaxonomy, suggestions: [], documents: [], versions: [],
     crva: {
       id: "crva-1", cityId, title: "Riverton CRVA 2026", mode: clima ? "clima" : "manual", aiConsent: clima,
       status: options.versions?.length ? "generated" : "draft", resumeStep: step,
-      partProgress: {}, createdAt: "2026-12-15T12:00:00Z",
+      partProgress: {}, changedSinceVersion: [], createdAt: "2026-12-15T12:00:00Z",
     },
     coverage: { total: 13, covered: 0, rows: [], validation: "idle" },
     answers: {}, levels: {}, adaptiveFactors: [], keyRisks: [], priorityRiskIds: [], terms: { mappings: [], confirmed: false },

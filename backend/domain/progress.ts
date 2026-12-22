@@ -2,7 +2,7 @@ import { climateComplete } from "./climate-progress";
 import { climateHazards, climateReceptors } from "./climate-model";
 import { contextComplete } from "./context-progress";
 import { prioritiesComplete } from "./priorities-progress";
-import { isStep, parts, required, steps, type AssessmentState, type Step } from "./workflow";
+import { isStep, partTitle, parts, required, steps, type AssessmentState, type Step } from "./workflow";
 
 export function completed(form: AssessmentState, step: Step): boolean {
   if (step.startsWith("a")) return contextComplete(form, step);
@@ -67,6 +67,8 @@ export function needsConfirmation(form: AssessmentState, key: string) {
   return step === "e2" && field === "why_it_matters" && form.priorityRiskIds.includes(id);
 }
 
+/** Shows the rules of `backend/app/completeness.py`, which decides, while the city types. Both run
+ * `contracts/completeness-cases.json`. */
 export function progressFor(form: AssessmentState) {
   const complete = steps.filter((step) => completed(form, step));
   const missing = steps.filter((step) => required(step) && !complete.includes(step));
@@ -74,7 +76,7 @@ export function progressFor(form: AssessmentState) {
   const progress = parts.map((part) => {
     const core = part.steps.filter(required);
     const done = core.filter((step) => complete.includes(step)).length;
-    return { ...part, done, total: core.length, percent: Math.round((done / core.length) * 100) };
+    return { ...part, title: partTitle(part.id), done, total: core.length, percent: Math.round((done / core.length) * 100) };
   });
   return { complete, missing, unconfirmed, progress, ready: missing.length === 0 && unconfirmed.length === 0 };
 }
