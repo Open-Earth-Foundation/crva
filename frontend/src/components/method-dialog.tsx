@@ -1,7 +1,9 @@
+import { Alert, Badge, Button, Radio, RadioGroup } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Crva } from "@/api/client";
 import { Dialog } from "./dialog";
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./crva-hub.module.css";
 
 export function MethodDialog({ onClose, onStart, pending, failed }: {
@@ -21,43 +23,42 @@ export function MethodDialog({ onClose, onStart, pending, failed }: {
       <Dialog title={t("handling")} onClose={() => setDetails(false)}>
         {list("commitments")}
         <p>{t("demo-data")}</p>
-        <div className="actions"><button className="primary" onClick={() => setDetails(false)}>{t("back")}</button></div>
+        <div className="actions"><Button variant="primary" onClick={() => setDetails(false)}>{t("back")}</Button></div>
       </Dialog>
     );
   return (
     <Dialog title={t("method-title")} wide onClose={onClose}>
       <p className="muted">{t("method-intro")}</p>
-      <div className="form-grid" role="radiogroup" aria-label={t("way-of-working")}>
+      <RadioGroup className="form-grid" label={<FieldLabel accessible={t("way-of-working")} />} aria-label={t("way-of-working")}
+        value={method ?? ""} onValueChange={(value) => setMethod(value as Crva["mode"])} disabled={pending}>
         {(["clima", "manual"] as const).map((mode) => (
-          <label key={mode} className={styles.mode} data-selected={method === mode}>
-            <strong>
-              <input type="radio" name="method" value={mode} checked={method === mode} onChange={() => setMethod(mode)} disabled={pending}
-              />
-              {t(`choice-${mode}`)}
-            </strong>
-            <div className={styles.optionDetails}>
-              {mode === "clima" && (
-                <><span className="tag">{t("recommended")}</span><span className={styles.consent}>{t("consent")}</span></>
-              )}
+          <Radio key={mode} value={mode} className={styles.mode}>
+            <div className={styles.option}>
+              <strong>{t(`choice-${mode}`)}</strong>
+              <div className={styles.optionDetails}>
+                {mode === "clima" && (
+                  <><Badge>{t("recommended")}</Badge><span className={styles.consent}>{t("consent")}</span></>
+                )}
+              </div>
+              {list(`benefits-${mode}`, mode === "clima" ? "✓ " : "– ")}
+              <p>{t(`note-${mode}`)}</p>
             </div>
-            {list(`benefits-${mode}`, mode === "clima" ? "✓ " : "– ")}
-            <p>{t(`note-${mode}`)}</p>
-          </label>
+          </Radio>
         ))}
-      </div>
+      </RadioGroup>
       <section className={styles.commitments}>
         <strong>{t("commitments-title")}</strong>
         {list("commitments")}
-        <button className="link" onClick={() => setDetails(true)}>
+        <Button variant="ghost" size="sm" onClick={() => setDetails(true)}>
           {t("handling")} →
-        </button>
+        </Button>
       </section>
-      {failed && (<p role="alert" className="notice">{t("create-error")}</p>)}
+      {failed && (<Alert kind="critical" title={t("create-error")} />)}
       <div className={`actions ${styles.methodActions}`}>
-        <button className="secondary" disabled={pending} onClick={onClose}>{t("cancel")}</button>
-        <button className="primary" disabled={pending || !method} onClick={() => method && onStart(method)}>
+        <Button variant="secondary" disabled={pending} onClick={onClose}>{t("cancel")}</Button>
+        <Button variant="primary" disabled={pending || !method} onClick={() => method && onStart(method)}>
           {pending ? t("starting") : t("continue")} →
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

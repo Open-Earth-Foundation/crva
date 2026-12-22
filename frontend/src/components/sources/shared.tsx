@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge, Table } from "@open-earth-foundation/gds-react";
 import { useId, type ReactNode } from "react";
 import { type SourceDocument } from "@domain/sources";
 
@@ -18,7 +19,7 @@ export function Icon({ name }: { name: "file" | "upload" | "trash" }) {
 }
 
 export function Tag({ status, children }: { status?: "ok" | "warn"; children: React.ReactNode }) {
-  return (<span className={`${styles.tag} ${status === "ok" ? styles.ok : status === "warn" ? styles.warn : ""}`}>{children}</span>);
+  return (<Badge kind={status === "ok" ? "good" : status === "warn" ? "warning" : "neutral"}>{children}</Badge>);
 }
 
 export function documentName(document: SourceDocument): string {
@@ -42,10 +43,10 @@ export function SourceTable({ label, hint, headers, children, className = "" }: 
     <>
       <p className={styles.tableHint} id={id}>{hint}</p>
       <div className={styles.tableScroll} role="region" aria-label={label} aria-describedby={id} tabIndex={0}>
-        <table className={`${styles.table} ${className}`}>
-          <thead><tr>{headers.map((header, i) => <th key={i}>{header}</th>)}</tr></thead>
-          <tbody>{children}</tbody>
-        </table>
+        <Table.Root className={`${styles.table} ${className}`}>
+          <Table.Head><Table.Row>{headers.map((header, i) => <Table.HeaderCell key={i}>{header}</Table.HeaderCell>)}</Table.Row></Table.Head>
+          <Table.Body>{children}</Table.Body>
+        </Table.Root>
       </div>
     </>
   );

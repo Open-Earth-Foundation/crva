@@ -1,3 +1,4 @@
+import { Card, TextField } from "@open-earth-foundation/gds-react";
 import type { ReactNode } from "react";
 
 import { Draft } from "@/components/clima/suggestions";
@@ -5,6 +6,7 @@ import { SourceLink } from "@/components/assessment/fields";
 import type { AssessmentForm } from "@domain/workflow";
 import { populationFigureIssue, type PopulationFigure } from "@domain/context-model";
 
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./context.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -13,14 +15,14 @@ export function ContextCard({ title, note, form, name, status, sourceHint, child
 }) {
   const { t } = useTranslation("context");
   return (
-    <section className="field-card">
+    <Card><div className="stack">
       <div className={styles.title}>
         <span><h2>{title}</h2>{" "}<span className={styles.note}>{note ?? t("required")}</span></span>
         {status ?? (form && name ? <Draft form={form} name={name} /> : null)}
       </div>
       {children}
       {form && name && sourceHint && <SourceLink form={form} name={name} hint={sourceHint} />}
-    </section>
+    </div></Card>
   );
 }
 
@@ -43,16 +45,9 @@ export function FigureInput({ label, value, onChange, unit = "", placeholder = "
 }) {
   const issue = validation && value !== undefined && value !== "" ? populationFigureIssue(value, validation) : undefined;
   return (
-    <label className={styles.figure}>
-      <span>{label}</span>
-      <span className={styles.unit}>
-        <input aria-label={accessibleLabel ?? label} value={value ?? ""} placeholder={placeholder}
-          onChange={(event) => onChange(event.target.value)} inputMode={validation === "year" ? "numeric" : "decimal"}
-          aria-invalid={!!issue} />
-        {unit && <span>{unit}</span>}
-      </span>
-      {issue && <span className={styles.error}>{issue}</span>}
-    </label>
+    <TextField label={<FieldLabel accessible={accessibleLabel ?? label}>{label}</FieldLabel>} value={value ?? ""} placeholder={placeholder}
+      onChange={(event) => onChange(event.target.value)} inputMode={validation === "year" ? "numeric" : "decimal"}
+      suffix={unit || undefined} error={issue} />
   );
 }
 

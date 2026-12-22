@@ -91,7 +91,7 @@ describe("City context", () => {
       clima: true,
       suggestions: [suggestion("a22.riverton_city.gender", { women: 53, men: 47, otherOrNotReported: "<1", year: 2022 })],
     });
-    change("Gender profile: Women", "52");
+    fireEvent.change(screen.getByRole("textbox", { name: "Gender profile: Women" }), { target: { value: "52" } });
     expect(form().answers["a22.riverton_city.gender"].value).toEqual({ women: "52", men: 47, otherOrNotReported: "<1", year: 2022 });
   });
 

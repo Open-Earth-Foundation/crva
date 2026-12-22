@@ -1,3 +1,4 @@
+import { Alert, Button } from "@open-earth-foundation/gds-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { crvaClient, result } from "@/api/client";
@@ -115,14 +116,14 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     <AppFrame home={home} onHome={leave}>
       <div className={styles.crumb}>
         <div>
-          <button className="link" onClick={leave}>{t("crva-hub")}</button>{" "}
+          <Button variant="ghost" size="sm" onClick={leave}>{t("crva-hub")}</Button>{" "}
           / {form.crva.title}
         </div>
         {editing ? (
-          <button className="link" onClick={() => go("sources")}>
-            <span role="status">{status === "saving" ? t("saving") : status === "failed" ? t("not-saved") : t("autosaved")}</span>
+          <Button variant="ghost" size="sm" onClick={() => go("sources")}>
+            <span role="status">{status === "saving" ? t("saving") : status === "failed" ? t("not-saved") : t("autosaved")}</span>{" "}
             · {data.coverage.covered} {t("of")} {data.coverage.total} {t("essential-sources-covered")}
-          </button>
+          </Button>
         ) : (
           version && (
             <span>
@@ -135,14 +136,14 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
       {status === "failed" && (
         <div role="alert" className={styles.failure}>
           {t("some-changes-havent-been-saved-your-edits-are")}
-          <button className="secondary" onClick={() => flush()}>{t("retry-saving")}</button>
+          <Button variant="secondary" onClick={() => flush()}>{t("retry-saving")}</Button>
         </div>
       )}
       {editing && form.clima && data.documents.some((doc) => doc.latestRun?.status === "failed") && (
-        <p className="notice">{t("a-document-could-not-be-read-check-your")}</p>
+        <Alert kind="warning" role="note" title={t("a-document-could-not-be-read-check-your")} />
       )}
       {editing && form.clima && !!form.suggestions.length && form.suggestions.every((s) => s.noEvidence) && (
-        <p className="notice">{t("no-supporting-evidence-was-found-enter-the-answers")}</p>
+        <Alert kind="warning" role="note" title={t("no-supporting-evidence-was-found-enter-the-answers")} />
       )}
       {demo && isStep(screen) && (!form.clima || /^(c[12][12]|d1|e1)$/.test(screen)) && <Demo form={form} />}
       {!report && <Stepper key={screen} screen={screen} form={form} progress={progress} />}
@@ -152,7 +153,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           <section className={styles.panel} key={impactKey ?? screen}>
             {isStep(screen) && (
               <>
-                {screen.startsWith("a") ? (<CityContext form={form} />) : (<p className="notice">{t("upcoming-step")}</p>)}
+                {screen.startsWith("a") ? (<CityContext form={form} />) : (<Alert kind="info" role="note" title={t("upcoming-step")} />)}
                 <StepFooter form={form} progress={progress} />
               </>
             )}
@@ -161,11 +162,9 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           {!form.clima && guide}
         </div>
       ) : snapshot.isError ? (
-        <div className="notice" role="alert">
-          {t("couldnt-load-the-saved-version")}{" "}
-          <button className="link" onClick={() => snapshot.refetch()}>{t("retry")}</button>
-        </div>
-      ) : !snapshot.data ? (<p role="status">{t("opening-the-saved-version")}</p>) : (<p className="notice">{t("upcoming-step")}</p>)}
+        <Alert kind="critical" title={t("couldnt-load-the-saved-version")}
+          action={<Button variant="ghost" size="sm" onClick={() => snapshot.refetch()}>{t("retry")}</Button>} />
+      ) : !snapshot.data ? (<p role="status">{t("opening-the-saved-version")}</p>) : (<Alert kind="info" role="note" title={t("upcoming-step")} />)}
     </AppFrame>
   );
 }

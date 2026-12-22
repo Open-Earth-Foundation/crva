@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Button, Card, Table } from "@open-earth-foundation/gds-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 
@@ -240,7 +241,7 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
     <div className={styles.page}>
       <nav className={styles.crumb} aria-label={t("breadcrumb")}>
         <span>
-          <button className="link" onClick={onExit}>{t("crva-hub")}</button>
+          <Button variant="ghost" size="sm" onClick={onExit}>{t("crva-hub")}</Button>
           <span className={styles.muted}> / {crva.title} {t("sources")}</span>
         </span>
         <span className={styles.small}>{clima ? t("with-clima") : t("without-ai")}</span>
@@ -252,42 +253,42 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
             {t("upload-your-documents-and-for-each-one-add")}{" "}
             {clima ? t("its-details-are-validated-as-you-add-it") : t("each-document-is-validated-as-you-add-it")}
           </p>
-          {demo && clima && (<p className="notice">{t("demo-coverage-uses-sample-results")}</p>)}
+          {demo && clima && (<Alert kind="warning" role="note" title={t("demo-coverage-uses-sample-results")} />)}
         </header>
         {notice && (<span className="sr-only" role="status">{notice}</span>)}
         {(documentsQuery.isError || coverageQuery.isError) && (
           <div className={styles.error} role="alert">
             <span>{t("couldnt-load-your-sources")} {errorText(documentsQuery.error || coverageQuery.error)}</span>
-            <button className="secondary" onClick={() => { void documentsQuery.refetch(); void coverageQuery.refetch(); }}>
+            <Button variant="secondary" onClick={() => { void documentsQuery.refetch(); void coverageQuery.refetch(); }}>
               {t("try-again")}
-            </button>
+            </Button>
           </div>
         )}
         {error && !modal && (<div className={styles.error} role="alert">{error}</div>)}
         {pollExpired && (
           <div className={styles.error} role="alert">
             <span>{t("this-check-is-taking-longer-than-expected-your")}</span>
-            <button className="secondary" onClick={() => { setPollExpired(false); void coverageQuery.refetch(); }}>
+            <Button variant="secondary" onClick={() => { setPollExpired(false); void coverageQuery.refetch(); }}>
               {t("check-again")}
-            </button>
-            <button className="secondary" disabled={busy} onClick={validate}>{t("restart-validation")}</button>
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={validate}>{t("restart-validation")}</Button>
           </div>
         )}
-        <section className="field-card" aria-labelledby="sources-documents-heading">
+        <Card aria-labelledby="sources-documents-heading"><div className="stack">
           <div className="field-title">
             <h2 id="sources-documents-heading">{t("your-documents")}</h2>
             <div className={styles.actions}>
               {clima && documents.length > 0 && (
-                <button className="secondary" onClick={validate} disabled={busy || (running && !pollExpired) || !validationPending}>
+                <Button variant="secondary" onClick={validate} disabled={busy || (running && !pollExpired) || !validationPending}>
                   {running && !pollExpired ? (<><span className={styles.spinner} /> {t("validating")}</>) : (t("validate-source-coverage"))}
-                </button>
+                </Button>
               )}
               <span className={styles.tip} tabIndex={ready ? undefined : 0} title={ready ? undefined : startTip}
                 aria-label={ready ? undefined : startTip}>
-                <button className="primary" onClick={onContinue} disabled={!ready || busy}
+                <Button variant="primary" onClick={onContinue} disabled={!ready || busy}
                   aria-describedby={ready ? undefined : "sources-start-tip"}>
                   {t("start-with-what-i-have")}
-                </button>
+                </Button>
               </span>
               {!ready && (<span className="sr-only" id="sources-start-tip">{startTip}</span>)}
             </div>
@@ -310,8 +311,8 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
               <SourceTable label={t("your-documents-table")} hint={t("swipe-or-scroll-sideways-for-coverage-and-document")}
                 headers={[t("document-2"), t("source-details"), t("covers"), <span key="actions" className="sr-only">{t("actions")}</span>]}>
                 {checked.map(({ document, warnings, declarations }) => (
-                  <tr key={document.documentId}>
-                    <td>
+                  <Table.Row key={document.documentId}>
+                    <Table.Cell>
                       <div className={styles.documentTitle}>
                         <Icon name="file" />
                         <span>
@@ -319,13 +320,13 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                           <span className={styles.fileName}>{document.file}</span>
                         </span>
                       </div>
-                    </td>
-                    <td>
+                    </Table.Cell>
+                    <Table.Cell>
                       {warnings.length ? (
                         warnings.map((warning) => (<Tag key={warning} status="warn">{warning}</Tag>))
                       ) : (<Tag status="ok">{t("valid-2")}</Tag>)}
-                    </td>
-                    <td>
+                    </Table.Cell>
+                    <Table.Cell>
                       <div className={styles.coverList}>
                         {running ? (<span className={styles.small}><span className={styles.spinner} /> {t("checking-sources")}</span>) : (
                           <>
@@ -347,37 +348,37 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                           </Tag>
                         )}
                       </div>
-                    </td>
-                    <td>
+                    </Table.Cell>
+                    <Table.Cell>
                       <div className={styles.documentActions}>
-                        <button className="secondary" disabled={busy || running}
+                        <Button variant="secondary" size="sm" disabled={busy || running}
                           aria-label={t("edit-details-for", { value1: documentName(document) })}
                           onClick={() => show({ kind: "edit", document })}>
                           {t("edit-details")}
-                        </button>
-                        <button className={`secondary ${styles.danger}`} disabled={busy || running}
+                        </Button>
+                        <Button variant="secondary" size="sm" disabled={busy || running}
                           aria-label={t("remove", { value1: documentName(document) })}
-                          onClick={() => show({ kind: "remove", document })}>
-                          <Icon name="trash" /> {t("remove-2")}
-                        </button>
+                          onClick={() => show({ kind: "remove", document })} iconStart={<Icon name="trash" />}>
+                          {t("remove-2")}
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </Table.Cell>
+                  </Table.Row>
                 ))}
               </SourceTable>
             </>
           )}
           {demo && (
-            <button className={`link ${styles.demoEntry}`} onClick={() => show({ kind: "upload" })}>
+            <Button variant="ghost" size="sm" className={styles.demoEntry} onClick={() => show({ kind: "upload" })}>
               {t("demo-only-try-sample-documents")}
-            </button>
+            </Button>
           )}
-        </section>
+        </div></Card>
         <SourceChecklist coverage={coverage} documents={documents} provided={city.providedSources} clima={clima}
           download={demo ? download : undefined}
           onRequest={(source) => show({ kind: "request", source })} />
         <nav className={styles.navigation} aria-label={t("step-navigation")}>
-          <button className="secondary" onClick={onExit}>{t("back-2")}</button>
+          <Button variant="secondary" onClick={onExit}>{t("back-2")}</Button>
         </nav>
       </main>
       {modal?.kind === "upload" && (
@@ -388,9 +389,9 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
               {clima && ` ${t("then-run-the-coverage-check")}`}
             </p>
             {!pending.length ? (
-              <button className={`secondary ${styles.dialogDrop}`} disabled={busy} onClick={() => fileInput.current?.click()}>
-                <Icon name="upload" /> {t("click-or-drag-to-upload-your-file")}
-              </button>
+              <Button variant="secondary" className={styles.dialogDrop} disabled={busy} onClick={() => fileInput.current?.click()} iconStart={<Icon name="upload" />}>
+                {t("click-or-drag-to-upload-your-file")}
+              </Button>
             ) : (
               <ul className={styles.pendingList}>
                 {pending.map((source) => (
@@ -403,15 +404,15 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                       <Tag status={sourceDetailsComplete(source.details) ? "ok" : "warn"}>
                         {sourceDetailsComplete(source.details) ? t("details-complete") : t("details-needed")}
                       </Tag>
-                      <button className="secondary" disabled={busy} aria-label={t("edit-details-for-2", { name: source.file.name })}
+                      <Button variant="secondary" size="sm" disabled={busy} aria-label={t("edit-details-for-2", { name: source.file.name })}
                         onClick={() => show({ kind: "details", source }) }
                       >
                         {t("edit-details")}
-                      </button>
-                      <button className={styles.iconButton} disabled={busy} aria-label={t("discard", { name: source.file.name })}
+                      </Button>
+                      <Button variant="ghost" size="sm" iconOnly disabled={busy} aria-label={t("discard", { name: source.file.name })}
                         onClick={() => setPending((previous) => previous.filter((item) => item.id !== source.id)) }>
                         <Icon name="trash" />
-                      </button>
+                      </Button>
                     </div>
                   </li>
                 ))}
@@ -421,29 +422,29 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
             {demo && (
               <div className={styles.demo}>
                 <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
-                <button className="secondary" disabled={busy || documents.length + pending.length >= MAX_SOURCE_DOCUMENTS}
+                <Button variant="secondary" disabled={busy || documents.length + pending.length >= MAX_SOURCE_DOCUMENTS}
                   onClick={() => {
                     const used = new Set([...documents.map((document) => document.file), ...pending.map((source) => source.file.name)]);
                     const capacity = MAX_SOURCE_DOCUMENTS - documents.length - pending.length;
                     selectFiles(demoFiles.filter(file => !used.has(file)).slice(0, Math.min(3, capacity)).map(createDemoSourceFile));
                   }}>
                   {t("use-demo-documents")}
-                </button>
+                </Button>
               </div>
             )}
             {pending.length > 0 && (
-              <button className="link" disabled={busy} onClick={() => fileInput.current?.click()}>{t("add-another-pdf")}</button>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>{t("add-another-pdf")}</Button>
             )}
             {error && (<p className={styles.error} role="alert">{error}</p>)}
             <div className="actions">
-              <button className="secondary" disabled={busy} onClick={() => { setPending([]); close(); }}>
+              <Button variant="secondary" disabled={busy} onClick={() => { setPending([]); close(); }}>
                 {t("cancel")}
-              </button>
-              <button className="primary"
+              </Button>
+              <Button variant="primary"
                 disabled={ busy || !pending.length || !pending.every((source) => sourceDetailsComplete(source.details)) }
                 onClick={addSources}>
                 {busy ? t("adding-sources") : t("add-sources")}
-              </button>
+              </Button>
             </div>
           </div>
         </Dialog>
@@ -461,10 +462,10 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
           </p>
           {error && (<p className={styles.error} role="alert">{error}</p>)}
           <div className="actions">
-            <button className="secondary" disabled={busy} onClick={close}>{t("cancel")}</button>
-            <button className={`primary ${styles.removeButton}`} disabled={busy} onClick={removeDocument}>
+            <Button variant="secondary" disabled={busy} onClick={close}>{t("cancel")}</Button>
+            <Button variant="destructive" disabled={busy} onClick={removeDocument}>
               {busy ? t("removing") : t("remove-document")}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

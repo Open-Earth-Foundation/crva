@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { Badge, Button, Checkbox, Radio, RadioGroup, Table, TextField } from "@open-earth-foundation/gds-react";
+import { useState, type ReactNode } from "react";
 import { sourceLabel, sourceOptions } from "@domain/sources";
 import type { AssessmentForm, Level } from "@domain/workflow";
 import { Citation, Evidence } from "../clima/suggestions";
 import { Dialog } from "../dialog";
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./fields.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -18,7 +20,7 @@ export function StepHeading({ title, lead, optional, action }: {
     <header className={styles.heading}>
       <div>
         <h1>{title}</h1>
-        {optional && (<p className="muted"><span className="tag">{t("optional")}</span> {t("raises-your-c40-assessment-level")}</p>)}
+        {optional && (<p className="muted"><Badge>{t("optional")}</Badge> {t("raises-your-c40-assessment-level")}</p>)}
         {lead && <p>{lead}</p>}
       </div>
       {action}
@@ -39,7 +41,7 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
         <div className={styles.references}>
           {hasSource ? (<>{t("source")}{linked ? <strong>{sourceLabel(form, source)}</strong> : item && <Citation item={item} />}</>) : (
             <>
-              <button type="button" className="link" onClick={() => form.go("sources")}>{t("upload-the-source")}</button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => form.go("sources")}>{t("upload-the-source")}</Button>
               <span>{t("or-choose-one-you-already-added")}</span>
             </>
           )}
@@ -50,7 +52,7 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
             <option value="">{t("choose-an-approved-source")}</option>
             {sourceOptions(form).map(({ id, label }) => (<option value={id} key={id}>{label}</option>))}
           </select>
-        ) : (<button type="button" className="link" onClick={() => setChoosing(true)}>{hasSource ? t("change") : t("choose")} ▾</button>)}
+        ) : (<Button type="button" variant="ghost" size="sm" onClick={() => setChoosing(true)}>{hasSource ? t("change") : t("choose")} ▾</Button>)}
       </div>
       {!hasSource && hint && <p>{t("usually-in")} {hint}</p>}
     </div>
@@ -62,15 +64,15 @@ export function ScaleGuide({ form }: { form: AssessmentForm }) {
   const [show, setShow] = useState(false);
   return (
     <>
-      <button type="button" className="link" onClick={() => setShow(true)}>{t("how-do-i-pick-a-scale")}</button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setShow(true)}>{t("how-do-i-pick-a-scale")}</Button>
       {show && (
         <Dialog title={t("how-do-i-pick-a-scale")} wide onClose={() => setShow(false)}>
           <p>{t("you-choose-every-level-pick-the-one-that")}</p>
-          <table>
-            <thead><tr><th>{t("level")}</th><th>{t("what-it-means")}</th></tr></thead>
-            <tbody>{form.taxonomy.levels.map((l) => (<tr key={l.id}><th scope="row">{l.label}</th><td>{l.description}</td></tr>))}</tbody>
-          </table>
-          <div className="actions"><button type="button" className="primary" onClick={() => setShow(false)}>{t("got-it")}</button></div>
+          <Table.Root>
+            <Table.Head><Table.Row><Table.HeaderCell>{t("level")}</Table.HeaderCell><Table.HeaderCell>{t("what-it-means")}</Table.HeaderCell></Table.Row></Table.Head>
+            <Table.Body>{form.taxonomy.levels.map((l) => (<Table.Row key={l.id}><Table.HeaderCell scope="row">{l.label}</Table.HeaderCell><Table.Cell>{l.description}</Table.Cell></Table.Row>))}</Table.Body>
+          </Table.Root>
+          <div className="actions"><Button type="button" variant="primary" onClick={() => setShow(false)}>{t("got-it")}</Button></div>
         </Dialog>
       )}
     </>
@@ -81,8 +83,6 @@ type LevelProps = FieldProps & { label: string; hint?: string; reasonKey?: strin
 
 export function LevelField({ form, name, label, hint, reasonKey, stacked, hideReason }: LevelProps) {
   const { t } = useTranslation("assessment");
-  const id = useId();
-
   const current = form.levels[name];
   const na = current?.value === "N/A";
   const note = reasonKey ?? `${name}_reason`;
@@ -92,30 +92,20 @@ export function LevelField({ form, name, label, hint, reasonKey, stacked, hideRe
     <div className={styles.level} data-stacked={stacked || undefined}>
       <div><strong>{label}</strong>{hint && <p className="muted">{hint}</p>}</div>
       <div className={styles.inputs}>
-        <div className={styles.scale} role="radiogroup" aria-label={label}>
-          {form.taxonomy.levels.map((l) => (
-            <label key={l.id}>
-              <input type="radio" name={id} disabled={na} value={l.id} checked={!na && current?.value === l.id}
-                onChange={() => update({ value: l.id, naReason: null })} />
-              <span>{l.label}</span>
-            </label>
-          ))}
-        </div>
-        <label className={styles.check}>
-          <input type="checkbox" checked={na} onChange={(event) => {
-              if (event.target.checked)
+        <RadioGroup className={styles.scale} label={<FieldLabel accessible={label} />} aria-label={label} disabled={na}
+          value={na ? "" : (current?.value ?? "")} onValueChange={(value) => update({ value: value as Level["value"], naReason: null })}>
+          {form.taxonomy.levels.map((l) => (<Radio key={l.id} value={l.id}>{l.label}</Radio>))}
+        </RadioGroup>
+        <Checkbox checked={na} onCheckedChange={(checked) => {
+              if (checked)
                 update({ value: "N/A", naReason: "", reason: null, confidence: null });
-              if (!event.target.checked && current?.value === "N/A") update({ value: "", naReason: null }); }} />{" "}
+              if (!checked && current?.value === "N/A") update({ value: "", naReason: null }); }}>
           {t("not-applicable")}
-        </label>
+        </Checkbox>
         {na ? (
-          <label>
-            {t("why-it-doesnt-apply")}
-            <input placeholder={t("short-reason")} required aria-label={t("why-it-doesnt-apply-2", { label })}
-              value={current?.naReason ?? ""}
-              onChange={(event) => { update({ value: "N/A", naReason: event.target.value, confidence: null, reason: null }); }}
-            />
-          </label>
+          <TextField label={<FieldLabel accessible={t("why-it-doesnt-apply-2", { label })}>{t("why-it-doesnt-apply")}</FieldLabel>}
+            placeholder={t("short-reason")} required value={current?.naReason ?? ""}
+            onChange={(event) => { update({ value: "N/A", naReason: event.target.value, confidence: null, reason: null }); }} />
         ) : (
           <>
             {!hideReason && (
@@ -124,16 +114,12 @@ export function LevelField({ form, name, label, hint, reasonKey, stacked, hideRe
                   form.set(note, event.target.value);
                   update({ reason: event.target.value }); }} />
             )}
-            <div className={styles.confidence} role="radiogroup" aria-label={t("confidence-in-this-answer", { label })}>
-              {t("confidence")}
+            <RadioGroup className={styles.confidence} label={t("confidence")} aria-label={t("confidence-in-this-answer", { label })}
+              value={current?.confidence ?? ""} onValueChange={(value) => update({ confidence: value as Level["confidence"] })}>
               {(["low", "medium", "high"] as const).map((value) => (
-                <label key={value}>
-                  <input type="radio" name={id + "-confidence"} checked={current?.confidence === value}
-                    onChange={() => update({ confidence: value })} />
-                  <span>{t(`confidence-${value}`)}</span>
-                </label>
+                <Radio key={value} value={value}>{t(`confidence-${value}`)}</Radio>
               ))}
-            </div>
+            </RadioGroup>
             <Evidence form={form} name={name} />
           </>
         )}

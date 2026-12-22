@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert } from "@open-earth-foundation/gds-react";
+import { Alert, Badge, Button, Card } from "@open-earth-foundation/gds-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -57,9 +57,9 @@ export function CrvaHub({ cityId }: { cityId: string }) {
     <AppFrame home={hubPath(cityId)}>
       <div className={styles.hub}>
         <nav aria-label={t("breadcrumb")}>
-          <button className="link" onClick={() => setDialog("city")}>
+          <Button variant="ghost" size="sm" onClick={() => setDialog("city")}>
             ← {t("breadcrumb-city")}
-          </button>{" "}
+          </Button>{" "}
           / {t("breadcrumb-crva")}
         </nav>
         <header className={styles.intro}><h1>{t("hub-title")}</h1><p>{t("hub-subtitle")}</p></header>
@@ -67,10 +67,10 @@ export function CrvaHub({ cityId }: { cityId: string }) {
           <h2>{t("what-you-do")}</h2>
           <ol className={styles.overview}>
             {intro.map(({ name, details }, i) => (
-              <li className="field-card" key={i}>
+              <li key={i}><Card><div className="stack">
                 <div className={styles.stage}><span>{i + 1}</span><strong>{name}</strong></div>
                 <p className="muted">{details}</p>
-              </li>
+              </div></Card></li>
             ))}
           </ol>
         </section>
@@ -79,14 +79,14 @@ export function CrvaHub({ cityId }: { cityId: string }) {
           {crvas.isPending && <p role="status">{t("loading")}</p>}
           {crvas.isError && (
             <Alert kind="critical" title={t("load-error")}
-              action={<button className="secondary" onClick={() => crvas.refetch()}>{t("try-again")}</button>} />
+              action={<Button variant="secondary" onClick={() => crvas.refetch()}>{t("try-again")}</Button>} />
           )}
           {crvas.data?.slice().reverse()
             .map((assessment) => (
               <CrvaCard key={assessment.id} cityId={cityId} crva={assessment} onRemove={() => setDialog(assessment)} />
             ))}
           <div className={styles.empty}>
-            <button className="primary" onClick={() => setDialog("method")}><span aria-hidden>+</span> {t("start-new-crva")}</button>
+            <Button variant="primary" onClick={() => setDialog("method")}><span aria-hidden>+</span> {t("start-new-crva")}</Button>
             {crvas.data?.length === 0 && <span className="muted">{t("hub-empty-title")}</span>}
           </div>
         </section>
@@ -97,18 +97,18 @@ export function CrvaHub({ cityId }: { cityId: string }) {
       {dialog === "city" && (
         <Dialog title={city} onClose={close}>
           <p>{t("dashboard-integration")}</p>
-          <button className="primary" onClick={close}>{t("back-to-hub")}</button>
+          <Button variant="primary" onClick={close}>{t("back-to-hub")}</Button>
         </Dialog>
       )}
       {dialog && typeof dialog === "object" && (
         <Dialog title={t("delete-title")} onClose={close}>
           <p>{t("delete-confirm", { title: dialog.title })}</p>
-          {remove.isError && (<p role="alert" className="notice">{t("delete-error")}</p>)}
+          {remove.isError && (<Alert kind="critical" title={t("delete-error")} />)}
           <div className="actions">
-            <button className="secondary" disabled={remove.isPending} onClick={close}>{t("cancel")}</button>
-            <button className={`primary ${styles.danger}`} disabled={remove.isPending} onClick={() => remove.mutate(dialog.id)}>
+            <Button variant="secondary" disabled={remove.isPending} onClick={close}>{t("cancel")}</Button>
+            <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(dialog.id)}>
               {t("delete-confirm-button")}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -128,12 +128,12 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
   const done = progress.reduce((n, p) => n + p.done, 0);
   const url = assessmentPath(cityId, crva.id);
   return (
-    <article className="field-card">
+    <article><Card><div className="stack">
       <div className="field-title">
         <div>
           <div className={styles.stage}>
             <strong>{crva.title}</strong>
-            <span className="tag" data-tone={draft ? undefined : "good"}>{t(`status-${crva.status}`)}</span>
+            <Badge kind={draft ? undefined : "good"}>{t(`status-${crva.status}`)}</Badge>
           </div>
           <p className="muted">
             <span>{t(`mode-${assessmentMode(crva)}`)}</span> ·{" "}
@@ -141,10 +141,10 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
           </p>
         </div>
         <div className="actions">
-          {draft && (<button className="secondary" onClick={onRemove}>{t("delete")}</button>)}
-          <a className="primary" href={url}>
+          {draft && (<Button variant="secondary" onClick={onRemove}>{t("delete")}</Button>)}
+          <Button variant="primary" nativeButton={false} render={<a href={url} />}>
             {draft ? t("continue") : t("open-results")} →
-          </a>
+          </Button>
         </div>
       </div>
       <div className="field-title"><strong>{t("required-steps")}</strong><span>{t("done-count", { done, total })}</span></div>
@@ -157,8 +157,8 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
       <details>
         <summary>{t("about-assessment")}</summary>
         <p>{t("assessment-dates", { created: crva.createdAt.slice(0, 10), next: Number(crva.createdAt.slice(0, 4)) + 5 })}</p>
-        {crva.status !== "ready_to_report" && (<a className="link" href={url + "?step=sources"}>{t("manage-sources")} →</a>)}
+        {crva.status !== "ready_to_report" && (<Button variant="ghost" size="sm" nativeButton={false} render={<a href={url + "?step=sources"} />}>{t("manage-sources")} →</Button>)}
       </details>
-    </article>
+    </div></Card></article>
   );
 }
