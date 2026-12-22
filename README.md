@@ -16,7 +16,7 @@ Use fictional documents only. The API accepts a development token and keeps stat
 
 ## Run locally
 
-From the repository root, use Python 3.12+, uv and Node 22+. Start the API in one terminal.
+From the repository root, use Python 3.12+, uv and Node 24+. Start the API in one terminal.
 
 ```bash
 uv run --directory backend --locked uvicorn app.main:app --host 127.0.0.1 --port 8082
