@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Badge, Button, Table } from "@open-earth-foundation/gds-react";
+import { Alert, Badge, Button, Card, Table } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { Dialog } from "@/components/dialog";
@@ -147,7 +147,7 @@ export function Dashboard(props: ResultProps) {
         </div>
         <div className={styles.versionList}>
           {form.versions.map((saved, index) => (
-            <article className={styles.card} key={saved.version}>
+            <article key={saved.version}><Card><div className="stack">
               <div className={styles.sectionHead}>
                 <div className={styles.actions}>
                   <b>{t("version")} {saved.version}</b>
@@ -169,7 +169,7 @@ export function Dashboard(props: ResultProps) {
                   {version.version === saved.version ? t("selected") : t("view-version")}
                 </Button>
               </div>
-            </article>
+            </div></Card></article>
           ))}
         </div>
       </section>
@@ -181,15 +181,15 @@ export function Dashboard(props: ResultProps) {
             [groups.length, t("groups"), t("vulnerable-groups")],
             [priorities.length, t("priority-risks-2"), t("from-key-risks", { keyRisksCount: form.keyRisks.length })],
           ].map(([count, label, caption]) => (
-            <article className={styles.card} key={label}>
+            <Card key={label}><div className={`stack ${styles.count}`}>
               <strong className={styles.big}>{count}</strong>
               <b>{label}</b>
               <span className={styles.small}>{caption}</span>
-            </article>
+            </div></Card>
           ))}
         </div>
         <div className={styles.readiness}>
-          <article className={styles.card}>
+          <Card><div className={`stack ${styles.action}`}>
             <span className={styles.kicker}>{t("gcom-reporting")}</span>
             <b>{outdated ? t("generate-a-new-version") : progress.ready ? t("ready-to-report-2") : t("not-ready-yet")}</b>
             <p className={styles.small}>
@@ -201,21 +201,21 @@ export function Dashboard(props: ResultProps) {
               onClick={() => form.go(progress.ready ? "gcom" : "review")}>
               {progress.ready ? t("report-to-gcom") : t("see-whats-missing")}
             </Button>
-          </article>
-          <article className={styles.card}>
+          </div></Card>
+          <Card><div className={`stack ${styles.action}`}>
             <span className={styles.kicker}>{t("c40-guideline")}</span>
             <b>{addedSupporting} {t("of")} {supporting.length} {t("tracked-supporting-inputs")}</b>
             <p className={styles.small}>{t("supporting-and-context-inputs-strengthen-the-written-assessment")}</p>
             <Button variant="secondary" onClick={() => jump("improve")}>{t("see-whats-missing-2")}</Button>
-          </article>
-          <article className={styles.card}>
+          </div></Card>
+          <Card><div className={`stack ${styles.action}`}>
             <span className={styles.kicker}>{t("next-module")}</span>
             <b>{t("prioritise-actions")}</b>
             <p className={styles.small}>
               {t("prepare-your")} {priorities.length} {t("priority-risks-for-the-high-impact-action-prioritizer")}
             </p>
             <Button variant="secondary" onClick={() => setDialog("hiap")}>{t("open-hiap")}</Button>
-          </article>
+          </div></Card>
         </div>
       </section>
       <section className={styles.section} id="results-matrix">
@@ -224,15 +224,15 @@ export function Dashboard(props: ResultProps) {
           <YearSwitch future={futureMatrix} onChange={setFutureMatrix} label={t("risk-matrix-2")} />
         </div>
         <div className={styles.matrixPair}>
-          <div className={styles.card}>
+          <Card><div className="stack">
             <RiskMatrix form={form} future={futureMatrix} selectedId={selected} onSelect={setSelectedRiskId} />
-          </div>
-          <div className={styles.card}><RiskDetail form={form} selectedId={selected} future={futureMatrix} /></div>
+          </div></Card>
+          <Card><div className="stack"><RiskDetail form={form} selectedId={selected} future={futureMatrix} /></div></Card>
         </div>
       </section>
       <section className={styles.section} id="results-city">
         <h2>{t("city-context")}</h2>
-        <div className={styles.card}>
+        <Card><div className="stack">
           <span className={styles.kicker}>{t("population")}</span>
           <p><b>{displayNumber(population?.value, t("people"))}</b> {population && (population.year ? t("census-provided-by-oef", { year: population.year }) : t("provided-by-oef"))}</p>
           <p className={styles.small}>{t("women")} {displayNumber(gender.women, "%")} {t("men")} {displayNumber(gender.men, "%")}</p>
@@ -241,8 +241,8 @@ export function Dashboard(props: ResultProps) {
             {displayNumber(life.men)})
           </p>
           <SourceLabel form={form} name={areaKey(form, "a22", "gender")} />
-        </div>
-        <div className={styles.card}>
+        </div></Card>
+        <Card><div className="stack">
           <span className={styles.kicker}>{sectors.length} {t("sectors-2")} {contextSectors(form).length} {t("key-sectors")}</span>
           {contextSectors(form).map((selected) => (
             <p className={styles.small} key={selected.keySector}>
@@ -254,17 +254,17 @@ export function Dashboard(props: ResultProps) {
             </p>
           ))}
           {!sectors.length && <p className={styles.small}>{t("no-sectors-selected")}</p>}
-        </div>
-        <div className={styles.card}>
+        </div></Card>
+        <Card><div className="stack">
           <span className={styles.kicker}>{t("vulnerable-groups-2")} {groups.length}</span>
           {groups.map((group) => (<p key={group.id} className={styles.small}>{group.label}</p>))}
           {!groups.length && <p className={styles.small}>{t("no-vulnerable-groups-selected")}</p>}
-        </div>
+        </div></Card>
       </section>
       <section className={styles.section} id="results-population">
         <h2>{t("population-profile")}</h2>
         <div className={styles.twoColumns}>
-          <div className={styles.card}>
+          <Card><div className="stack">
             <h3>{t("gender")}</h3>
             <GenderChart data={[
                 { label: t("women"), value: resultNumber(gender.women) },
@@ -273,15 +273,15 @@ export function Dashboard(props: ResultProps) {
                   label: t("other"), value: resultNumber(gender.otherOrNotReported),
                   displayValue: resultBoundedValue(gender.otherOrNotReported),
                 }]} />
-          </div>
-          <div className={styles.card}>
+          </div></Card>
+          <Card><div className="stack">
             <h3>{t("life-expectancy-2")}</h3>
             <BarChart label={t("life-expectancy-in-years")} unit={t("years")}
               data={[{ label: t("women"), value: resultNumber(life.women) }, { label: t("men-3"), value: resultNumber(life.men) }]}
             />
-          </div>
+          </div></Card>
         </div>
-        <div className={styles.card}>
+        <Card><div className="stack">
           <div className={styles.sectionHead}>
             <h3>{t("age")}</h3>
             <span className={styles.small}>{age.year ? t("census-year", { year: age.year }) : t("year-not-provided")}</span>
@@ -295,7 +295,7 @@ export function Dashboard(props: ResultProps) {
               {displayNumber(age.bands?.find((band) => band.band === chartSelection)?.percent, t("of-residents"))}
             </p>
           )}
-        </div>
+        </div></Card>
       </section>
       <section className={styles.section} id="results-priorities">
         <h2>{t("priority-risks")}</h2>
@@ -328,7 +328,7 @@ export function Dashboard(props: ResultProps) {
           <span className={styles.small}>{t("low-medium-and-high-scenarios")}</span>
         </div>
         <div className={styles.twoColumns}>
-          <div className={styles.card}>
+          <Card><div className="stack">
             <span className={styles.kicker}>{t("temperature")}</span>
             <p>
               <b>{displayNumber(form.value(areaKey(form, "b11", "temperature_average"), null), " °C")}</b>{" "}
@@ -337,8 +337,8 @@ export function Dashboard(props: ResultProps) {
             <BarChart label={t("very-hot-days-a-year-today-and-in")} data={heat} />
             <p className={styles.small}>{t("very-hot-days-a-year-2050-by-scenario")}</p>
             <SourceLabel form={form} name="b21.medium.temperature_change" />
-          </div>
-          <div className={styles.card}>
+          </div></Card>
+          <Card><div className="stack">
             <span className={styles.kicker}>{t("rainfall")}</span>
             <p>
               <b>{displayNumber(form.value(areaKey(form, "b11", "rainfall_year"), null), t("mm"))}</b>{" "}
@@ -347,7 +347,7 @@ export function Dashboard(props: ResultProps) {
             <BarChart label={t("change-in-yearly-rainfall-by-2050-by-scenario")} unit="%" data={rain} />
             <p className={styles.small}>{t("change-in-yearly-rain-by-2050-by-scenario")}</p>
             <SourceLabel form={form} name="b21.medium.rainfall_change" />
-          </div>
+          </div></Card>
         </div>
       </section>
       <section className={styles.section} id="results-hazards">
@@ -377,7 +377,7 @@ export function Dashboard(props: ResultProps) {
         <h2>{t("ability-to-adapt")}</h2>
         <div className={styles.twoColumns}>
           {(["helps", "holds"] as const).map((effect) => (
-            <div className={styles.card} key={effect}>
+            <Card key={effect}><div className="stack">
               <div className={styles.sectionHead}>
                 <h3>{effect === "helps" ? t("helps-the-city-adapt") : t("holds-the-city-back")}</h3>
                 <span className={styles.small}>{effect === "helps" ? t("helps") : t("holds-back")} {t("by-strength")}</span>
@@ -407,14 +407,14 @@ export function Dashboard(props: ResultProps) {
               {!form.adaptiveFactors.some((factor) => factor.effect === effect) && (
                 <p className={styles.empty}>{t("no-factors-added")}</p>
               )}
-            </div>
+            </div></Card>
           ))}
         </div>
-        <div className={styles.card}>
+        <Card><div className="stack">
           <span className={styles.kicker}>{t("by-category")}</span>
           <div className={styles.categoryGrid}>
             {form.taxonomy.factorCategories.map((category) => (
-              <div className={styles.softCard} key={category.id}>
+              <Card key={category.id}><div className="stack">
                 <b>{category.label}</b>
                 {form.adaptiveFactors.filter((factor) => factor.categoryId === category.id)
                   .map((factor) => (
@@ -426,10 +426,10 @@ export function Dashboard(props: ResultProps) {
                 {!form.adaptiveFactors.some((factor) => factor.categoryId === category.id) && (
                   <p className={styles.small}>{t("no-factors-added-2")}</p>
                 )}
-              </div>
+              </div></Card>
             ))}
           </div>
-        </div>
+        </div></Card>
       </section>
       {notApplicable.length > 0 && (
         <section className={styles.section}>

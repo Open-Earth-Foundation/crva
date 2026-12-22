@@ -38,7 +38,7 @@ body { margin: 0; background: var(--gds-color-surface-subtle); color: var(--gds-
 /* Small ghost buttons sit inside text and table cells: line their label up with it. */
 .gds-button[data-variant="ghost"][data-size="sm"]:not([data-icon-only]) { padding-inline: 8px; margin-inline: -8px; text-align: start; }
 .gds-badge { height: auto; min-height: var(--gds-size-icon-lg); border-radius: var(--gds-radius-container); }
-.gds-button__label, .gds-badge__label { max-width: none; white-space: normal; }
+.gds-button__label, .gds-badge__label { max-width: none; white-space: normal; overflow-wrap: break-word; }
 /* An sr-only field label must not leave the gap of a visible one. */
 .gds-text-field__label:has(> .sr-only:only-child), .gds-radio-group__legend:has(> .sr-only:only-child) { position: absolute; }
 :where(.gds-text-field) { min-width: 0; position: relative; align-content: start; grid-template-columns: minmax(0, 1fr); }

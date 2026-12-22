@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@open-earth-foundation/gds-react";
+import { Badge, Card } from "@open-earth-foundation/gds-react";
 import { climateHazards, climateReceptors, impactBase } from "@domain/climate-model";
 import {
   dashboardHazards, dashboardRiskEntries, resultBand, resultLevelLabel, resultLevelRank,
@@ -165,7 +165,7 @@ export function HazardSummary({ form }: { form: AssessmentForm }) {
   return (
     <div className={styles.hazardCards}>
       {hazards.map((hazard) => (
-        <article className={styles.card} key={hazard.id}>
+        <article key={hazard.id}><Card><div className="stack">
           <h3>{hazard.label}</h3>
           <p className={styles.small}>
             {futureIds.has(hazard.id) ? timescale(hazard.id) : t("not-assessed-in-2050")}
@@ -207,7 +207,7 @@ export function HazardSummary({ form }: { form: AssessmentForm }) {
                 }),
               )}
           </details>
-        </article>
+        </div></Card></article>
       ))}
     </div>
   );
