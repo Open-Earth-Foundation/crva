@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@open-earth-foundation/gds-react";
 import {
   dashboardRiskEntries, resultLevelLabel, resultLevelRank, resultNumber, resultReason, resultRiskNames, resultText,
 } from "@domain/results-model";
@@ -22,12 +23,12 @@ export function YearSwitch({ future, onChange, label }: { future: boolean; onCha
   const { t } = useTranslation("results");
   return (
     <div className={styles.yearSwitch} role="group" aria-label={t("today-or-2050", { label })}>
-      <button type="button" className={future ? "secondary" : "primary"} aria-pressed={!future} onClick={() => onChange(false)}>
+      <Button type="button" variant={future ? "secondary" : "primary"} aria-pressed={!future} onClick={() => onChange(false)}>
         {t("today-2")}
-      </button>
-      <button type="button" className={future ? "primary" : "secondary"} aria-pressed={future} onClick={() => onChange(true)}>
+      </Button>
+      <Button type="button" variant={future ? "primary" : "secondary"} aria-pressed={future} onClick={() => onChange(true)}>
         {t("year-2050")}
-      </button>
+      </Button>
     </div>
   );
 }

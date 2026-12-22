@@ -1,3 +1,4 @@
+import { Badge, Button, Card, Table } from "@open-earth-foundation/gds-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { BarChart, HazardSummary, ImpactHeatmap, RiskMatrix } from "@/components/results/charts";
@@ -154,16 +155,16 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
           </figure>
           <figure className={styles.figure}>
             <div className={styles.pair}>
-              <div className="field-card">
+              <Card><div className="stack">
                 <h3>{t("temperature")}</h3>
                 <p className="muted">{t("very-hot-days-a-year-today-and-2050")}</p>
                 <BarChart label={t("very-hot-days-a-year-today-and-in")} data={heat} />
-              </div>
-              <div className="field-card">
+              </div></Card>
+              <Card><div className="stack">
                 <h3>{t("rainfall")}</h3>
                 <p className="muted">{t("change-in-yearly-rainfall-by-2050")}</p>
                 <BarChart label={t("change-in-yearly-rainfall-by-2050")} unit="%" data={rain} />
-              </div>
+              </div></Card>
             </div>
             <figcaption>{t("figure-3-climate-today-and-in-2050-by")}</figcaption>
           </figure>
@@ -211,18 +212,18 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
         <Section index={5}>
           <div className={styles.pair}>
             {(["helps", "holds"] as const).map((effect) => (
-              <div className="field-card" key={effect}>
+              <Card key={effect}><div className="stack">
                 <h3>{effect === "helps" ? t("what-helps-the-city-adapt") : t("what-holds-the-city-back")}</h3>
                 {form.adaptiveFactors.filter((factor) => factor.effect === effect)
                   .map((factor) => (
                     <div className={styles.line} key={factor.id}>
                       <strong>{factor.name}</strong>
                       <p>{text(`d1.${factor.id}.description`) || t("no-description-added")}</p>
-                      <span className="tag">{reportLevel(form, `d1.${factor.id}.strength`)}</span>
+                      <Badge>{reportLevel(form, `d1.${factor.id}.strength`)}</Badge>
                     </div>
                   ))}
                 {!form.adaptiveFactors.some((factor) => factor.effect === effect) && (<p className="muted">{t("no-factors-added")}</p>)}
-              </div>
+              </div></Card>
             ))}
           </div>
         </Section>
@@ -284,8 +285,8 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
         <Section index={9}>
           <p>{t("the-citys-priority-risks-are-the-starting-point")}</p>
           <div className={`${styles.row} ${styles.noPrint}`}>
-            <button className="primary" onClick={onActionPlan}>{t("prepare-priority-risks-for-action-planning")}</button>
-            <button className="secondary" onClick={() => form.go("dash")}>{t("back-to-dashboard-view")}</button>
+            <Button variant="primary" onClick={onActionPlan}>{t("prepare-priority-risks-for-action-planning")}</Button>
+            <Button variant="secondary" onClick={() => form.go("dash")}>{t("back-to-dashboard-view")}</Button>
           </div>
         </Section>
       </article>
@@ -297,21 +298,21 @@ export function FactorTable({ form }: { form: AssessmentForm }) {
   const { t } = useTranslation("report");
   return (
     <ReportTable label={t("adaptive-capacity-factors")}>
-      <table>
-        <thead><tr>
-          {["gcom-factor", "your-factor", "effect", "how-much"].map(key => <th scope="col" key={key}>{t(key)}</th>)}
-        </tr></thead>
-        <tbody>
+      <Table.Root>
+        <Table.Head><Table.Row>
+          {["gcom-factor", "your-factor", "effect", "how-much"].map(key => <Table.HeaderCell scope="col" key={key}>{t(key)}</Table.HeaderCell>)}
+        </Table.Row></Table.Head>
+        <Table.Body>
           {form.adaptiveFactors.map((factor) => (
-            <tr key={factor.id}>
-              <td>{form.taxonomy.factorCategories.find((category) => category.id === factor.categoryId)?.label ?? factor.categoryId}</td>
-              <td><strong>{factor.name}</strong></td>
-              <td>{factor.effect === "holds" ? t("challenges") : t("helps")}</td>
-              <td>{reportLevel(form, `d1.${factor.id}.strength`)}</td>
-            </tr>
+            <Table.Row key={factor.id}>
+              <Table.Cell>{form.taxonomy.factorCategories.find((category) => category.id === factor.categoryId)?.label ?? factor.categoryId}</Table.Cell>
+              <Table.Cell><strong>{factor.name}</strong></Table.Cell>
+              <Table.Cell>{factor.effect === "holds" ? t("challenges") : t("helps")}</Table.Cell>
+              <Table.Cell>{reportLevel(form, `d1.${factor.id}.strength`)}</Table.Cell>
+            </Table.Row>
           ))}
-        </tbody>
-      </table>
+        </Table.Body>
+      </Table.Root>
       {!form.adaptiveFactors.length && <p className="muted">{t("no-adaptive-capacity-factors-have-been-added")}</p>}
     </ReportTable>
   );

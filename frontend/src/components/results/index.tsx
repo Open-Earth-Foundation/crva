@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Badge, Button, Table } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { Dialog } from "@/components/dialog";
@@ -72,7 +73,7 @@ export function Dashboard(props: ResultProps) {
     }, 0);
   };
   const edit = (step: Step, label = t("review")) => (
-    <button type="button" className="link" disabled={readOnly} onClick={() => form.go(step)}>{label}</button>
+    <Button type="button" variant="ghost" size="sm" disabled={readOnly} onClick={() => form.go(step)}>{label}</Button>
   );
 
   return (
@@ -80,9 +81,9 @@ export function Dashboard(props: ResultProps) {
       <SourceUpdateNotice {...props} />
       <header className={styles.dashboardHead}>
         <div className={styles.titleRow}>
-          <button className={`secondary ${styles.contentsButton}`} aria-label={t("contents")} onClick={() => setDialog("contents")}>
+          <Button variant="secondary" iconOnly aria-label={t("contents")} onClick={() => setDialog("contents")}>
             ☷
-          </button>
+          </Button>
           <div>
             <h1>{form.crva.title} {t("results")}</h1>
             <p className={styles.small}>
@@ -92,29 +93,27 @@ export function Dashboard(props: ResultProps) {
           </div>
         </div>
         <div className={styles.actions}>
-          <button className="secondary" onClick={() => { setCopyState(""); setDialog("share"); }}>{t("share")}</button>
-          <button className={`secondary ${styles.reportButton}`} onClick={() => form.go("report")}>{t("view-report")}</button>
-          <button className="primary" disabled={outdated || (!progress.ready && form.crva.status !== "ready_to_report")}
+          <Button variant="secondary" onClick={() => { setCopyState(""); setDialog("share"); }}>{t("share")}</Button>
+          <Button variant="secondary" onClick={() => form.go("report")}>{t("view-report")}</Button>
+          <Button variant="primary" disabled={outdated || (!progress.ready && form.crva.status !== "ready_to_report")}
             title={!progress.ready ? t("finish-and-confirm-every-required-item-before-reporting") : undefined}
             onClick={() => form.go("gcom")}>
             {t("report-to-gcom")}
-          </button>
+          </Button>
           <details className={styles.exportMenu}>
-            <summary className="secondary">{t("download")}</summary>
+            <summary className="button-look">{t("download")}</summary>
             <div>
-              <button className="link" onClick={() => exports("json")}>{t("assessment-data-json")}</button>
-              <button className="link" onClick={() => exports("csv")}>{t("levels-and-reasons-csv")}</button>
-              <button className="link" onClick={() => window.print()}>{t("print-save-pdf")}</button>
+              <Button variant="ghost" size="sm" onClick={() => exports("json")}>{t("assessment-data-json")}</Button>
+              <Button variant="ghost" size="sm" onClick={() => exports("csv")}>{t("levels-and-reasons-csv")}</Button>
+              <Button variant="ghost" size="sm" onClick={() => window.print()}>{t("print-save-pdf")}</Button>
             </div>
           </details>
         </div>
       </header>
       {(!current || readOnly) && (
-        <p className="notice">
-          {!current
+        <Alert kind="warning" role="note" title={!current
             ? t("viewing-saved-version-this-snapshot-is-read-only", { version: version.version })
-            : t("this-version-is-ready-to-report-and-is")}
-        </p>
+            : t("this-version-is-ready-to-report-and-is")} />
       )}
       {exportMessage && (<p className={styles.small} role="status">{exportMessage}</p>)}
       <section className={styles.section} id="results-about">
@@ -152,9 +151,9 @@ export function Dashboard(props: ResultProps) {
               <div className={styles.sectionHead}>
                 <div className={styles.actions}>
                   <b>{t("version")} {saved.version}</b>
-                  {index === 0 && <span className="tag">{t("current")}</span>}
-                  {saved.readyAt && (<span className="tag" data-tone="good">{t("ready-to-report")}</span>)}
-                  {version.version === saved.version && <span className="tag">{t("viewing")}</span>}
+                  {index === 0 && <Badge>{t("current")}</Badge>}
+                  {saved.readyAt && (<Badge kind="good">{t("ready-to-report")}</Badge>)}
+                  {version.version === saved.version && <Badge>{t("viewing")}</Badge>}
                 </div>
                 <span className={styles.small}>
                   {new Date(saved.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
@@ -166,9 +165,9 @@ export function Dashboard(props: ResultProps) {
                     ? t("marked-ready-to-report-no-submission-has-been")
                     : t("generated-assessment-snapshot", { value1: saved.unconfirmed.length ? t("unconfirmed-answers", { count: saved.unconfirmed.length }) : "" })}
                 </p>
-                <button className="link" disabled={version.version === saved.version} onClick={() => selectVersion(saved.version)}>
+                <Button variant="ghost" size="sm" disabled={version.version === saved.version} onClick={() => selectVersion(saved.version)}>
                   {version.version === saved.version ? t("selected") : t("view-version")}
-                </button>
+                </Button>
               </div>
             </article>
           ))}
@@ -198,16 +197,16 @@ export function Dashboard(props: ResultProps) {
                 ? t("core-inputs-are-complete-and-confirmed-review-the")
                 : t("required-steps-and-answer-confirmations-need-attention-you", { missingCount: progress.missing.length, unconfirmedCount: progress.unconfirmed.length })}
             </p>
-            <button className="secondary" disabled={outdated || (readOnly && !progress.ready)}
+            <Button variant="secondary" disabled={outdated || (readOnly && !progress.ready)}
               onClick={() => form.go(progress.ready ? "gcom" : "review")}>
               {progress.ready ? t("report-to-gcom") : t("see-whats-missing")}
-            </button>
+            </Button>
           </article>
           <article className={styles.card}>
             <span className={styles.kicker}>{t("c40-guideline")}</span>
             <b>{addedSupporting} {t("of")} {supporting.length} {t("tracked-supporting-inputs")}</b>
             <p className={styles.small}>{t("supporting-and-context-inputs-strengthen-the-written-assessment")}</p>
-            <button className="secondary" onClick={() => jump("improve")}>{t("see-whats-missing-2")}</button>
+            <Button variant="secondary" onClick={() => jump("improve")}>{t("see-whats-missing-2")}</Button>
           </article>
           <article className={styles.card}>
             <span className={styles.kicker}>{t("next-module")}</span>
@@ -215,7 +214,7 @@ export function Dashboard(props: ResultProps) {
             <p className={styles.small}>
               {t("prepare-your")} {priorities.length} {t("priority-risks-for-the-high-impact-action-prioritizer")}
             </p>
-            <button className="secondary" onClick={() => setDialog("hiap")}>{t("open-hiap")}</button>
+            <Button variant="secondary" onClick={() => setDialog("hiap")}>{t("open-hiap")}</Button>
           </article>
         </div>
       </section>
@@ -301,25 +300,25 @@ export function Dashboard(props: ResultProps) {
       <section className={styles.section} id="results-priorities">
         <h2>{t("priority-risks")}</h2>
         <div className={styles.tableScroll}>
-          <table>
-            <thead>
-              <tr><th>#</th><th>{t("risk")}</th><th>{t("today-2")}</th><th>{t("in-2050-2")}</th><th>{t("why-it-matters")}</th></tr>
-            </thead>
-            <tbody>
+          <Table.Root>
+            <Table.Head>
+              <Table.Row><Table.HeaderCell>#</Table.HeaderCell><Table.HeaderCell>{t("risk")}</Table.HeaderCell><Table.HeaderCell>{t("today-2")}</Table.HeaderCell><Table.HeaderCell>{t("in-2050-2")}</Table.HeaderCell><Table.HeaderCell>{t("why-it-matters")}</Table.HeaderCell></Table.Row>
+            </Table.Head>
+            <Table.Body>
               {priorities.map((risk, index) => {
                 const names = resultRiskNames(form, risk);
                 return (
-                  <tr key={risk.id}>
-                    <td>{index + 1}</td>
-                    <td><b>{risk.name}</b><div className={styles.small}>{names.hazard} → {names.receptors.join(" · ")}</div></td>
-                    <td><LevelPill form={form} value={form.levels[`e1.${risk.id}.today`]?.value} /></td>
-                    <td><LevelPill form={form} value={form.levels[`e1.${risk.id}.in_2050`]?.value} /></td>
-                    <td>{resultText(form, `e2.${risk.id}.why_it_matters`, t("no-reason-given"))}</td>
-                  </tr>
+                  <Table.Row key={risk.id}>
+                    <Table.Cell>{index + 1}</Table.Cell>
+                    <Table.Cell><b>{risk.name}</b><div className={styles.small}>{names.hazard} → {names.receptors.join(" · ")}</div></Table.Cell>
+                    <Table.Cell><LevelPill form={form} value={form.levels[`e1.${risk.id}.today`]?.value} /></Table.Cell>
+                    <Table.Cell><LevelPill form={form} value={form.levels[`e1.${risk.id}.in_2050`]?.value} /></Table.Cell>
+                    <Table.Cell>{resultText(form, `e2.${risk.id}.why_it_matters`, t("no-reason-given"))}</Table.Cell>
+                  </Table.Row>
                 );
               })}
-            </tbody>
-          </table>
+            </Table.Body>
+          </Table.Root>
         </div>
         {!priorities.length && (<p className={styles.empty}>{t("no-priority-risks-selected-choose-and-order-them")}</p>)}
       </section>
@@ -393,9 +392,9 @@ export function Dashboard(props: ResultProps) {
                   <article className={styles.factor} key={factor.id}>
                     <div className={styles.sectionHead}>
                       <b>{factor.name}</b>
-                      <span className="tag">
+                      <Badge>
                         {form.taxonomy.factorCategories.find((category) => category.id === factor.categoryId)?.label ?? factor.categoryId}
-                      </span>
+                      </Badge>
                     </div>
                     <div className={styles.actions}>
                       <LevelMeter form={form} value={form.levels[`d1.${factor.id}.strength`]?.value} label={t("strength", { name: factor.name })} />
@@ -451,48 +450,47 @@ export function Dashboard(props: ResultProps) {
           <div className={styles.improvementBody}>
             <p className={styles.small}>{t("the-assessment-keeps-the-original-wording-and-its")}</p>
             <div className={styles.tableScroll}>
-              <table>
-                <thead>
-                  <tr>
-                    <th>{t("term-in-your-sources")}</th>
-                    <th>{t("where-it-appears")}</th>
-                    <th>{t("ipcc-term")}</th>
-                    <th>{t("kind")}</th>
-                    <th>{t("status")}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table.Root>
+                <Table.Head>
+                  <Table.Row>
+                    <Table.HeaderCell>{t("term-in-your-sources")}</Table.HeaderCell>
+                    <Table.HeaderCell>{t("where-it-appears")}</Table.HeaderCell>
+                    <Table.HeaderCell>{t("ipcc-term")}</Table.HeaderCell>
+                    <Table.HeaderCell>{t("kind")}</Table.HeaderCell>
+                    <Table.HeaderCell>{t("status")}</Table.HeaderCell>
+                  </Table.Row>
+                </Table.Head>
+                <Table.Body>
                   {form.terms.mappings.map((mapping, index) => (
-                    <tr key={`${mapping.term}-${index}`}>
-                      <td>{mapping.term}</td>
-                      <td>
+                    <Table.Row key={`${mapping.term}-${index}`}>
+                      <Table.Cell>{mapping.term}</Table.Cell>
+                      <Table.Cell>
                         {form.documents.find((document) => document.documentId === mapping.where.documentId)
                           ?.details.title ||
                           (mapping.where.documentId ? t("source-document") : t("added-by-the-city"))}
                         {mapping.where.page ? ` · p. ${mapping.where.page}` : ""}
-                      </td>
-                      <td>
+                      </Table.Cell>
+                      <Table.Cell>
                         {form.taxonomy.ipccTerms.find((term) => term.id === mapping.ipccTerm)?.label || mapping.ipccTerm ||
                           t("needs-your-choice")}
-                      </td>
-                      <td>{mapping.kind === "riskConcept" ? t("risk-concept") : t("hazard-type")}</td>
-                      <td>{form.terms.confirmed && mapping.ipccTerm ? t("confirmed") : t("review-needed")}</td>
-                    </tr>
+                      </Table.Cell>
+                      <Table.Cell>{mapping.kind === "riskConcept" ? t("risk-concept") : t("hazard-type")}</Table.Cell>
+                      <Table.Cell>{form.terms.confirmed && mapping.ipccTerm ? t("confirmed") : t("review-needed")}</Table.Cell>
+                    </Table.Row>
                   ))}
-                </tbody>
-              </table>
+                </Table.Body>
+              </Table.Root>
             </div>
           </div>
         </details>
       </section>
       <section className={styles.section} id="results-improve">
         <h2>{t("how-to-improve-this-assessment")}</h2>
-        <p className="notice">
-          {progress.ready
+        <Alert kind={progress.ready ? "good" : "warning"} role="note" title={progress.ready
             ? t("core-inputs-are-complete-and-confirmed-supporting-and")
-            : t("complete-and-confirm-required-inputs-before-marking-the")}
+            : t("complete-and-confirm-required-inputs-before-marking-the")}>
           {readOnly ? t("open-the-current-editable-assessment-to-make-changes") : t("add-missing-inputs-at-any-time-then-generate")}
-        </p>
+        </Alert>
         {lowConfidence.length > 0 && (
           <details className={styles.improvement} open>
             <summary><b>{t("answers-with-low-confidence")}</b><span>{lowConfidence.length} {t("to-review")}</span></summary>
@@ -500,7 +498,7 @@ export function Dashboard(props: ResultProps) {
               {lowConfidence.map(([key]) => (
                 <li key={key}>
                   <code>{key}</code>
-                  <span className="tag" data-tone="warn">{t("low-confidence")}</span>
+                  <Badge kind="warning">{t("low-confidence")}</Badge>
                   {isStep(key.split(".")[0]) && edit(key.split(".")[0] as Step)}
                 </li>
               ))}
@@ -515,7 +513,7 @@ export function Dashboard(props: ResultProps) {
                 <li key={step}>
                   <code>{step.toUpperCase().replace(/^([A-Z])(\d)(\d)$/, "$1$2.$3")}</code>
                   <span>{stepName(step)}</span>
-                  {progress.complete.includes(step) ? (<span className="tag" data-tone="good">{t("added")}</span>) : (<span className="tag" data-tone="warn">{t("missing")}</span>)}
+                  {progress.complete.includes(step) ? (<Badge kind="good">{t("added")}</Badge>) : (<Badge kind="warning">{t("missing")}</Badge>)}
                   {edit(step, progress.complete.includes(step) ? t("review") : t("add"))}
                 </li>
               ))}
@@ -523,8 +521,8 @@ export function Dashboard(props: ResultProps) {
                 .map((item) => (
                   <li key={item.title}>
                     <span>{item.title}</span>
-                    <span className="tag">{t("supporting")}</span>
-                    {item.added ? (<span className="tag" data-tone="good">{t("added")}</span>) : (edit(item.step, t("add")))}
+                    <Badge>{t("supporting")}</Badge>
+                    {item.added ? (<Badge kind="good">{t("added")}</Badge>) : (edit(item.step, t("add")))}
                   </li>
                 ))}
             </ul>
@@ -539,7 +537,7 @@ export function Dashboard(props: ResultProps) {
             <li>
               <span>{t("essential-source-coverage")}</span>
               <span>{form.coverage.covered} {t("of")} {form.coverage.total} {t("covered")}</span>
-              <button className="link" disabled={readOnly} onClick={() => form.go("sources")}>{t("review-sources")}</button>
+              <Button variant="ghost" size="sm" disabled={readOnly} onClick={() => form.go("sources")}>{t("review-sources")}</Button>
             </li>
             <li>
               <span>{t("ipcc-terminology")}</span>
@@ -552,7 +550,7 @@ export function Dashboard(props: ResultProps) {
       {dialog === "contents" && (
         <Dialog title={t("contents")} onClose={() => setDialog(null)} className={styles.contentsDialog}>
           <nav className={styles.contents} aria-label={t("dashboard-contents")}>
-            {SECTIONS.map(([id, title]) => (<button className="link" key={id} onClick={() => jump(id)}>{t(title)}</button>))}
+            {SECTIONS.map(([id, title]) => (<Button variant="ghost" size="sm" key={id} onClick={() => jump(id)}>{t(title)}</Button>))}
           </nav>
         </Dialog>
       )}
@@ -565,16 +563,16 @@ export function Dashboard(props: ResultProps) {
             <div>
               <b>{t("reviewers")}</b>
               <span>{t("use-the-reviewer-report-preview-to-inspect-the")}</span>
-              <button className="link" onClick={() => form.go("report-reviewer")}>{t("preview-reviewer-report")}</button>
+              <Button variant="ghost" size="sm" onClick={() => form.go("report-reviewer")}>{t("preview-reviewer-report")}</Button>
             </div>
             <div>
               <b>{t("public")}</b>
               <span>{t("nothing-is-published-the-public-report-is-a")}</span>
-              <button className="link" onClick={() => form.go("report-public")}>{t("preview-public-report")}</button>
+              <Button variant="ghost" size="sm" onClick={() => form.go("report-public")}>{t("preview-public-report")}</Button>
             </div>
           </div>
           <div className={styles.actions}>
-            <button className="secondary" onClick={async () => {
+            <Button variant="secondary" onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(window.location.href);
                   setCopyState(t("link-copied"));
@@ -582,26 +580,26 @@ export function Dashboard(props: ResultProps) {
                   setCopyState(t("couldnt-copy-automatically-copy-the-address-from-your"));
                 } }}>
               {t("copy-link")}
-            </button>
-            <button className="primary" onClick={() => setDialog(null)}>{t("done")}</button>
+            </Button>
+            <Button variant="primary" onClick={() => setDialog(null)}>{t("done")}</Button>
           </div>
           {copyState && (<p role="status" className="muted">{copyState}</p>)}
         </Dialog>
       )}
       {dialog === "hiap" && (
         <Dialog title={t("send-priority-risks-to-hiap")} onClose={() => setDialog(null)} wide>
-          <p className="notice">{t("demo-preview-no-connection-to-hiap-is-configured")}</p>
+          <Alert kind="warning" role="note" title={t("demo-preview-no-connection-to-hiap-is-configured")} />
           <p>{t("these")} {priorities.length} {t("priority-risks-are-ready-to-include-in-a")}</p>
           <ol>{priorities.map((risk) => (<li key={risk.id}>{risk.name}</li>))}</ol>
           {!priorities.length && <p>{t("no-priority-risks-selected-yet")}</p>}
           <div className={styles.actions}>
-            <button className="secondary" onClick={() => setDialog(null)}>{t("cancel")}</button>
-            <button className="primary" disabled={!priorities.length} onClick={() => {
+            <Button variant="secondary" onClick={() => setDialog(null)}>{t("cancel")}</Button>
+            <Button variant="primary" disabled={!priorities.length} onClick={() => {
                 downloadJson(hiapHandoff(form, version), `crva-hiap-version-${version.version}.json`);
                 setExportMessage(t("hiap-handoff-downloaded-no-data-was-sent"));
                 setDialog(null); }}>
               {t("download-handoff-json")}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Badge, Button, Card, Checkbox, Table, TextField } from "@open-earth-foundation/gds-react";
 import { downloadReport, type ReportFormat } from "./download";
 import { useState } from "react";
 
@@ -48,19 +49,19 @@ export function Report(props: ReportProps) {
     <div className={styles.toolbar} data-export-exclude>
       <span>{t("view-as")}</span>
       {views.map((view) => (
-        <button key={view.id} className={styles.tab} aria-current={screen === view.id ? "page" : undefined}
+        <Button key={view.id} variant={screen === view.id ? "primary" : "secondary"} size="sm" aria-current={screen === view.id ? "page" : undefined}
           onClick={() => form.go(view.id)}>
           {view.label}
-        </button>
+        </Button>
       ))}
       <select aria-label={t("report-language")} defaultValue="en"><option value="en">{t("report-language-english")}</option></select>
-      <button className="secondary" onClick={() => { setSharing(true); setCopied(false); }}>{t("share")}</button>
+      <Button variant="secondary" onClick={() => { setSharing(true); setCopied(false); }}>{t("share")}</Button>
       <div className={styles.menu} onKeyDown={(event) => {
           if (event.key === "Escape") {
             setMenu(false);
             event.currentTarget.querySelector<HTMLButtonElement>("[aria-haspopup]")?.focus();
           } }}>
-        <button className="secondary" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{t("download")}</button>
+        <Button variant="secondary" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{t("download")}</Button>
         {menu && (
           <div className={styles.menuItems} role="menu" aria-label={t("download-the-report")} onKeyDown={(event) => {
               const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=menuitem]")),
@@ -109,10 +110,8 @@ export function Report(props: ReportProps) {
       {screen === "report" && (
         <>
           {!progress.ready && (
-            <p className="notice">
-              {t("generated-with-gaps")} {progress.missing.length} {t("required-steps-and")} {progress.unconfirmed.length}{" "}
-              {t("answers-still-need-review")}
-            </p>
+            <Alert kind="warning" role="note"
+              title={`${t("generated-with-gaps")} ${progress.missing.length} ${t("required-steps-and")} ${progress.unconfirmed.length} ${t("answers-still-need-review")}`} />
           )}
           <AssessmentReport props={props} onActionPlan={() => setActionPlan(true)} />
         </>
@@ -121,7 +120,7 @@ export function Report(props: ReportProps) {
       {screen === "report-reviewer" && <ReviewerReport props={props} onDownload={download} ready={ready} />}
       {screen === "gcom" && (
         <>
-          <div><button className="link" onClick={() => form.go("dash")}>{t("back-to-results")}</button></div>
+          <div><Button variant="ghost" size="sm" onClick={() => form.go("dash")}>{t("back-to-results")}</Button></div>
           <StepHeading title={t("report-to-gcom")} lead={t("your-crva-answers-are-mapped-to-gcoms-climate")} />
           <ol className={styles.steps} aria-label={t("reporting-handoff")}>
             {[t("check-answers"), t("confirm-handoff"), t("ready")].map((label, index) => (
@@ -152,29 +151,28 @@ export function Report(props: ReportProps) {
           <h2>{t("priority-risks")}</h2>
           <RiskList props={props} />
           {!progress.ready && (
-            <div className="notice">
-              <strong>{t("complete-the-required-inputs-before-marking-this-version")}</strong>
+            <Alert kind="warning" role="note" title={t("complete-the-required-inputs-before-marking-this-version")}>
               <ul className={styles.plainList}>
                 {reportGaps(props).map((gap, index) => (
                   <li key={`${gap.key}-${index}`}>
                     {editable && isStep(gap.step) ? (
-                      <button className="link" onClick={() => { if (isStep(gap.step)) form.go(gap.step); }}>{gap.text}</button>
+                      <Button variant="ghost" size="sm" onClick={() => { if (isStep(gap.step)) form.go(gap.step); }}>{gap.text}</Button>
                     ) : (gap.text)}
                   </li>
                 ))}
               </ul>
-            </div>
+            </Alert>
           )}
           <div className={styles.footer}>
-            <button className="secondary" onClick={() => form.go("dash")}>{t("back-to-results")}</button>
+            <Button variant="secondary" onClick={() => form.go("dash")}>{t("back-to-results")}</Button>
             <div className={styles.row}>
               <span className={styles.muted}>
                 {ready ? t("this-version-is-already-ready-to-report") : t("preparing-a-handoff-does-not-submit-or-publish")}
               </span>
-              <button className="primary" disabled={!progress.ready || !editable || pending}
+              <Button variant="primary" disabled={!progress.ready || !editable || pending}
                 onClick={() => { setConsent(false); setConfirming(true); }}>
                 {pending ? t("preparing") : t("mark-ready-to-report")}
-              </button>
+              </Button>
             </div>
           </div>
         </>
@@ -191,11 +189,11 @@ export function Report(props: ReportProps) {
             {ready ? t("this-version-has-been-marked-ready-for-a") : t("this-version-has-not-been-marked-ready-check")}
           </p>
           <div className={styles.row}>
-            <button className="primary" onClick={() => form.go("report-reviewer")}>{t("view-reporting-preview")}</button>
-            <button className="secondary" onClick={() => download("json")}>{t("download-handoff-data-json")}</button>
-            <button className="secondary" onClick={() => form.go("dash")}>{t("back-to-results-2")}</button>
+            <Button variant="primary" onClick={() => form.go("report-reviewer")}>{t("view-reporting-preview")}</Button>
+            <Button variant="secondary" onClick={() => download("json")}>{t("download-handoff-data-json")}</Button>
+            <Button variant="secondary" onClick={() => form.go("dash")}>{t("back-to-results-2")}</Button>
           </div>
-          <div className={`field-card ${styles.nextSteps}`}>
+          <Card><div className={`stack ${styles.nextSteps}`}>
             <h2>{t("what-happens-now")}</h2>
             {[
               [t("keep-this-version-for-reporting"), t("download-the-report-and-data-then-use-your")],
@@ -204,22 +202,19 @@ export function Report(props: ReportProps) {
                 ? [t("this-assessment-is-now-locked"), t("answers-and-sources-can-no-longer-be-changed")]
                 : [t("changes-become-a-new-version"), t("this-generated-version-stays-as-it-was-a")],
             ].map(([title, detail]) => (<div className={styles.line} key={title}><strong>{title}</strong><p>{detail}</p></div>))}
-          </div>
+          </div></Card>
         </>
       )}
       {sharing && (
         <Dialog title={t("share-this-assessment")} onClose={() => setSharing(false)}>
           <p>{t("this-copies-the-address-of-this-assessment-in")}</p>
-          <label>
-            {t("assessment-link")}
-            <input readOnly value={typeof window === "undefined" ? "" : window.location.href} onFocus={(event) => event.target.select()}
-            />
-          </label>
-          <p className="notice">{t("the-public-page-is-a-preview-no-public")}</p>
+          <TextField label={t("assessment-link")} readOnly value={typeof window === "undefined" ? "" : window.location.href}
+            onFocus={(event) => event.target.select()} />
+          <Alert kind="warning" role="note" title={t("the-public-page-is-a-preview-no-public")} />
           {copyError && <p role="alert">{copyError}</p>}
           <div className="actions">
-            <button className="secondary" onClick={() => setSharing(false)}>{t("close")}</button>
-            <button className="primary" onClick={() => void copyLink()}>{copied ? t("link-copied") : t("copy-link")}</button>
+            <Button variant="secondary" onClick={() => setSharing(false)}>{t("close")}</Button>
+            <Button variant="primary" onClick={() => void copyLink()}>{copied ? t("link-copied") : t("copy-link")}</Button>
           </div>
           <span className="sr-only" role="status">{copied ? t("link-copied-2") : ""}</span>
         </Dialog>
@@ -230,17 +225,16 @@ export function Report(props: ReportProps) {
             {t("you-are-preparing-version")} {version.version} {t("of")} {form.crva.title}{t("every-required-item-is-complete-and-confirmed")}
           </p>
           <p>{t("this-records-a-ready-status-in-this-app")}</p>
-          <label className={styles.confirm}>
-            <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+          <Checkbox checked={consent} onCheckedChange={(checked) => setConsent(checked)}>
             {t("i-have-checked-this-version-and-want-to")}
-          </label>
+          </Checkbox>
           <div className="actions">
-            <button className="secondary" onClick={() => setConfirming(false)}>{t("cancel")}</button>
-            <button className="primary"
+            <Button variant="secondary" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
+            <Button variant="primary"
               disabled={ !consent || pending || !current || !progress.ready || outdated || form.crva.status === "ready_to_report" }
               onClick={() => { setConfirming(false); onReady(); }}>
               {t("confirm-ready-to-report")}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -249,8 +243,8 @@ export function Report(props: ReportProps) {
           <p>{t("use-these-priority-risks-in-the-high-impact")}</p>
           <RiskList props={props} />
           <div className="actions">
-            <button className="secondary" onClick={() => setActionPlan(false)}>{t("close")}</button>
-            <button className="primary" onClick={() => download("csv")}>{t("download-priority-risks-csv")}</button>
+            <Button variant="secondary" onClick={() => setActionPlan(false)}>{t("close")}</Button>
+            <Button variant="primary" onClick={() => download("csv")}>{t("download-priority-risks-csv")}</Button>
           </div>
         </Dialog>
       )}
@@ -272,22 +266,22 @@ function GcomHazards({ form, compact = false }: Pick<ReportProps, "form"> & { co
   return (
     <>
       <ReportTable label={compact ? t("climate-hazard-summary") : t("climate-hazard-reporting-answers")} wide={!compact}>
-        <table>
-          <thead><tr>{columns.map((label) => (<th scope="col" key={label}>{label}</th>))}</tr></thead>
-          <tbody>
+        <Table.Root>
+          <Table.Head><Table.Row>{columns.map((label) => (<Table.HeaderCell scope="col" key={label}>{label}</Table.HeaderCell>))}</Table.Row></Table.Head>
+          <Table.Body>
             {rows.map((row) => (
-              <tr key={row.id}>
-                <td><strong>{row.label}</strong><div className="muted">↳ {row.yours}</div></td>
-                <td>{row.probability}</td>
-                {!compact && <td>{row.probabilityIn2050}</td>}
-                <td>{row.consequence}</td>
-                <td>{row.frequency}</td>
-                <td>{row.intensity}</td>
-                {!compact && (<><td>{row.when}</td><td>{groups(row)}</td></>)}
-              </tr>
+              <Table.Row key={row.id}>
+                <Table.Cell><strong>{row.label}</strong><div className="muted">↳ {row.yours}</div></Table.Cell>
+                <Table.Cell>{row.probability}</Table.Cell>
+                {!compact && <Table.Cell>{row.probabilityIn2050}</Table.Cell>}
+                <Table.Cell>{row.consequence}</Table.Cell>
+                <Table.Cell>{row.frequency}</Table.Cell>
+                <Table.Cell>{row.intensity}</Table.Cell>
+                {!compact && (<><Table.Cell>{row.when}</Table.Cell><Table.Cell>{groups(row)}</Table.Cell></>)}
+              </Table.Row>
             ))}
-          </tbody>
-        </table>
+          </Table.Body>
+        </Table.Root>
         {!rows.length && <p className="muted">{t("no-climate-hazards-have-been-selected")}</p>}
       </ReportTable>
       {compact && rows.length > 0 && (
@@ -343,25 +337,25 @@ function PublicReport({ props, onPrint, onCsv }: { props: ReportProps; onPrint: 
         <h2>{t("main-climate-hazards")}</h2>
         <div className={styles.three}>
           {hazardReportingRows(form).map((hazard) => (
-            <div className="field-card" key={hazard.id}>
+            <Card key={hazard.id}><div className="stack">
               <strong>{hazard.yours}</strong>
               <p>
                 {t("probability-today-2")} {hazard.probability}{t("probability-in-2050-2")} {hazard.probabilityIn2050}{t("frequency-change")} {hazard.frequency.toLowerCase()}{t("intensity-2")}{" "}
                 {hazard.intensity.toLowerCase()}.
               </p>
-            </div>
+            </div></Card>
           ))}
         </div>
         <h2>{t("who-is-most-at-risk")}</h2>
         <div className={styles.row}>
-          {groups.map((group) => (<span className="tag" key={group.id}>{group.label}</span>))}
+          {groups.map((group) => (<Badge key={group.id}>{group.label}</Badge>))}
           {!groups.length && <p className="muted">{t("no-vulnerable-groups-have-been-selected")}</p>}
         </div>
         <h2>{t("what-the-city-will-act-on-first")}</h2>
         <RiskList props={publicProps} />
         <div className={`${styles.row} ${styles.noPrint}`}>
-          <button className="secondary" onClick={onPrint}>{t("read-this-profile-pdf")}</button>
-          <button className="secondary" onClick={onCsv}>{t("download-the-data-csv")}</button>
+          <Button variant="secondary" onClick={onPrint}>{t("read-this-profile-pdf")}</Button>
+          <Button variant="secondary" onClick={onCsv}>{t("download-the-data-csv")}</Button>
         </div>
       </article>
     </>
@@ -380,7 +374,7 @@ function ReviewerReport({ props, ready, onDownload }: {
         {t("reviewer-preview-version")} {version.version}{t("no-version-has-been-sent-to-gcom-or")}
       </p>
       <div className={styles.reviewer}>
-        <article className="field-card" data-report-document>
+        <article data-report-document><Card><div className="stack">
           <h2>{form.city.name ?? form.crva.title} · {t("climate-risk-and-vulnerability-assessment")} {new Date(version.createdAt).getFullYear()}</h2>
           <GcomHazards form={form} compact />
           <UnknownAnswers form={form} reporting />
@@ -388,10 +382,10 @@ function ReviewerReport({ props, ready, onDownload }: {
           <FactorTable form={form} />
           <h3>{t("priority-risks")}</h3>
           <RiskList props={props} />
-          <div><button className="secondary" onClick={() => form.go("report")}>{t("open-the-full-report")}</button></div>
-        </article>
+          <div><Button variant="secondary" onClick={() => form.go("report")}>{t("open-the-full-report")}</Button></div>
+        </div></Card></article>
         <aside className={styles.side}>
-          <section className="field-card">
+          <Card><div className="stack">
             <h3>{t("reporting-handoff")}</h3>
             <dl className={styles.details}>
               {[
@@ -401,8 +395,8 @@ function ReviewerReport({ props, ready, onDownload }: {
                 [t("gcom-reference"), t("not-available-no-submission")],
               ].map(([label, value]) => (<div key={label}><dt>{label}</dt><dd>{value}</dd></div>))}
             </dl>
-          </section>
-          <section className="field-card">
+          </div></Card>
+          <Card><div className="stack">
             <h3>{t("c40-guideline-check")}</h3>
             <ul className={styles.checklist}>
               <li>{progress.ready ? "✓" : "○"} {t("required-inputs-complete-and-confirmed")}</li>
@@ -413,16 +407,16 @@ function ReviewerReport({ props, ready, onDownload }: {
                 {t("hazards-covered-by-priority-risks")}
               </li>
             </ul>
-          </section>
-          <section className="field-card">
+          </div></Card>
+          <Card><div className="stack">
             <h3>{t("download-this-version")}</h3>
             <div className={styles.row}>
-              <button className="secondary" onClick={() => onDownload("print")}>{t("pdf")}</button>
-              <button className="secondary" onClick={() => onDownload("json")}>{t("json")}</button>
-              <button className="secondary" onClick={() => onDownload("csv")}>{t("csv")}</button>
+              <Button variant="secondary" onClick={() => onDownload("print")}>{t("pdf")}</Button>
+              <Button variant="secondary" onClick={() => onDownload("json")}>{t("json")}</Button>
+              <Button variant="secondary" onClick={() => onDownload("csv")}>{t("csv")}</Button>
             </div>
-          </section>
-          <section className="field-card">
+          </div></Card>
+          <Card><div className="stack">
             <label>
               {t("status")}
               <select disabled value="preview" onChange={() => undefined}>
@@ -431,9 +425,9 @@ function ReviewerReport({ props, ready, onDownload }: {
             </label>
             <textarea aria-label={t("comment-for-the-city")} placeholder={t("reviewer-comments-require-a-connected-reporting-service")}
               rows={3} disabled />
-            <button className="primary" disabled>{t("send-to-city")}</button>
+            <Button variant="primary" disabled>{t("send-to-city")}</Button>
             <p className="muted">{t("no-comment-is-sent-from-this-demo")}</p>
-          </section>
+          </div></Card>
         </aside>
       </div>
     </>

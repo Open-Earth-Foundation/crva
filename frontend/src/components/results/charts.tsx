@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@open-earth-foundation/gds-react";
 import { climateHazards, climateReceptors, impactBase } from "@domain/climate-model";
 import {
   dashboardHazards, dashboardRiskEntries, resultBand, resultLevelLabel, resultLevelRank,
@@ -7,16 +8,17 @@ import {
 } from "@domain/results-model";
 import type { AssessmentForm, Level } from "@domain/workflow";
 
+import { levelKind } from "@/components/gds-helpers";
 import styles from "./results.module.css";
 import { useTranslation } from "react-i18next";
 
 export function LevelPill({ form, value }: { form: AssessmentForm; value: string | undefined }) {
-  return (<span className={styles.levelPill} data-level={value ?? "unset"}>{resultLevelLabel(form, value)}</span>);
+  return (<Badge kind={levelKind(value)}>{resultLevelLabel(form, value)}</Badge>);
 }
 
 export function ConfidenceTag({ level }: { level: Level | undefined }) {
   const { t } = useTranslation("results");
-  return level?.confidence ? <span className="tag">{t(`confidence-${level.confidence}`)}</span> : null;
+  return level?.confidence ? <Badge>{t(`confidence-${level.confidence}`)}</Badge> : null;
 }
 
 export function LevelMeter({ form, value, label }: { form: AssessmentForm; value: string | undefined; label: string; }) {
@@ -224,7 +226,7 @@ export function GenderChart({ data }: { data: BarDatum[] }) {
         <span className={styles.small}>{t("share-of-residents-by-gender")}</span>
       </div>
     );
-  const colors = ["#1c3567", "#007b9e", "#e4ad1b"];
+  const colors = [1, 2, 3].map((n) => `var(--gds-color-data-categorical-${n})`);
   const share = (item: BarDatum, missing: string) =>
     item.displayValue ? `${item.displayValue}%` : item.value === null ? missing : `${item.value}%`;
   const summary = data.map(item => `${item.label} ${share(item, t("not-provided-2"))}`).join(", ");
@@ -233,7 +235,7 @@ export function GenderChart({ data }: { data: BarDatum[] }) {
       <svg viewBox="0 0 180 180" role="img"
         aria-label={t("gender-profile", { value1: summary })}>
         <title>{t("share-of-residents-by-gender")}</title>
-        <circle cx="90" cy="90" r="60" fill="none" stroke="#eeeff3" strokeWidth="26" />
+        <circle cx="90" cy="90" r="60" fill="none" stroke="var(--gds-color-surface-muted)" strokeWidth="26" />
         {present.map((item, index) => {
           const length = (Math.max(0, item.value) / Math.max(100, total)) * 100;
           const start =
@@ -282,7 +284,7 @@ export function BarChart({ data, label, unit = "", selected, onSelect }: {
     <div className={styles.barChart}>
       <svg viewBox="0 0 400 210" role={onSelect ? "group" : "img"} aria-label={label}>
         <title>{label}</title>
-        <line x1="42" y1={zeroY} x2="386" y2={zeroY} stroke="#b6c1d8" />
+        <line x1="42" y1={zeroY} x2="386" y2={zeroY} stroke="var(--gds-color-data-axis)" />
         <text x="36" y="23" textAnchor="end">{max}</text>
         <text x="36" y="171" textAnchor="end">{min}</text>
         {data.map((item, index) => {
@@ -298,7 +300,7 @@ export function BarChart({ data, label, unit = "", selected, onSelect }: {
               <title>{name}</title>
               {item.value !== null && (
                 <rect x={x} y={Math.min(y, zeroY)} width={Math.max(14, colWidth - 24)} height={Math.max(1, Math.abs(zeroY - y))} rx="3"
-                  fill={item.label === selected ? "#1c3567" : "#007b9e"} />
+                  fill={item.label === selected ? "var(--gds-color-interactive-selected-bg)" : "var(--gds-color-data-categorical-1)"} />
               )}
               <text x={x + (colWidth - 24) / 2} y={item.value === null ? zeroY - 8 : item.value >= 0 ? y - 8 : y + 15} textAnchor="middle">
                 {item.value === null ? "—" : item.value}
