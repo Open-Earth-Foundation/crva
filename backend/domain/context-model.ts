@@ -1,35 +1,30 @@
-import type { AssessmentState } from "./workflow";
+import { text } from "./text";
+import { areaKey, type AssessmentState } from "./workflow";
 
-export const CONTEXT_AREA = "riverton_city";
-export const sectorListKey = `a24.${CONTEXT_AREA}.key_sectors`;
-export const groupListKey = `a25.${CONTEXT_AREA}.vulnerable_groups`;
+type Area = Pick<AssessmentState, "taxonomy">;
+export const sectorListKey = (form: Area) => areaKey(form, "a24", "key_sectors");
+export const groupListKey = (form: Area) => areaKey(form, "a25", "vulnerable_groups");
 
 export type ContextSector = { keySector: string; subSectors: string[] };
 export type ContextFeature = { type: string; name: string; effect: string; description: string; source?: string; };
 export type TeamMember = { id: string; name: string; occupation: string; role: string };
-export const RIVERTON_TEAM: TeamMember[] = [
-  { id: "lead", name: "Ana Pérez", occupation: "Lead Climate Change Directorate", role: "Admin" },
-];
-export const RIVERTON_BOUNDARY = "The assessment covers the City of Riverton (187 km²), using the official administrative boundary.";
 export type CustomGroup = { id: string; label: string };
 export type Figure = { value?: string | number; unit?: string; year?: string | number };
 export const AGE_BANDS = ["0–14", "15–29", "30–44", "45–64", "65+"];
 export type PopulationFigure = "percent" | "year" | "life";
 
 export function populationFigureIssue(value: unknown, kind: PopulationFigure): string | undefined {
-  const text = String(value ?? "").trim();
-  if (!text) return "Enter a value.";
-  const lessThan = kind === "percent" && /^<\s*\d+(?:\.\d+)?$/.test(text);
-  const numeric = lessThan ? text.replace(/^<\s*/, "") : text;
+  const typed = String(value ?? "").trim();
+  if (!typed) return text("enter-a-value");
+  const lessThan = kind === "percent" && /^<\s*\d+(?:\.\d+)?$/.test(typed);
+  const numeric = lessThan ? typed.replace(/^<\s*/, "") : typed;
   const number = Number(numeric);
-  if (!/^\d+(?:\.\d+)?$/.test(numeric) || !Number.isFinite(number)) return "Enter a number.";
+  if (!/^\d+(?:\.\d+)?$/.test(numeric) || !Number.isFinite(number)) return text("enter-a-number");
+  const thisYear = new Date().getFullYear();
   if (kind === "year")
-    return Number.isInteger(number) && number >= 1000 && number <= new Date().getFullYear()
-      ? undefined
-      : `Enter a whole year from 1000 to ${new Date().getFullYear()}.`;
-  if (kind === "life")
-    return number > 0 && number <= 130 ? undefined : "Enter years greater than 0 and no more than 130.";
-  return number >= 0 && number <= 100 && (!lessThan || number > 0) ? undefined : "Enter a percentage from 0 to 100 (for example, <1).";
+    return Number.isInteger(number) && number >= 1000 && number <= thisYear ? undefined : text("enter-a-year", { thisYear });
+  if (kind === "life") return number > 0 && number <= 130 ? undefined : text("enter-years-of-life");
+  return number >= 0 && number <= 100 && (!lessThan || number > 0) ? undefined : text("enter-a-percentage");
 }
 
 /** Allow rounded percentages and less-than observations such as the census's <1. */
@@ -53,27 +48,29 @@ export function meaningfulText(value: unknown): boolean {
 }
 
 export function contextSectors(form: AssessmentState): ContextSector[] {
-  return form.value<ContextSector[]>(sectorListKey, []);
+  return form.value<ContextSector[]>(sectorListKey(form), []);
 }
 
 export function contextGroups(form: AssessmentState): string[] {
-  return form.value<string[]>(groupListKey, []);
+  return form.value<string[]>(groupListKey(form), []);
 }
 
 export function groupName(form: AssessmentState, id: string) {
   return (
-    [...form.taxonomy.groupOptions, ...form.value<CustomGroup[]>(`a25.${CONTEXT_AREA}.custom_groups`, [])].find((group) => group.id === id)?.label ?? id
+    [...form.taxonomy.groupOptions, ...form.value<CustomGroup[]>(areaKey(form, "a25", "custom_groups"), [])].find((group) => group.id === id)?.label ?? id
   );
 }
 
-export function uniqueRecordId(name: string, ids: string[], prefix = "", fallback = "city_record") {
+export function recordSlug(name: string, fallback = "city_record") {
   const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-  const stem = prefix + (slug || fallback);
-  let id = stem, index = 2;
-  while (ids.includes(id)) id = `${stem}_${index++}`;
-  return id;
+  return slug || fallback;
 }
 
-export function customGroupId(label: string, existing: string[]) {
-  return uniqueRecordId(label, existing, "custom_", "group");
+/** An id that was never used, so a new item cannot pick up the answers and ratings of a
+ * removed one with the same name. `randomUUID` is missing on plain-HTTP pages. */
+export function newRecordId(name: string, fallback?: string) {
+  const random = Array.from(crypto.getRandomValues(new Uint8Array(5)), (byte) => byte.toString(16).padStart(2, "0"));
+  return `${recordSlug(name, fallback)}_${random.join("")}`;
 }
+
+export const customGroupId = (label: string) => `custom_${newRecordId(label, "group")}`;

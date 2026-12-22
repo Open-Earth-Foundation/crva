@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET, POST } from "@/app/api/v1/city/[city]/crva/[...path]/route";
 import { logger } from "@/lib/logger";
-import { SOURCE_INVENTORY_KEY } from "@domain/source-version";
 
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn() } }));
 
@@ -96,30 +95,16 @@ describe("CRVA proxy", () => {
     );
   });
 
-  it.each(["add", "remove", "edit", "legacy"])("blocks readiness after a source %s without forwarding the write", async (change) => {
-    const original = { documentId: "doc", file: "plan.pdf", version: 1, details: { title: "Plan", covers: [] } };
-    const current = change === "remove" ? [] : change === "add" ? [original, { ...original, documentId: "other" }] : [{ ...original, details: { ...original.details, title: "Changed title" } }];
-    const fetchMock = vi.fn(async (url: URL, init?: RequestInit) => {
-      expect(init?.method).not.toBe("POST");
-      if (url.pathname.endsWith("/documents")) return Response.json(current);
-      if (url.pathname.endsWith("/versions")) return Response.json([{ version: 1 }]);
-      return Response.json({ answers: change === "legacy" ? {} : { [SOURCE_INVENTORY_KEY]: { value: { documents: [original] } } } });
-    });
+  it("leaves the decision about readiness to the CRVA API", async () => {
+    const refusal = { detail: "Steps ['a1'] are not finished." };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(refusal, { status: 409 }));
     vi.stubGlobal("fetch", fetchMock);
-    const response = await POST(new NextRequest("http://app/api", { method: "POST" }), ctx("city", ["crva", "one", "ready-to-report"]));
-    expect(response.status).toBe(409);
-    expect((await response.json()).error.code).toBe("SOURCES_CHANGED");
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-  });
 
-  it("fails closed when current source documents cannot be checked", async () => {
-    const fetchMock = vi.fn(async (url: URL, init?: RequestInit) => {
-      expect(init?.method).not.toBe("POST");
-      return url.pathname.endsWith("/versions") ? Response.json([{ version: 1 }]) : new Response(null, { status: 503 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const response = await POST(new NextRequest("http://app/api", { method: "POST" }), ctx("city", ["crva", "one", "ready-to-report"]));
-    expect(response.status).toBe(502);
-    expect(fetchMock.mock.calls).toHaveLength(2);
+    const req = new NextRequest("http://app/x", { method: "POST" });
+    const res = await POST(req, ctx("c", ["crva", "one", "ready-to-report"]));
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual(refusal);
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

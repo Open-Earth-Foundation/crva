@@ -1,15 +1,15 @@
 import { expect, it } from "vitest";
-import { restoreDrafts, userAnswer } from "@domain/answers";
-import { reassessRiskChanges, riskDependenciesChanged } from "@domain/priorities-model";
+import { userAnswer } from "@domain/answers";
+import { newRecordId } from "@domain/context-model";
+import { changeRisks, reassessRiskChanges, riskDependenciesChanged } from "@domain/priorities-model";
 import { needsConfirmation } from "@domain/progress";
-import { testForm } from "./form";
+import { testForm, testRisk } from "./form";
 
-const risk = {
-  id: "illness", name: "Heat illness", hazardId: "heat", groupIds: ["older", "poor"], sectorIds: [],
-  basisCells: ["c11.heat.older.impact"], cascading: false, linkedRiskIds: [], expertNote: "Clinician evidence",
-};
+const risk = testRisk("illness", {
+  name: "Heat illness", groupIds: ["older", "poor"], basisCells: ["c11.heat.older.impact"], expertNote: "Clinician evidence",
+});
 const description = "e1.illness.description", today = "e1.illness.today", future = "e1.illness.in_2050";
-const history = "e1.illness.assessment_history", reason = "e2.illness.why_it_matters";
+const reason = "e2.illness.why_it_matters";
 const before = testForm({
   keyRisks: [risk], priorityRiskIds: [risk.id], levels: { [today]: { value: "high" }, [future]: { value: "high" } },
   answers: {
@@ -18,25 +18,41 @@ const before = testForm({
   },
 });
 
-it("archives evidence on reassignment and keeps the cleared judgements after reload", () => {
+it("keeps the earlier assessment with the risk when it is about something else", () => {
   const flood = { ...risk, hazardId: "river_flood" };
   const changed = reassessRiskChanges(before, [flood]);
-  const restored = restoreDrafts({ ...changed, levels: before.levels });
-  for (const key of [today, future]) expect(restored.levels[key]).toMatchObject({ value: "", reason: null, confidence: null });
-  expect(restored.answers[description]).toMatchObject({ value: "Heat illness", confirmed: true, sourceLink: undefined });
-  expect(restored.answers[reason].value).toBe("");
-  expect(restored.answers["e1.illness.why_today"].value).toBe("");
-  expect(restored.keyRisks[0].expertNote).toBeNull();
-  expect(restored.priorityRiskIds).toEqual([risk.id]);
-  expect(restored.answers[history].value).toEqual([{ risk, levels: { today: { value: "high" }, in2050: { value: "high" } }, answers: before.answers }]);
-  const next = reassessRiskChanges(restored, [{ ...flood, groupIds: ["poor"] }]);
-  expect(next.answers[history].value).toHaveLength(2);
+  expect(changed.levels).toEqual({});
+  expect(changed.answers[description]).toMatchObject({ value: "Heat illness", confirmed: true, sourceLink: undefined });
+  expect(changed.answers[reason].value).toBe("");
+  expect(changed.answers["e1.illness.why_today"].value).toBe("");
+  expect(changed.priorityRiskIds).toEqual([risk.id]);
+  expect(changed.keyRisks[0].expertNote).toBeNull();
+  const { name, hazardId, sectorIds, groupIds, basisCells, expertNote } = risk;
+  expect(changed.keyRisks[0].previousAssessments).toEqual([{
+    risk: { name, hazardId, sectorIds, groupIds, basisCells, expertNote },
+    today: { value: "high" }, in2050: { value: "high" }, answers: before.answers,
+  }]);
+  const next = reassessRiskChanges(changed, [{ ...flood, groupIds: ["poor"] }]);
+  expect(next.keyRisks[0].previousAssessments).toHaveLength(2);
+});
+
+it("does not give a new risk what the city wrote about a removed risk with the same name", () => {
+  const removed = changeRisks(before, [], before);
+  expect(removed.levels).toEqual({});
+  expect(removed.priorityRiskIds).toEqual([]);
+  expect(Object.keys(removed.answers)).toEqual(["e1.riverton_city.key_risks"]);
+  const ids = [1, 2].map(() => newRecordId(risk.name));
+  expect(new Set(ids).size).toBe(2);
+  const added = changeRisks(before, [{ ...risk, id: ids[0] }], before);
+  expect(Object.keys(added.answers).filter((key) => key.startsWith(`e1.${ids[0]}.`))).toEqual([]);
+  expect(added.levels).toEqual({});
 });
 
 it("ignores label and ordering changes but distinguishes custom groups", () => {
   const renamed = reassessRiskChanges(before, [{ ...risk, name: "Renamed", groupIds: ["poor", "older"] }]);
-  expect(renamed.answers).toBe(before.answers);
-  expect(renamed.levels).toBe(before.levels);
+  expect(renamed.answers).toEqual(before.answers);
+  expect(renamed.levels).toEqual(before.levels);
+  expect(renamed.keyRisks[0].previousAssessments).toEqual([]);
   const local = (id: string) => ({ ...risk, basisCells: [`c11.heat.custom_${id}.impact`] });
   expect(riskDependenciesChanged(local("markets"), local("delivery"))).toBe(true);
 });

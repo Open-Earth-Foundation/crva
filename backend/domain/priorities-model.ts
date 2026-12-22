@@ -1,12 +1,9 @@
-import type { Answer, AssessmentState, Inputs, Level, Risk } from "./workflow";
+import { userAnswer, withoutItems } from "./answers";
 import { climateAllHazards, climateReceptors } from "./climate-model";
-import { userAnswer, withLevel } from "./answers";
+import { text } from "./text";
+import { riskKey, type AssessmentState, type Inputs, type Risk } from "./workflow";
 
 export type CustomGroupMapping = { customGroupId: string; customGroupName: string; commonGroupId: string };
-
-export type PreviousRiskAssessment = {
-  risk: Risk; levels: { today?: Level; in2050?: Level }; answers: Record<string, Answer>;
-};
 
 const sameIds = (left: string[], right: string[]) =>
   JSON.stringify([...new Set(left)].sort()) === JSON.stringify([...new Set(right)].sort());
@@ -20,52 +17,64 @@ export function riskDependenciesChanged(before: Risk, after: Risk) {
   );
 }
 
-/** Archive obsolete reasoning, and use explicit level clears that survive APIs without DELETE. */
+/** Keep the reasoning that no longer fits as a previous assessment, and ask for a new one. */
 export function reassessRiskChanges(inputs: Inputs, risks: Risk[]): Inputs {
-  let next = { ...inputs, keyRisks: risks };
-  for (const risk of risks) {
+  const answers = { ...inputs.answers }, levels = { ...inputs.levels };
+  const keyRisks = risks.map((risk) => {
     const previous = inputs.keyRisks.find((item) => item.id === risk.id);
-    if (!previous || !riskDependenciesChanged(previous, risk)) continue;
-    const prefix = `e1.${risk.id}`, historyKey = `${prefix}.assessment_history`;
+    if (!previous || !riskDependenciesChanged(previous, risk)) return risk;
+    const prefix = `e1.${risk.id}`;
     const fields = [
       `${prefix}.description`, `${prefix}.why_today`, `${prefix}.why_2050`, `${prefix}.cascading_description`,
       `e2.${risk.id}.why_it_matters`,
     ];
-    const archived: PreviousRiskAssessment = {
-      risk: previous,
-      levels: { today: inputs.levels[`${prefix}.today`], in2050: inputs.levels[`${prefix}.in_2050`] },
+    const { name, hazardId, sectorIds, groupIds, basisCells, expertNote } = previous;
+    const archived: Risk["previousAssessments"][number] = {
+      risk: { name, hazardId, sectorIds, groupIds, basisCells, expertNote },
+      today: levels[`${prefix}.today`], in2050: levels[`${prefix}.in_2050`],
       answers: Object.fromEntries(
-        [...fields, `${prefix}.custom_group_mappings`].flatMap((key) => inputs.answers[key] ? [[key, inputs.answers[key]]] : []),
+        [...fields, `${prefix}.custom_group_mappings`].flatMap((key) => answers[key] ? [[key, answers[key]]] : []),
       ),
     };
-    const oldHistory = inputs.answers[historyKey]?.value;
-    const history = Array.isArray(oldHistory) ? oldHistory : [];
-    const answers = { ...next.answers, [historyKey]: userAnswer([...history, archived]) };
     for (const field of fields) {
       if (!answers[field]) continue;
       const value = field === `${prefix}.description` ? answers[field].value : "";
       answers[field] = { ...userAnswer(value, answers[field]), sourceLink: undefined };
     }
-    next = { ...next, answers, keyRisks: next.keyRisks.map((item) => (item.id === risk.id ? { ...item, expertNote: null } : item)) };
-    for (const period of ["today", "in_2050"])
-      next = withLevel(next, `${prefix}.${period}`, { value: "", reason: null, confidence: null, naReason: null });
-  }
-  return next;
+    delete levels[`${prefix}.today`];
+    delete levels[`${prefix}.in_2050`];
+    return { ...risk, expertNote: null, previousAssessments: [...(previous.previousAssessments ?? []), archived] };
+  });
+  return { ...inputs, answers, levels, keyRisks };
+}
+
+export const withoutHistory = (risks: Risk[]): Risk[] => risks.map((risk) => ({ ...risk, previousAssessments: [] }));
+
+/** Save the E1 list. A removed risk takes its answers, ratings and rank with it. */
+export function changeRisks(inputs: Inputs, risks: Risk[], area: Pick<AssessmentState, "taxonomy">): Inputs {
+  const removed = inputs.keyRisks.map((risk) => risk.id).filter((id) => !risks.some((risk) => risk.id === id));
+  const next = reassessRiskChanges(inputs, risks), key = riskKey(area);
+  const answers = withoutItems(next.answers, ["e1", "e2"], removed);
+  return {
+    ...next, levels: withoutItems(next.levels, ["e1", "e2"], removed),
+    priorityRiskIds: removed.length ? next.priorityRiskIds.filter((id) => !removed.includes(id)) : next.priorityRiskIds,
+    answers: { ...answers, [key]: userAnswer(withoutHistory(next.keyRisks), inputs.answers[key]) },
+  };
 }
 
 export function riskIssues(form: AssessmentState, risk: Risk): string[] {
   const issues: string[] = [];
   if (!climateAllHazards(form).some((h) => h.id === risk.hazardId))
-    issues.push("The hazard is no longer selected in part B.");
+    issues.push(text("hazard-not-selected"));
   const groups = climateReceptors(form, false).map((g) => g.id);
   const mappings = form.value<CustomGroupMapping[]>(`e1.${risk.id}.custom_group_mappings`, []);
   if (
     risk.groupIds.some((id) => !groups.includes(id) && !mappings.some((m) => m.commonGroupId === id && groups.includes(m.customGroupId)))
   )
-    issues.push("A group is no longer selected in part A.");
+    issues.push(text("group-not-selected"));
   const sectors = climateReceptors(form, true).map((s) => s.id);
   if (risk.sectorIds.some((id) => !sectors.includes(id)))
-    issues.push("A sector is no longer selected in part A.");
+    issues.push(text("sector-not-selected"));
   return issues;
 }
 
@@ -94,7 +103,7 @@ export function priorityList(form: AssessmentState): Risk[] {
 
 export function levelLabel(form: AssessmentState, key: string): string {
   const value = form.levels[key]?.value;
-  return value ? (form.taxonomy.levels.find((l) => l.id === value)?.label ?? value) : "Not set";
+  return value ? (form.taxonomy.levels.find((l) => l.id === value)?.label ?? value) : text("not-set");
 }
 
 export function movePriority(ids: string[], id: string, index: number): string[] {
@@ -103,8 +112,6 @@ export function movePriority(ids: string[], id: string, index: number): string[]
   next.splice(Math.max(0, Math.min(index, next.length)), 0, id);
   return next;
 }
-
-export { uniqueRecordId } from "./context-model";
 
 export function basisLabel(form: AssessmentState, key: string) {
   const parts = key.split(".");

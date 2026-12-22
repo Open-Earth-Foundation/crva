@@ -1,41 +1,47 @@
 import {
-  proposedAnswers, termsKey, type Answer, type Factor, type Inputs, type Level, type Risk, type Suggestion,
-  type Terms,
+  factorKey, proposedAnswers, riskKey, termsKey, type Answer, type Factor, type Inputs, type Risk, type Suggestion,
+  type Taxonomy, type Terms,
 } from "./workflow";
 
-export const progressKey = "a1.riverton_city.part_progress";
-export const factorKey = "d1.riverton_city.factors";
-export const riskKey = "e1.riverton_city.key_risks";
-const priorityDraft = "e2.riverton_city.priority_draft";
-const levelDraftSuffix = ".level_draft";
+type Area = { taxonomy: Pick<Taxonomy, "areas"> };
+
+/** Everything saved about these list items. The service drops the same keys with the items. */
+export function withoutItems<T>(entries: Record<string, T>, steps: string[], ids: string[]): Record<string, T> {
+  const prefixes = steps.flatMap((step) => ids.map((id) => `${step}.${id}.`));
+  return Object.fromEntries(Object.entries(entries).filter(([key]) => !prefixes.some((prefix) => key.startsWith(prefix))));
+}
 
 /** A cleared list must stay empty, even when the service proposes the same items again. */
-export function applySuggestions(saved: Inputs, suggestions: Suggestion[]): Inputs {
+export function applySuggestions(saved: Inputs, suggestions: Suggestion[], area: Area): Inputs {
   if (!suggestions.length) return saved;
-  const drafts = proposedAnswers(suggestions);
-  const answers = { ...drafts, ...saved.answers };
+  const factorsKey = factorKey(area), risksKey = riskKey(area), mappingsKey = termsKey(area);
+  let drafts = proposedAnswers(suggestions);
+  const proposedFactors = Array.isArray(drafts[factorsKey]?.value) ? (drafts[factorsKey].value as (Factor & { description?: string })[]) : [];
+  const proposedRisks = Array.isArray(drafts[risksKey]?.value) ? (drafts[risksKey].value as Risk[]) : [];
   let { adaptiveFactors, keyRisks } = saved;
-  if (!adaptiveFactors.length && !saved.answers[factorKey] && Array.isArray(drafts[factorKey]?.value)) {
-    adaptiveFactors = drafts[factorKey].value.map(
-      ({ description, ...factor }: Factor & { description?: string }) => {
-        const key = `d1.${factor.id}.description`;
-        if (description && !answers[key]) answers[key] = { ...drafts[factorKey], value: description };
-        return { ...factor, hazardIds: factor.hazardIds ?? [] };
-      },
-    );
+  if (!adaptiveFactors.length && !saved.answers[factorsKey] && proposedFactors.length) {
+    adaptiveFactors = proposedFactors.map(({ description, ...factor }) => {
+      const key = `d1.${factor.id}.description`;
+      if (description && !drafts[key]) drafts[key] = { ...drafts[factorsKey], value: description };
+      return { ...factor, hazardIds: factor.hazardIds ?? [] };
+    });
   }
-  if (!keyRisks.length && !saved.answers[riskKey] && Array.isArray(drafts[riskKey]?.value)) {
-    keyRisks = drafts[riskKey].value as Risk[];
-  }
-  if (drafts[factorKey] && !saved.answers[factorKey])
-    answers[factorKey] = { ...drafts[factorKey], value: adaptiveFactors };
-  if (drafts[riskKey] && !saved.answers[riskKey]) answers[riskKey] = { ...drafts[riskKey], value: keyRisks };
+  if (!keyRisks.length && !saved.answers[risksKey]) keyRisks = proposedRisks;
+  // A proposal about an item the city removed must not come back without the item.
+  const gone = (proposed: { id: string }[], kept: { id: string }[]) =>
+    proposed.map((item) => item.id).filter((id) => !kept.some((item) => item.id === id));
+  drafts = withoutItems(drafts, ["d1"], gone(proposedFactors, adaptiveFactors));
+  drafts = withoutItems(drafts, ["e1", "e2"], gone(proposedRisks, keyRisks));
+  const answers = { ...drafts, ...saved.answers };
+  if (drafts[factorsKey] && !saved.answers[factorsKey])
+    answers[factorsKey] = { ...drafts[factorsKey], value: adaptiveFactors };
+  if (drafts[risksKey] && !saved.answers[risksKey]) answers[risksKey] = { ...drafts[risksKey], value: keyRisks };
   let terms = saved.terms;
-  const proposed = answers[termsKey];
+  const proposed = answers[mappingsKey];
   if (!terms.mappings.length && Array.isArray(proposed?.value)) {
     const mappings = proposed.value.flatMap((item): Terms["mappings"] => {
       if (!item || typeof item.term !== "string") return [];
-      const source = suggestions.find((s) => s.key === termsKey && (s.value as { term?: string } | null)?.term === item.term);
+      const source = suggestions.find((s) => s.key === mappingsKey && (s.value as { term?: string } | null)?.term === item.term);
       return [
         {
           term: item.term, ipccTerm: item.ipccTerm ?? null, kind: "riskConcept",
@@ -57,37 +63,19 @@ export function userAnswer(value: unknown, previous?: Answer): Answer {
   };
 }
 
-export function changeTerms(inputs: Inputs, terms: Terms): Inputs {
-  const prior = inputs.answers[termsKey];
+export function changeTerms(inputs: Inputs, terms: Terms, area: Area): Inputs {
+  const key = termsKey(area), prior = inputs.answers[key];
   if (!prior) return { ...inputs, terms };
   const value = terms.mappings.map(({ term, ipccTerm }) => ({ term, ipccTerm }));
   const mapped = { ...prior, value, confirmed: terms.confirmed, edited: false };
-  return { ...inputs, terms, answers: { ...inputs.answers, [termsKey]: mapped } };
+  return { ...inputs, terms, answers: { ...inputs.answers, [key]: mapped } };
 }
 
-/** The API has no DELETE level and accepts a ranking only once it has five
- * entries. Preserve incomplete input and explicit clears in step-scoped answers. */
-export function restoreDrafts<T extends Inputs>(saved: T): T {
-  const levels = { ...saved.levels };
-  const partial = saved.answers[priorityDraft]?.value;
-  const priorityRiskIds = Array.isArray(partial) ? partial.filter((id) => saved.keyRisks.some((r) => r.id === id)) : saved.priorityRiskIds;
-  for (const [key, answer] of Object.entries(saved.answers)) {
-    if (!key.endsWith(levelDraftSuffix) || !answer.value || typeof answer.value !== "object") continue;
-    const draft = answer.value as Level;
-    if (typeof draft.value === "string") levels[key.slice(0, -levelDraftSuffix.length)] = draft;
-  }
-  return { ...saved, levels, priorityRiskIds };
-}
-
-export function withLevel(inputs: Inputs, key: string, level: Level): Inputs {
-  const draftKey = key + levelDraftSuffix;
-  const complete = level.value && (level.value !== "N/A" || level.naReason?.trim());
-  const answers =
-    complete && !inputs.answers[draftKey] ? inputs.answers : { ...inputs.answers, [draftKey]: userAnswer(complete ? null : level) };
-  return { ...inputs, answers, levels: { ...inputs.levels, [key]: level } };
-}
-
-export function withPriorities(inputs: Inputs, ids: string[]): Inputs {
-  const answers = { ...inputs.answers, [priorityDraft]: userAnswer(ids.length < 5 ? ids : null) };
-  return { ...inputs, answers, priorityRiskIds: ids };
+export function changeFactors(inputs: Inputs, adaptiveFactors: Factor[], area: Area): Inputs {
+  const removed = inputs.adaptiveFactors.map((f) => f.id).filter((id) => !adaptiveFactors.some((f) => f.id === id));
+  const key = factorKey(area);
+  return {
+    ...inputs, adaptiveFactors, levels: withoutItems(inputs.levels, ["d1"], removed),
+    answers: { ...withoutItems(inputs.answers, ["d1"], removed), [key]: userAnswer(adaptiveFactors, inputs.answers[key]) },
+  };
 }
