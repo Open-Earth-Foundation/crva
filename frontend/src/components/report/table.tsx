@@ -1,11 +1,10 @@
 import { useId, type ReactNode } from "react";
 
 import styles from "./report.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "report");
+import { useTranslation } from "react-i18next";
 
 export function ReportTable({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode; }) {
+  const { t } = useTranslation("report");
   const hint = useId();
   return (
     <div className={styles.tableBlock}>

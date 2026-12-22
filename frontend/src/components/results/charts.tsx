@@ -5,15 +5,18 @@ import {
   dashboardHazards, dashboardRiskEntries, resultBand, resultLevelLabel, resultLevelRank,
   resultReason, RESULT_LEVELS,
 } from "@domain/results-model";
-import type { AssessmentForm } from "@domain/workflow";
+import type { AssessmentForm, Level } from "@domain/workflow";
 
 import styles from "./results.module.css";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "results");
+import { useTranslation } from "react-i18next";
 
 export function LevelPill({ form, value }: { form: AssessmentForm; value: string | undefined }) {
   return (<span className={styles.levelPill} data-level={value ?? "unset"}>{resultLevelLabel(form, value)}</span>);
+}
+
+export function ConfidenceTag({ level }: { level: Level | undefined }) {
+  const { t } = useTranslation("results");
+  return level?.confidence ? <span className="tag">{t(`confidence-${level.confidence}`)}</span> : null;
 }
 
 export function LevelMeter({ form, value, label }: { form: AssessmentForm; value: string | undefined; label: string; }) {
@@ -31,6 +34,7 @@ export function RiskMatrix({ form, future, selectedId, onSelect }: {
   form: AssessmentForm; future: boolean; selectedId?: string;
   onSelect?: (id: string) => void;
 }) {
+  const { t } = useTranslation("results");
   const entries = dashboardRiskEntries(form, future);
   const unplaced = entries.filter((entry) => entry.x < 0 || entry.y < 0);
   return (
@@ -82,6 +86,7 @@ export function RiskMatrix({ form, future, selectedId, onSelect }: {
 }
 
 export function ImpactHeatmap({ form, sectors, future }: { form: AssessmentForm; sectors: boolean; future: boolean; }) {
+  const { t } = useTranslation("results");
   const hazards = climateHazards(form, future);
   const futureHazardIds = new Set(climateHazards(form, true).map((hazard) => hazard.id));
   const receptors = climateReceptors(form, sectors);
@@ -89,7 +94,7 @@ export function ImpactHeatmap({ form, sectors, future }: { form: AssessmentForm;
   const futureStep = sectors ? "c22" : "c21";
   if (!hazards.length || !receptors.length)
     return (
-      <p className={styles.empty}>{t("add-hazards-and")} {sectors ? "sectors" : t("vulnerable-groups")} {t("to-see-their-impact-levels")}</p>
+      <p className={styles.empty}>{t("add-hazards-and")} {sectors ? t("sectors") : t("vulnerable-groups")} {t("to-see-their-impact-levels")}</p>
     );
   return (
     <div className={styles.tableScroll}>
@@ -146,7 +151,12 @@ export function ImpactHeatmap({ form, sectors, future }: { form: AssessmentForm;
 }
 
 export function HazardSummary({ form }: { form: AssessmentForm }) {
+  const { t } = useTranslation("results");
   const hazards = dashboardHazards(form);
+  const timescale = (hazard: string) => {
+    const value = form.value<string>(`b22.medium.${hazard}.timescale`, "");
+    return form.taxonomy.timescales.find((item) => item.id === value)?.label ?? (value || t("time-of-change-not-provided"));
+  };
   const todayIds = new Set(climateHazards(form).map((hazard) => hazard.id)),
     futureIds = new Set(climateHazards(form, true).map((hazard) => hazard.id));
   if (!hazards.length) return <p className={styles.empty}>{t("no-hazards-selected-in-part-b")}</p>;
@@ -156,9 +166,7 @@ export function HazardSummary({ form }: { form: AssessmentForm }) {
         <article className={styles.card} key={hazard.id}>
           <h3>{hazard.label}</h3>
           <p className={styles.small}>
-            {futureIds.has(hazard.id)
-              ? form.value<string>(`b22.medium.${hazard.id}.timescale`, t("time-of-change-not-provided"))
-              : t("not-assessed-in-2050")}
+            {futureIds.has(hazard.id) ? timescale(hazard.id) : t("not-assessed-in-2050")}
           </p>
           <div className={styles.hazardColumnHead}><span>{t("today-2")}</span><span>{t("by-2050")}</span></div>
           {[["likelihood", t("how-likely-2")], ["frequency", t("how-often")], ["intensity", t("how-strong")]].map(([dimension, label]) => {
@@ -168,12 +176,12 @@ export function HazardSummary({ form }: { form: AssessmentForm }) {
               <div key={dimension} className={styles.hazardMeasure}>
                 <b>{label}</b>
                 <div>
-                  {[[now, "today"], [later, t("in-2050")]].map(([value, period]) => (
+                  {([["today", now, todayIds], ["in-2050", later, futureIds]] as const).map(([period, value, assessed]) => (
                     <span key={period}>
-                      <LevelMeter form={form} value={value} label={`${hazard.label}: ${label} ${period}`} />
+                      <LevelMeter form={form} value={value} label={`${hazard.label}: ${label} ${t(period)}`} />
                       <span>
-                        {!(period === "today" ? todayIds : futureIds).has(hazard.id) ? t("not-assessed") : resultLevelLabel(form, value)}
-                        {period === "in 2050" && resultLevelRank(now) >= 0 && resultLevelRank(later) > resultLevelRank(now) ? " ↑" : ""}
+                        {assessed.has(hazard.id) ? resultLevelLabel(form, value) : t("not-assessed")}
+                        {period === "in-2050" && resultLevelRank(now) >= 0 && resultLevelRank(later) > resultLevelRank(now) ? " ↑" : ""}
                       </span>
                     </span>
                   ))}
@@ -187,12 +195,11 @@ export function HazardSummary({ form }: { form: AssessmentForm }) {
               .flatMap((future) =>
                 ["likelihood", "frequency", "intensity"].map((dimension) => {
                   const key = `${future ? "b22.medium" : "b12"}.${hazard.id}.${dimension}`;
-                  const level = form.levels[key];
                   return (
                     <div key={key} className={styles.reason}>
-                      <span className={styles.kicker}>{dimension} {future ? t("in-2050") : "today"}</span>
+                      <span className={styles.kicker}>{t(dimension)} {future ? t("in-2050") : t("today")}</span>
                       <p>{resultReason(form, key)}</p>
-                      {level?.confidence && <span className="tag">{level.confidence} {t("confidence")}</span>}
+                      <ConfidenceTag level={form.levels[key]} />
                     </div>
                   );
                 }),
@@ -207,6 +214,7 @@ export function HazardSummary({ form }: { form: AssessmentForm }) {
 export type BarDatum = { label: string; value: number | null; displayValue?: string };
 
 export function GenderChart({ data }: { data: BarDatum[] }) {
+  const { t } = useTranslation("results");
   const present = data.filter((item): item is { label: string; value: number } => item.value !== null);
   const total = present.reduce((sum, item) => sum + Math.max(0, item.value), 0);
   if (!data.some((item) => item.value !== null || item.displayValue))
@@ -262,6 +270,7 @@ export function BarChart({ data, label, unit = "", selected, onSelect }: {
   data: BarDatum[]; label: string; unit?: string; selected?: string;
   onSelect?: (label: string) => void;
 }) {
+  const { t } = useTranslation("results");
   const values = data.map((item) => item.value).filter((value): value is number => value !== null);
   if (!values.length)
     return (<div className={styles.chartEmpty}><p>{t("not-provided")}</p><span className={styles.small}>{label}</span></div>);

@@ -3,20 +3,23 @@
 import {
   dashboardRiskEntries, resultLevelLabel, resultLevelRank, resultNumber, resultReason, resultRiskNames, resultText,
 } from "@domain/results-model";
+import { sourceLabel } from "@domain/sources";
 import { type AssessmentForm } from "@domain/workflow";
 
-import { LevelMeter, LevelPill } from "./charts";
+import { ConfidenceTag, LevelMeter, LevelPill } from "./charts";
 import styles from "./results.module.css";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "results");
-
-export function displayNumber(value: unknown, suffix = ""): string {
-  const number = resultNumber(value);
-  return number === null ? t("not-provided") : `${number.toLocaleString("en-GB")}${suffix}`;
+export function useDisplayNumber() {
+  const { t } = useTranslation("results");
+  return (value: unknown, suffix = "") => {
+    const number = resultNumber(value);
+    return number === null ? t("not-provided") : `${number.toLocaleString("en-GB")}${suffix}`;
+  };
 }
 
 export function YearSwitch({ future, onChange, label }: { future: boolean; onChange: (future: boolean) => void; label: string; }) {
+  const { t } = useTranslation("results");
   return (
     <div className={styles.yearSwitch} role="group" aria-label={t("today-or-2050", { label })}>
       <button type="button" className={future ? "secondary" : "primary"} aria-pressed={!future} onClick={() => onChange(false)}>
@@ -31,11 +34,11 @@ export function YearSwitch({ future, onChange, label }: { future: boolean; onCha
 
 export function SourceLabel({ form, name }: { form: AssessmentForm; name: string }) {
   const source = form.answers[name]?.sourceLink;
-  const matched = source ? form.documents.find((document) => document.documentId === source) : undefined;
-  return source ? (<span className={styles.source}>▤ {matched?.details.title || matched?.file || source}</span>) : null;
+  return source ? (<span className={styles.source}>▤ {sourceLabel(form, source)}</span>) : null;
 }
 
 export function RiskDetail({ form, selectedId, future }: { form: AssessmentForm; selectedId: string; future: boolean; }) {
+  const { t } = useTranslation("results");
   const today = dashboardRiskEntries(form, false).find((entry) => entry.risk.id === selectedId);
   const later = dashboardRiskEntries(form, true).find((entry) => entry.risk.id === selectedId);
   const selected = future ? later : today;
@@ -100,9 +103,7 @@ export function RiskDetail({ form, selectedId, future }: { form: AssessmentForm;
         <div className={styles.reason} key={item.title}>
           <span className={styles.kicker}>{item.title}</span>
           <p>{item.key ? resultReason(form, item.key, item.answer) : t("no-applicable-impact-rated")}</p>
-          {item.key && form.levels[item.key]?.confidence && (
-            <span className="tag">{form.levels[item.key].confidence} {t("confidence")}</span>
-          )}
+          {item.key && <ConfidenceTag level={form.levels[item.key]} />}
           {item.key && <SourceLabel form={form} name={item.answer ?? item.key} />}
         </div>
       ))}

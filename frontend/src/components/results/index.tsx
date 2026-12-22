@@ -4,36 +4,36 @@ import { useState } from "react";
 
 import { Dialog } from "@/components/dialog";
 import { climateReceptors } from "@domain/climate-model";
-import { CONTEXT_AREA, RIVERTON_TEAM, RIVERTON_BOUNDARY, contextSectors, type TeamMember } from "@domain/context-model";
+import { contextSectors, type TeamMember } from "@domain/context-model";
 import type { ResultProps } from "@domain/result-view";
 import {
-  climateSeries, dashboardHazards, dashboardRiskEntries, dashboardSupporting,
+  climateSeries, dashboardHazards, dashboardRiskEntries, dashboardSupporting, hiapHandoff,
   resultBoundedValue, resultLevelLabel, resultLevelRank, resultNumber, resultRiskNames, resultText,
 } from "@domain/results-model";
-import { RIVERTON_POPULATION, isStep, stepNames, type Step } from "@domain/workflow";
+import { areaKey, isStep, stepName, type Step } from "@domain/workflow";
 
 import { BarChart, GenderChart, HazardSummary, ImpactHeatmap, LevelMeter, LevelPill, RiskMatrix } from "./charts";
 import styles from "./results.module.css";
 import { SourceUpdateNotice } from "./source-update-notice";
-import { RiskDetail, SourceLabel, YearSwitch, displayNumber } from "./risk-detail";
+import { RiskDetail, SourceLabel, YearSwitch, useDisplayNumber } from "./risk-detail";
 import { downloadJson } from "@/lib/download";
 import { downloadResults } from "../report/download";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "results");
+import { useTranslation } from "react-i18next";
 
 const SECTIONS = [
-  ["summary", t("summary")], ["about", t("about-this-assessment")], ["versions", t("version-history")],
-  ["matrix", t("risk-matrix-2")], ["city", t("city-context")], ["population", t("population-profile")],
-  ["priorities", t("priority-risks")], ["climate", t("climate-today-and-in-2050")],
-  ["hazards", t("hazards-today-and-in-2050")], ["groups", t("impact-on-vulnerable-groups")],
-  ["sectors", t("impact-on-sectors")], ["adapt", t("ability-to-adapt")],
-  ["terms", t("how-terms-were-converted-to-ipcc-terms")], ["improve", t("how-to-improve-this-assessment")],
+  ["summary", "summary"], ["about", "about-this-assessment"], ["versions", "version-history"],
+  ["matrix", "risk-matrix-2"], ["city", "city-context"], ["population", "population-profile"],
+  ["priorities", "priority-risks"], ["climate", "climate-today-and-in-2050"],
+  ["hazards", "hazards-today-and-in-2050"], ["groups", "impact-on-vulnerable-groups"],
+  ["sectors", "impact-on-sectors"], ["adapt", "ability-to-adapt"],
+  ["terms", "how-terms-were-converted-to-ipcc-terms"], ["improve", "how-to-improve-this-assessment"],
 ] as const;
 
 export function Dashboard(props: ResultProps) {
-  const { form, progress, version, current, selectVersion, sourceStatus } = props;
-  const staleSources = current && (sourceStatus === "changed" || sourceStatus === "unverified");
+  const { t } = useTranslation("results");
+  const displayNumber = useDisplayNumber();
+  const { form, progress, version, current, selectVersion, changed } = props;
+  const outdated = current && (!changed || changed.length > 0);
   const [dialog, setDialog] = useState<"contents" | "share" | "hiap" | null>(null);
   const [futureMatrix, setFutureMatrix] = useState(false);
   const [futureGroups, setFutureGroups] = useState(false);
@@ -51,13 +51,14 @@ export function Dashboard(props: ResultProps) {
   const readOnly = !current || form.crva.status === "ready_to_report" || !!version.readyAt;
   const lowConfidence = Object.entries(form.levels).filter(([, level]) => level.confidence === "low" && level.value !== "N/A");
   const notApplicable = Object.entries(form.levels).filter(([, level]) => level.value === "N/A");
-  const { heat, rain } = climateSeries(form, t("today-2"), true);
-  const team = form.value<TeamMember[]>(`a1.${CONTEXT_AREA}.team`, RIVERTON_TEAM);
-  const lead = team[0];
-  const monitoring = resultText(form, `a1.${CONTEXT_AREA}.monitoring_team`, "same");
-  const gender = form.value<Record<string, unknown>>(`a22.${CONTEXT_AREA}.gender`, {});
-  const age = form.value<{ bands?: { band: string; percent: unknown }[]; year?: unknown }>(`a22.${CONTEXT_AREA}.age_profile`, {});
-  const life = form.value<Record<string, unknown>>(`a22.${CONTEXT_AREA}.life_expectancy`, {});
+  const { heat, rain } = climateSeries(form, t("today-2"));
+  const team = form.value<TeamMember[]>(areaKey(form, "a1", "team"), []);
+  const lead = [team[0]?.name, team[0]?.occupation].filter(Boolean).join(" · ");
+  const monitoring = resultText(form, areaKey(form, "a1", "monitoring_team"), "same");
+  const gender = form.value<Record<string, unknown>>(areaKey(form, "a22", "gender"), {});
+  const age = form.value<{ bands?: { band: string; percent: unknown }[]; year?: unknown }>(areaKey(form, "a22", "age_profile"), {});
+  const life = form.value<Record<string, unknown>>(areaKey(form, "a22", "life_expectancy"), {});
+  const { population } = form.city;
   const nextUpdate = new Date(version.createdAt).getFullYear() + 5;
   const exports = (kind: "json" | "csv") => {
     downloadResults(form, version.version, kind);
@@ -85,7 +86,7 @@ export function Dashboard(props: ResultProps) {
           <div>
             <h1>{form.crva.title} {t("results")}</h1>
             <p className={styles.small}>
-              {t("based-on")} {form.documents.length} {t("uploaded-document")}{form.documents.length === 1 ? "" : "s"}{t("provided-sources-and-your-answers")}
+              {t("based-on-documents", { count: form.documents.length })}
               {Number.isFinite(nextUpdate) ? t("next-update-recommended-by", { nextUpdate }) : ""}
             </p>
           </div>
@@ -93,7 +94,7 @@ export function Dashboard(props: ResultProps) {
         <div className={styles.actions}>
           <button className="secondary" onClick={() => { setCopyState(""); setDialog("share"); }}>{t("share")}</button>
           <button className={`secondary ${styles.reportButton}`} onClick={() => form.go("report")}>{t("view-report")}</button>
-          <button className="primary" disabled={staleSources || (!progress.ready && form.crva.status !== "ready_to_report")}
+          <button className="primary" disabled={outdated || (!progress.ready && form.crva.status !== "ready_to_report")}
             title={!progress.ready ? t("finish-and-confirm-every-required-item-before-reporting") : undefined}
             onClick={() => form.go("gcom")}>
             {t("report-to-gcom")}
@@ -122,9 +123,7 @@ export function Dashboard(props: ResultProps) {
           {[
             [
               t("led-by"),
-              lead
-                ? `${lead.name} · ${lead.occupation}${team.length > 1 ? t("team-of", { teamCount: team.length }) : ""}`
-                : t("not-provided"),
+              lead ? `${lead}${team.length > 1 ? t("team-of", { teamCount: team.length }) : ""}` : t("not-provided"),
             ],
             [
               t("monitoring-and-reporting"),
@@ -132,11 +131,11 @@ export function Dashboard(props: ResultProps) {
                 ? t("same-team-as-the-crva")
                 : monitoring === "other" ? t("a-different-team") : monitoring === "tbd" ? t("not-decided-yet") : t("not-provided"),
             ],
-            [t("assessment-area"), resultText(form, `a1.${CONTEXT_AREA}.description`, RIVERTON_BOUNDARY)],
+            [t("assessment-area"), resultText(form, areaKey(form, "a1", "description")) || t("not-provided")],
             [t("time-frame"), t("today-and-2050-medium-scenario-ssp2-4-5")],
             [
               t("sources"),
-              t("document-of-essential-sources-covered", { documentsCount: form.documents.length, value2: form.documents.length === 1 ? "" : "s", covered: form.coverage.covered, total: form.coverage.total }),
+              t("documents-and-essential-sources-covered", { count: form.documents.length, covered: form.coverage.covered, total: form.coverage.total }),
             ],
             [t("terminology"), form.terms.confirmed ? t("ipcc-terminology-confirmed-by-the-city") : t("not-confirmed-yet")],
           ].map(([label, text]) => (<div key={label}><dt>{label}</dt><dd>{text}</dd></div>))}
@@ -165,7 +164,7 @@ export function Dashboard(props: ResultProps) {
                 <p className={styles.small}>
                   {saved.readyAt
                     ? t("marked-ready-to-report-no-submission-has-been")
-                    : t("generated-assessment-snapshot", { value1: saved.unconfirmed.length ? ` · ${saved.unconfirmed.length} unconfirmed answers, including optional items` : "" })}
+                    : t("generated-assessment-snapshot", { value1: saved.unconfirmed.length ? t("unconfirmed-answers", { count: saved.unconfirmed.length }) : "" })}
                 </p>
                 <button className="link" disabled={version.version === saved.version} onClick={() => selectVersion(saved.version)}>
                   {version.version === saved.version ? t("selected") : t("view-version")}
@@ -178,9 +177,9 @@ export function Dashboard(props: ResultProps) {
       <section className={styles.overview} aria-label={t("at-a-glance")}>
         <div className={styles.counts}>
           {[
-            [hazards.length, "hazards", t("across-today-and-2050")],
-            [sectors.length, "sectors", t("in-key-sectors", { value1: contextSectors(form).length })],
-            [groups.length, "groups", t("vulnerable-groups")],
+            [hazards.length, t("hazards"), t("across-today-and-2050")],
+            [sectors.length, t("sectors"), t("in-key-sectors", { value1: contextSectors(form).length })],
+            [groups.length, t("groups"), t("vulnerable-groups")],
             [priorities.length, t("priority-risks-2"), t("from-key-risks", { keyRisksCount: form.keyRisks.length })],
           ].map(([count, label, caption]) => (
             <article className={styles.card} key={label}>
@@ -193,13 +192,13 @@ export function Dashboard(props: ResultProps) {
         <div className={styles.readiness}>
           <article className={styles.card}>
             <span className={styles.kicker}>{t("gcom-reporting")}</span>
-            <b>{staleSources ? t("generate-a-new-version") : progress.ready ? t("ready-to-report-2") : t("not-ready-yet")}</b>
+            <b>{outdated ? t("generate-a-new-version") : progress.ready ? t("ready-to-report-2") : t("not-ready-yet")}</b>
             <p className={styles.small}>
-              {staleSources ? t("source-documents-changed-or-could-not-be-verified") : progress.ready
+              {outdated ? t("answers-or-sources-changed-or-could-not-be") : progress.ready
                 ? t("core-inputs-are-complete-and-confirmed-review-the")
                 : t("required-steps-and-answer-confirmations-need-attention-you", { missingCount: progress.missing.length, unconfirmedCount: progress.unconfirmed.length })}
             </p>
-            <button className="secondary" disabled={staleSources || (readOnly && !progress.ready)}
+            <button className="secondary" disabled={outdated || (readOnly && !progress.ready)}
               onClick={() => form.go(progress.ready ? "gcom" : "review")}>
               {progress.ready ? t("report-to-gcom") : t("see-whats-missing")}
             </button>
@@ -236,13 +235,13 @@ export function Dashboard(props: ResultProps) {
         <h2>{t("city-context")}</h2>
         <div className={styles.card}>
           <span className={styles.kicker}>{t("population")}</span>
-          <p><b>{displayNumber(RIVERTON_POPULATION, t("people"))}</b> {t("census-2022-provided-by-oef")}</p>
+          <p><b>{displayNumber(population?.value, t("people"))}</b> {population && (population.year ? t("census-provided-by-oef", { year: population.year }) : t("provided-by-oef"))}</p>
           <p className={styles.small}>{t("women")} {displayNumber(gender.women, "%")} {t("men")} {displayNumber(gender.men, "%")}</p>
           <p className={styles.small}>
             {t("life-expectancy")} {displayNumber(life.average, t("years"))} {t("women-2")} {displayNumber(life.women)}{t("men-2")}{" "}
             {displayNumber(life.men)})
           </p>
-          <SourceLabel form={form} name={`a22.${CONTEXT_AREA}.gender`} />
+          <SourceLabel form={form} name={areaKey(form, "a22", "gender")} />
         </div>
         <div className={styles.card}>
           <span className={styles.kicker}>{sectors.length} {t("sectors-2")} {contextSectors(form).length} {t("key-sectors")}</span>
@@ -278,7 +277,7 @@ export function Dashboard(props: ResultProps) {
           </div>
           <div className={styles.card}>
             <h3>{t("life-expectancy-2")}</h3>
-            <BarChart label={t("life-expectancy-in-years")} unit=" years"
+            <BarChart label={t("life-expectancy-in-years")} unit={t("years")}
               data={[{ label: t("women"), value: resultNumber(life.women) }, { label: t("men-3"), value: resultNumber(life.men) }]}
             />
           </div>
@@ -333,7 +332,7 @@ export function Dashboard(props: ResultProps) {
           <div className={styles.card}>
             <span className={styles.kicker}>{t("temperature")}</span>
             <p>
-              <b>{displayNumber(form.value(`b11.${CONTEXT_AREA}.temperature_average`, null), " °C")}</b>{" "}
+              <b>{displayNumber(form.value(areaKey(form, "b11", "temperature_average"), null), " °C")}</b>{" "}
               <span className={styles.small}>{t("yearly-average-today")}</span>
             </p>
             <BarChart label={t("very-hot-days-a-year-today-and-in")} data={heat} />
@@ -343,7 +342,7 @@ export function Dashboard(props: ResultProps) {
           <div className={styles.card}>
             <span className={styles.kicker}>{t("rainfall")}</span>
             <p>
-              <b>{displayNumber(form.value(`b11.${CONTEXT_AREA}.rainfall_year`, null), t("mm"))}</b>{" "}
+              <b>{displayNumber(form.value(areaKey(form, "b11", "rainfall_year"), null), t("mm"))}</b>{" "}
               <span className={styles.small}>{t("a-year-today")}</span>
             </p>
             <BarChart label={t("change-in-yearly-rainfall-by-2050-by-scenario")} unit="%" data={rain} />
@@ -515,7 +514,7 @@ export function Dashboard(props: ResultProps) {
               {part.steps.map((step) => (
                 <li key={step}>
                   <code>{step.toUpperCase().replace(/^([A-Z])(\d)(\d)$/, "$1$2.$3")}</code>
-                  <span>{stepNames[step]}</span>
+                  <span>{stepName(step)}</span>
                   {progress.complete.includes(step) ? (<span className="tag" data-tone="good">{t("added")}</span>) : (<span className="tag" data-tone="warn">{t("missing")}</span>)}
                   {edit(step, progress.complete.includes(step) ? t("review") : t("add"))}
                 </li>
@@ -553,7 +552,7 @@ export function Dashboard(props: ResultProps) {
       {dialog === "contents" && (
         <Dialog title={t("contents")} onClose={() => setDialog(null)} className={styles.contentsDialog}>
           <nav className={styles.contents} aria-label={t("dashboard-contents")}>
-            {SECTIONS.map(([id, title]) => (<button className="link" key={id} onClick={() => jump(id)}>{title}</button>))}
+            {SECTIONS.map(([id, title]) => (<button className="link" key={id} onClick={() => jump(id)}>{t(title)}</button>))}
           </nav>
         </Dialog>
       )}
@@ -598,8 +597,7 @@ export function Dashboard(props: ResultProps) {
           <div className={styles.actions}>
             <button className="secondary" onClick={() => setDialog(null)}>{t("cancel")}</button>
             <button className="primary" disabled={!priorities.length} onClick={() => {
-                const handoff = { title: form.crva.title, version: version.version, priorityRisks: priorities };
-                downloadJson(handoff, `crva-hiap-version-${version.version}.json`);
+                downloadJson(hiapHandoff(form, version), `crva-hiap-version-${version.version}.json`);
                 setExportMessage(t("hiap-handoff-downloaded-no-data-was-sent"));
                 setDialog(null); }}>
               {t("download-handoff-json")}

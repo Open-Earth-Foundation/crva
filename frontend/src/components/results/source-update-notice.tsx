@@ -1,22 +1,17 @@
 import type { ResultProps } from "@domain/result-view";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "results");
-
-export function SourceUpdateNotice({ current, sourceStatus, version, form, onGenerate, generating }: ResultProps) {
-  if (!current || !sourceStatus || sourceStatus === "current") return null;
+export function SourceUpdateNotice({ current, changed, version, form, onGenerate, generating }: ResultProps) {
+  const { t } = useTranslation("results");
+  if (!current || changed?.length === 0) return null;
+  // What changed picks the text. Without an answer from the service, nothing is claimed.
+  const what = !changed ? "unknown" : changed.length > 1 ? "both" : changed[0];
   const locked = form.crva.status === "ready_to_report";
   return (
     <section className="notice" role="status" data-export-exclude>
-      <strong>
-        {sourceStatus === "changed"
-          ? t("source-documents-changed-generate-a-new-report")
-          : t("generate-a-new-report-to-verify-its-source")}
-      </strong>
+      <strong>{t(`outdated-${what}`)}</strong>
       <p>
-        {sourceStatus === "changed"
-          ? t("documents-were-added-removed-or-edited-after-version", { version: version.version })
-          : t("this-version-has-no-source-inventory-that-can")}{" "}
+        {t(`outdated-${what}-detail`, { version: version.version })}{" "}
         {t("the-saved-report-stays-unchanged-review-the-current")}
       </p>
       {!locked && (

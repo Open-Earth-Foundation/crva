@@ -1,29 +1,28 @@
 import { useId, useState, type ReactNode } from "react";
 
 import { BarChart, HazardSummary, ImpactHeatmap, RiskMatrix } from "@/components/results/charts";
-import { RIVERTON_TEAM, type TeamMember } from "@domain/context-model";
+import type { TeamMember } from "@domain/context-model";
 import { reportAnswerName, reportGaps, reportLevel, reportSummary, reportUnknownAnswers } from "@domain/report-model";
 import { resultNumber, climateSeries } from "@domain/results-model";
 import type { ReportProps } from "@domain/result-view";
-import { RIVERTON_POPULATION, type AssessmentForm } from "@domain/workflow";
+import { areaKey, type AssessmentForm, type Step } from "@domain/workflow";
 
 import styles from "./report.module.css";
 import { ReportTable } from "./table";
-import { i18n } from "@/i18n";
+import { useTranslation } from "react-i18next";
 
-const t = i18n.getFixedT(null, "report");
-
-export const reportSections = [
-  t("summary"), t("1-about-this-assessment"), t("2-the-city"), t("3-hazards"), t("4-who-and-what-is-affected"),
-  t("5-the-citys-ability-to-adapt"), t("6-priority-risks"), t("7-how-to-improve-this-assessment"), t("8-sources"),
-  t("next-steps"),
+const SECTIONS = [
+  "summary", "1-about-this-assessment", "2-the-city", "3-hazards", "4-who-and-what-is-affected",
+  "5-the-citys-ability-to-adapt", "6-priority-risks", "7-how-to-improve-this-assessment", "8-sources", "next-steps",
 ];
 
 function Section({ index, children }: { index: number; children: ReactNode }) {
-  return (<section className={styles.section} id={`report-section-${index}`}><h2>{reportSections[index]}</h2>{children}</section>);
+  const { t } = useTranslation("report");
+  return (<section className={styles.section} id={`report-section-${index}`}><h2>{t(SECTIONS[index])}</h2>{children}</section>);
 }
 
 export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; onActionPlan: () => void }) {
+  const { t } = useTranslation("report");
   const [contentsOpen, setContentsOpen] = useState(false);
   const contentsId = useId();
   const { progress, version } = props;
@@ -32,15 +31,16 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
   const gaps = reportGaps(props);
   const date = new Date(version.createdAt), year = date.getFullYear();
   const { heat, rain } = climateSeries(form, t("today"));
-  const team = form.value<TeamMember[]>("a1.riverton_city.team", RIVERTON_TEAM);
+  const team = form.value<TeamMember[]>(areaKey(form, "a1", "team"), []);
+  const city = form.city.name ?? t("the-city"), { population } = form.city;
   const noApply = Object.entries(form.levels).filter(([, level]) => level.value === "N/A");
   const lowConfidence = Object.entries(form.levels).filter(([, level]) => level.confidence === "low");
-  const location = form.value<string>("a21.riverton_city.location", "");
-  const gender = form.value<{ women?: number; men?: number }>("a22.riverton_city.gender", {}),
-    life = form.value<{ average?: number }>("a22.riverton_city.life_expectancy", {});
-  const age = form.value<{ bands: { band: string; percent: string | number }[] }>("a22.riverton_city.age_profile", { bands: [] });
-  const socio = form.value<string>("a23.riverton_city.profile", "");
-  const text = (key: string) => form.value<string>(key, "");
+  const location = form.value<string>(areaKey(form, "a21", "location"), "");
+  const gender = form.value<{ women?: number; men?: number }>(areaKey(form, "a22", "gender"), {}),
+    life = form.value<{ average?: number }>(areaKey(form, "a22", "life_expectancy"), {});
+  const age = form.value<{ bands: { band: string; percent: string | number }[] }>(areaKey(form, "a22", "age_profile"), { bands: [] });
+  const socio = form.value<string>(areaKey(form, "a23", "profile"), "");
+  const text = (key: string) => form.value<string>(key, ""), areaText = (step: Step, field: string) => text(areaKey(form, step, field));
   return (
     <div className={styles.layout}>
       <nav className={styles.toc} aria-label={t("contents")} data-open={contentsOpen}>
@@ -50,22 +50,22 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
           {t("contents")} <span aria-hidden>{contentsOpen ? "−" : "+"}</span>
         </button>
         <div className={styles.tocLinks} id={contentsId}>
-          {reportSections.map((label, index) => (
-            <a key={label} href={`#report-section-${index}`} title={label} onClick={() => setContentsOpen(false)}>{label}</a>
+          {SECTIONS.map((section, index) => (
+            <a key={section} href={`#report-section-${index}`} title={t(section)} onClick={() => setContentsOpen(false)}>{t(section)}</a>
           ))}
         </div>
       </nav>
       <article className={styles.document} data-report-document>
         <span className={styles.kicker}>{t("climate-risk-and-vulnerability-assessment")} {year}</span>
-        <h1>{t("how-climate-change-puts-riverton-at-risk-and")}</h1>
+        <h1>{t("how-climate-change-puts-the-city-at-risk", { city })}</h1>
         <p className={styles.muted}>
-          {t("prepared-by-the-climate-change-directorate")}{" "}
+          {t("prepared-by-the-city", { city })}{" "}
           {date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} {t("c40-crva-guideline-next-update-due")} {year + 5}
         </p>
         <Section index={0}>
           {hazards.length ? (
             <p>
-              {t("rivertons-assessment-considers")} {hazards.map((hazard) => hazard.label).join(", ")}.{" "}
+              {t("the-assessment-considers")} {hazards.map((hazard) => hazard.label).join(", ")}.{" "}
               {futureChanges.length
                 ? t("expected-to-become-more-frequent-more-likely-or", { value1: futureChanges.map((hazard) => hazard.label).join(", "), value2: futureChanges.length === 1 ? t("is") : t("are") })
                 : t("future-changes-follow-the-levels-set-by-the")}{" "}
@@ -91,14 +91,14 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
         </Section>
         <Section index={1}>
           <p>
-            {t("the-assessment-was-led-by")} {team[0]?.name ?? t("the-citys-crva-team")}
+            {t("the-assessment-was-led-by")} {team[0]?.name || t("the-citys-crva-team")}
             {team[0]?.occupation ? ` (${team[0].occupation})` : ""}.{" "}
-            {form.value("a1.riverton_city.monitoring_team", "same") === "same"
+            {form.value(areaKey(form, "a1", "monitoring_team"), "same") === "same"
               ? t("the-same-team-will-track-progress-and-report")
               : t("the-monitoring-and-reporting-team-is-recorded-in")}
           </p>
           <p>
-            {text("a1.riverton_city.description") || t("the-assessment-covers-the-official-administrative-boundary-of")}{" "}
+            {areaText("a1", "description") || t("the-assessment-area-has-not-been-described")}{" "}
             {t("it-looks-at-today-and-at-2050-under")}
           </p>
           <p>
@@ -126,10 +126,13 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
           <UnknownAnswers form={form} />
         </Section>
         <Section index={2}>
-          <div className={styles.map}>{t("map-riverton-within-meridia-with-its-river-and")}</div>
+          <div className={styles.map}>{t("map-the-city-and-its-surroundings", { city })}</div>
           {location ? (<p>{location}</p>) : (<p className="muted">{t("the-optional-location-description-has-not-been-added")}</p>)}
           <p>
-            {RIVERTON_POPULATION.toLocaleString("en-GB")} {t("people-live-in-the-city-census-2022-provided")} {gender.women !== undefined && t("are-women", { women: gender.women })}
+            {population
+              ? t(population.year ? "people-live-in-the-city-census" : "people-live-in-the-city", { population: population.value.toLocaleString("en-GB"), year: population.year })
+              : t("the-population-has-not-been-provided")}{" "}
+            {gender.women !== undefined && t("are-women", { women: gender.women })}
             {life.average !== undefined && t("average-life-expectancy-is-years", { average: life.average })}
           </p>
           <figure className={styles.figure}>
@@ -188,7 +191,7 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
           )}
         </Section>
         <Section index={4}>
-          <p>{text("c11.riverton_city.summary") || t("the-tables-show-the-impact-level-the-city")}</p>
+          <p>{areaText("c11", "summary") || t("the-tables-show-the-impact-level-the-city")}</p>
           <figure className={styles.figure}>
             <ImpactHeatmap form={form} sectors={false} future={false} />
             <figcaption>{t("figure-4-impact-on-vulnerable-groups-today")}</figcaption>
@@ -197,7 +200,7 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
             <ImpactHeatmap form={form} sectors future={false} />
             <figcaption>{t("figure-5-impact-on-sectors-today")}</figcaption>
           </figure>
-          {text("c12.riverton_city.summary") && <p>{text("c12.riverton_city.summary")}</p>}
+          {areaText("c12", "summary") && <p>{areaText("c12", "summary")}</p>}
           <p>{text("c21.medium.summary") || t("the-future-assessment-uses-the-medium-scenario-to")}</p>
           {text("c22.medium.summary") && <p>{text("c22.medium.summary")}</p>}
           <details>
@@ -261,8 +264,9 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
         </Section>
         <Section index={8}>
           <ol>
-            <li>{t("city-boundary-national-mapping-agency-2024-provided-by")}</li>
-            <li>{t("population-census-national-statistics-office-2022-provided-by")}</li>
+            {form.city.providedSources.map(({ n, title, publisher, year }) => (
+              <li key={n}>{[title, publisher, year, t("provided-by-oef")].filter(Boolean).join(" · ")}</li>
+            ))}
             {form.documents.map((document) => (
               <li key={document.documentId}>
                 {form.taxonomy.licences.find((licence) => licence.id === document.details.licence)
@@ -290,6 +294,7 @@ export function AssessmentReport({ props, onActionPlan }: { props: ReportProps; 
 }
 
 export function FactorTable({ form }: { form: AssessmentForm }) {
+  const { t } = useTranslation("report");
   return (
     <ReportTable label={t("adaptive-capacity-factors")}>
       <table>
@@ -313,13 +318,14 @@ export function FactorTable({ form }: { form: AssessmentForm }) {
 }
 
 export function UnknownAnswers({ form, reporting = false }: { form: AssessmentForm; reporting?: boolean }) {
+  const { t } = useTranslation("report");
   const unknown = reportUnknownAnswers(form);
   if (!unknown.length) return null;
   return (
     <section className={styles.unknownAnswers}>
       <h3>{t("explicit-unknown-answers")}</h3>
       <p>
-        {t("the-city-answered-dont-know-for")} {unknown.length} {t("input")}{unknown.length === 1 ? "" : "s"}{t("these-answers-are-recorded-separately-from-blank-fields")}
+        {t("the-city-answered-dont-know-for", { count: unknown.length })}
       </p>
       {reporting && (<p>{t("this-preview-preserves-them-as-unknown-check-the")}</p>)}
       <ul>{unknown.map((answer) => (<li key={answer.key}>{answer.text}</li>))}</ul>

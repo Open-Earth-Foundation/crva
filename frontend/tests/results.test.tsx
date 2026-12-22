@@ -1,22 +1,26 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as downloads from "@/lib/download";
 import { Dashboard } from "@/components/results";
-import { BarChart, ImpactHeatmap, RiskMatrix } from "@/components/results/charts";
+import { BarChart, HazardSummary, ImpactHeatmap, RiskMatrix } from "@/components/results/charts";
+import { i18n } from "@/i18n";
+import { hiapHandoff } from "@domain/results-model";
 import type { Progress } from "@domain/progress";
-import { parts } from "@domain/workflow";
+import { partTitle, parts } from "@domain/workflow";
+import { unknownCity } from "./form";
 import { answer, currentVersion, makeForm } from "./fixtures/results";
+import { documentFixture } from "./fixtures/source";
 
 function progress(ready = false): Progress {
   return {
     complete: ["a1"], missing: ready ? [] : ["e1"], unconfirmed: [], ready,
-    progress: parts.map((part) => ({ ...part, done: 0, total: part.steps.length, percent: 0 })),
+    progress: parts.map((part) => ({ ...part, title: partTitle(part.id), done: 0, total: part.steps.length, percent: 0 })),
   };
 }
 
 function renderDashboard(form = makeForm(), current = true, saved = currentVersion) {
   const selectVersion = vi.fn();
-  render(<Dashboard form={form} progress={progress()} version={saved} current={current} selectVersion={selectVersion} />);
+  render(<Dashboard form={form} progress={progress()} version={saved} current={current} changed={[]} selectVersion={selectVersion} />);
   return { form, selectVersion };
 }
 
@@ -26,7 +30,7 @@ describe("dashboard interactions", () => {
   it("requires a new report after source changes and exposes an explicit generation action", () => {
     const form = makeForm(), generate = vi.fn();
     const props = { form, progress: progress(true), version: currentVersion, current: true, selectVersion: vi.fn(), onGenerate: generate };
-    const view = render(<Dashboard {...props} sourceStatus="changed" />);
+    const view = render(<Dashboard {...props} changed={["sources"]} />);
     const notice = within(screen.getByRole("status"));
     expect(notice.getByText("Source documents changed — generate a new report")).toBeVisible();
     expect(screen.queryByText("✓ Ready to report")).not.toBeInTheDocument();
@@ -35,10 +39,47 @@ describe("dashboard interactions", () => {
     expect(form.go).toHaveBeenCalledWith("review");
     fireEvent.click(notice.getByRole("button", { name: "Generate new version" }));
     expect(generate).toHaveBeenCalledTimes(1);
-    view.rerender(<Dashboard {...props} sourceStatus="current" version={{ ...currentVersion, version: 3 }} />);
+    view.rerender(<Dashboard {...props} changed={[]} version={{ ...currentVersion, version: 3 }} />);
     expect(screen.queryByText("Source documents changed — generate a new report")).not.toBeInTheDocument();
     expect(screen.getByText("✓ Ready to report")).toBeVisible();
   });
+  it.each([
+    [["answers"], "Answers changed — generate a new report"],
+    [["answers", "sources"], "Answers and source documents changed — generate a new report"],
+    [null, "This report could not be checked for later changes"],
+  ] as const)("blocks reporting and says what changed after the version (%s)", (changed, title) => {
+    render(<Dashboard form={makeForm()} progress={progress(true)} version={currentVersion} current selectVersion={vi.fn()}
+      changed={changed && [...changed]} />);
+    expect(within(screen.getByRole("status")).getByText(title)).toBeVisible();
+    for (const button of screen.getAllByRole("button", { name: "Report to GCoM →" })) expect(button).toBeDisabled();
+  });
+
+  it("follows a language change and keeps marking what gets worse by 2050", async () => {
+    i18n.addResourceBundle("pl", "results", { "at-a-glance": "W skrócie", "in-2050": "w 2050 r.", "how-likely-2": "Jak prawdopodobne" });
+    try {
+      const { form } = renderDashboard();
+      expect(screen.getByRole("region", { name: "At a glance" })).toBeInTheDocument();
+      await act(async () => { await i18n.changeLanguage("pl"); });
+      expect(screen.getByRole("region", { name: "W skrócie" })).toBeInTheDocument();
+      cleanup();
+      render(<HazardSummary form={form} />);
+      expect(screen.getByRole("img", { name: /Extreme Heat: Jak prawdopodobne w 2050 r./ })).toBeInTheDocument();
+      expect(screen.getByText("very high ↑")).toBeInTheDocument();
+    } finally {
+      await act(async () => { await i18n.changeLanguage("en"); });
+      i18n.removeResourceBundle("pl", "results");
+    }
+  });
+
+  it("shows nothing about Riverton for a city without data", () => {
+    const form = makeForm({ city: unknownCity });
+    form.crva.title = "Kraków CRVA";
+    renderDashboard(form);
+    const about = within(screen.getByText("Assessment area").closest("div")!);
+    expect(about.getByText("Not provided")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Riverton|342,000|provided by OEF/);
+  });
+
   it("selects a matrix risk and switches today/2050 without changing any saved inputs", () => {
     const { form } = renderDashboard();
     fireEvent.click(screen.getByRole("button", { name: /Risk 2: Heat power cuts/ }));
@@ -115,9 +156,21 @@ describe("dashboard interactions", () => {
     expect(within(screen.getByRole("dialog")).getByText("Heat illness among older residents")).toBeInTheDocument();
     const download = vi.spyOn(downloads, "downloadJson").mockImplementation(() => {});
     fireEvent.click(screen.getByRole("button", { name: "Download handoff JSON" }));
-    expect(download).toHaveBeenCalledWith({ title: form.crva.title, version: 2, priorityRisks: [form.keyRisks[0]] }, "crva-hiap-version-2.json");
+    expect(download).toHaveBeenCalledWith(expect.objectContaining({ version: 2 }), "crva-hiap-version-2.json");
     expect(form.setPriorities).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("gives HIAP only the ranked risks, without notes, answers or private source names", () => {
+    const form = makeForm({ documents: [documentFixture({ file: "secret.pdf", details: { title: "Secret plan", licence: "internal", covers: [] } })] });
+    Object.assign(form.keyRisks[0], { name: "Heat illness (Secret plan)", expertNote: "Named clinician" });
+    expect(hiapHandoff(form, currentVersion)).toEqual({
+      cityId: "riverton", title: form.crva.title, version: 2, generatedAt: currentVersion.createdAt,
+      priorityRisks: [{
+        rank: 1, name: "Heat illness ([Internal source])", hazard: "Extreme Heat", vulnerableGroups: ["Older people"],
+        sectors: [], today: "low", in2050: "high",
+      }],
+    });
   });
 
   it("does not plot unrated risks and provides static, accessible report charts", () => {

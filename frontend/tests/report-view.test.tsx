@@ -2,13 +2,14 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Report } from "@/components/report";
 import { reportCsv, reportExport } from "@domain/report-model";
+import { unknownCity } from "./form";
 import { makeProps } from "./fixtures/report";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("Reporting screens", () => {
   it("keeps stale report exports available but blocks readiness until explicit regeneration", () => {
-    const props = makeProps({ screen: "gcom", sourceStatus: "changed", onGenerate: vi.fn() });
+    const props = makeProps({ screen: "gcom", changed: ["sources"], onGenerate: vi.fn() });
     render(<Report {...props} />);
     expect(screen.getByText("Source documents changed — generate a new report")).toBeVisible();
     expect(screen.getByRole("button", { name: "Mark ready to report" })).toBeDisabled();
@@ -17,12 +18,12 @@ describe("Reporting screens", () => {
     expect(props.onReady).not.toHaveBeenCalled();
   });
   it("disables a readiness confirmation already open when sources change", () => {
-    const props = makeProps({ screen: "gcom", sourceStatus: "current" });
+    const props = makeProps({ screen: "gcom" });
     const view = render(<Report {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Mark ready to report" }));
     fireEvent.click(screen.getByRole("checkbox"));
     expect(screen.getByRole("button", { name: "Confirm ready to report" })).toBeEnabled();
-    view.rerender(<Report {...props} sourceStatus="changed" />);
+    view.rerender(<Report {...props} changed={["sources"]} />);
     expect(screen.getByRole("button", { name: "Confirm ready to report" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Confirm ready to report" }));
     expect(props.onReady).not.toHaveBeenCalled();
@@ -35,6 +36,15 @@ describe("Reporting screens", () => {
     expect(screen.getByRole("heading", { name: "6. Priority risks" })).toBeInTheDocument();
     expect(screen.getAllByText(/Heat illness among older people/).length).toBeGreaterThan(0);
     expect(screen.queryByText("Power cuts during heatwaves")).not.toBeInTheDocument();
+  });
+
+  it.each(["report", "report-public", "report-reviewer"] as const)("shows nothing about Riverton for a city without data (%s)", (view) => {
+    const props = makeProps({ screen: view });
+    props.form.city = unknownCity;
+    props.form.crva.title = "Kraków CRVA";
+    render(<Report {...props} />);
+    expect(document.body).not.toHaveTextContent(/Riverton|Meridia|342,000|Census|OEF/);
+    if (view === "report") expect(screen.getByText(/population has not been provided/)).toBeInTheDocument();
   });
 
   it("switches report views and versions through the shell callbacks", () => {
@@ -114,6 +124,7 @@ describe("Reporting screens", () => {
     expect(screen.getByRole("heading", { name: "Ready to report" })).toBeInTheDocument();
     expect(screen.getByText(/No submission to GCoM has been made/)).toBeInTheDocument();
     expect(screen.queryByText(/GCoM-RV/)).not.toBeInTheDocument();
+    expect(screen.getByText("This assessment is now locked")).toBeInTheDocument();
   });
 
   it("excludes private notes, source documents and AI drafts from the public profile and export", () => {

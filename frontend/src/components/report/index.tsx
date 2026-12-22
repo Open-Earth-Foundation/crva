@@ -14,19 +14,18 @@ import { isStep } from "@domain/workflow";
 import styles from "./report.module.css";
 import { AssessmentReport, FactorTable, UnknownAnswers } from "./sections";
 import { ReportTable } from "./table";
-import { i18n } from "@/i18n";
-
-const t = i18n.getFixedT(null, "report");
+import { useTranslation } from "react-i18next";
 
 export function Report(props: ReportProps) {
+  const { t } = useTranslation("report");
   const { form, progress, version, current, screen, pending, onReady } = props;
   const [menu, setMenu] = useState(false), [sharing, setSharing] = useState(false), [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false),
     [consent, setConsent] = useState(false),
     [actionPlan, setActionPlan] = useState(false);
   const [copyError, setCopyError] = useState("");
-  const staleSources = props.sourceStatus === "changed" || props.sourceStatus === "unverified";
-  const editable = current && form.crva.status !== "ready_to_report" && !staleSources;
+  const outdated = !props.changed || props.changed.length > 0;
+  const editable = current && form.crva.status !== "ready_to_report" && !outdated;
   const ready = !!version.readyAt || (current && form.crva.status === "ready_to_report");
   const views = [
     { id: "report", label: t("officials-full-report") }, { id: "report-reviewer", label: t("reviewers") },
@@ -34,7 +33,7 @@ export function Report(props: ReportProps) {
   ] as const;
   function download(format: ReportFormat) {
     setMenu(false);
-    downloadReport(props, format, t("document-title", { version: version.version }));
+    downloadReport(props, format, t("document-title", { title: form.crva.title, version: version.version }));
   }
   async function copyLink() {
     setCopyError("");
@@ -185,7 +184,7 @@ export function Report(props: ReportProps) {
           <div className={styles.completionHeading}>
             <span className={styles.readyIcon} aria-hidden>{ready ? "✓" : "i"}</span>
             <StepHeading title={ready ? t("ready-to-report") : t("reporting-handoff")}
-              lead={t("version-3", { version: version.version, value2: version.readyAt ? ` · Marked ready ${new Date(version.readyAt).toLocaleString("en-GB")}` : "" })}
+              lead={t("version-3", { version: version.version, value2: version.readyAt ? t("marked-ready", { date: new Date(version.readyAt).toLocaleString("en-GB") }) : "" })}
             />
           </div>
           <p className={styles.notice}>
@@ -201,7 +200,9 @@ export function Report(props: ReportProps) {
             {[
               [t("keep-this-version-for-reporting"), t("download-the-report-and-data-then-use-your")],
               [t("nothing-is-public"), t("marking-a-version-ready-does-not-publish-it")],
-              [t("changes-become-a-new-version"), t("this-generated-version-stays-as-it-was-a")],
+              ready
+                ? [t("this-assessment-is-now-locked"), t("answers-and-sources-can-no-longer-be-changed")]
+                : [t("changes-become-a-new-version"), t("this-generated-version-stays-as-it-was-a")],
             ].map(([title, detail]) => (<div className={styles.line} key={title}><strong>{title}</strong><p>{detail}</p></div>))}
           </div>
         </>
@@ -236,7 +237,7 @@ export function Report(props: ReportProps) {
           <div className="actions">
             <button className="secondary" onClick={() => setConfirming(false)}>{t("cancel")}</button>
             <button className="primary"
-              disabled={ !consent || pending || !current || !progress.ready || staleSources || form.crva.status === "ready_to_report" }
+              disabled={ !consent || pending || !current || !progress.ready || outdated || form.crva.status === "ready_to_report" }
               onClick={() => { setConfirming(false); onReady(); }}>
               {t("confirm-ready-to-report")}
             </button>
@@ -258,6 +259,7 @@ export function Report(props: ReportProps) {
 }
 
 function GcomHazards({ form, compact = false }: Pick<ReportProps, "form"> & { compact?: boolean }) {
+  const { t } = useTranslation("report");
   const rows = hazardReportingRows(form);
   const columns = compact
     ? [t("gcom-hazard-yours"), t("probability"), t("consequence"), t("frequency"), t("intensity")]
@@ -309,6 +311,7 @@ function GcomHazards({ form, compact = false }: Pick<ReportProps, "form"> & { co
 }
 
 function RiskList({ props }: { props: ReportProps }) {
+  const { t } = useTranslation("report");
   const risks = reportRisks(props.form);
   return risks.length ? (
     <ol className={styles.plainList}>{risks.map((risk) => (<li key={risk.id}>{risk.name} · {risk.today} → {risk.future}</li>))}</ol>
@@ -316,24 +319,26 @@ function RiskList({ props }: { props: ReportProps }) {
 }
 
 function PublicReport({ props, onPrint, onCsv }: { props: ReportProps; onPrint: () => void; onCsv: () => void; }) {
+  const { t } = useTranslation("report");
   const { version } = props,
     form = publicReportForm(props.form),
     publicProps = { ...props, form },
     groups = climateReceptors(form, false),
-    hazards = reportHazards(form);
+    hazards = reportHazards(form),
+    city = form.city.name ?? t("the-city");
   return (
     <>
       <p className={`${styles.notice} ${styles.previewNotice}`}>{t("preview-this-page-appears-only-if-the-city")}</p>
       <article className={styles.public} data-report-document>
         <span className={styles.kicker}>{t("climate-risk-profile")} {new Date(version.createdAt).getFullYear()}</span>
-        <h1>{t("how-climate-change-affects-riverton")}</h1>
+        <h1>{t("how-climate-change-affects-the-city", { city })}</h1>
         <p className="muted">
-          {t("prepared-by-the-city-of-riverton-version")} {version.version} {t("generated")}{" "}
+          {t("prepared-by-the-city-version", { city })} {version.version} {t("generated")}{" "}
           {new Date(version.createdAt).toLocaleDateString("en-GB")} {t("unpublished-preview")}
         </p>
-        <div className={styles.map}>{t("map-riverton-and-its-main-hazard-areas")}</div>
+        <div className={styles.map}>{t("map-the-city-and-its-main-hazard-areas", { city })}</div>
         <p>
-          {t("riverton-assessed")} {hazards.map((hazard) => hazard.label).join(", ") || t("no-hazards-yet")}{t("this-profile-summarises-the-hazards-vulnerable-groups-and")}
+          {t("this-assessment-covers")} {hazards.map((hazard) => hazard.label).join(", ") || t("no-hazards-yet")}{t("this-profile-summarises-the-hazards-vulnerable-groups-and")}
         </p>
         <h2>{t("main-climate-hazards")}</h2>
         <div className={styles.three}>
@@ -367,6 +372,7 @@ function ReviewerReport({ props, ready, onDownload }: {
   props: ReportProps; ready: boolean;
   onDownload: (format: "print" | "csv" | "json") => void;
 }) {
+  const { t } = useTranslation("report");
   const { form, progress, version } = props;
   return (
     <>
@@ -375,7 +381,7 @@ function ReviewerReport({ props, ready, onDownload }: {
       </p>
       <div className={styles.reviewer}>
         <article className="field-card" data-report-document>
-          <h2>{t("riverton-climate-risk-and-vulnerability-assessment")} {new Date(version.createdAt).getFullYear()}</h2>
+          <h2>{form.city.name ?? form.crva.title} · {t("climate-risk-and-vulnerability-assessment")} {new Date(version.createdAt).getFullYear()}</h2>
           <GcomHazards form={form} compact />
           <UnknownAnswers form={form} reporting />
           <h3>{t("adaptive-capacity")}</h3>
