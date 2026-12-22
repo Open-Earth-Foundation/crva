@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge, Button, Card, Checkbox, TextField } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
 import { Dialog } from "@/components/dialog";
@@ -30,11 +31,8 @@ function FactorEditor({ form, initial, effect, close }: Props & { initial?: Fact
             initial ? form.adaptiveFactors.map((f) => (f.id === initial.id ? factor : f)) : [...form.adaptiveFactors, factor],
           );
           close(); }}>
-        <label className={styles.label}>
-          {t("factor-name")}
-          <input required autoFocus value={name} onChange={(e) => setName(e.target.value)}
-            placeholder={t("e-g-heat-early-warning-system")} />
-        </label>
+        <TextField label={t("factor-name")} required autoFocus value={name} onChange={(e) => setName(e.target.value)}
+          placeholder={t("e-g-heat-early-warning-system")} />
         <div className="form-grid">
           <label className={styles.label}>
             {t("effect")}
@@ -55,17 +53,15 @@ function FactorEditor({ form, initial, effect, close }: Props & { initial?: Fact
           <legend>{t("hazards-this-factor-affects")} <span className="muted">{t("optional")}</span></legend>
           <div className={styles.checks}>
             {form.taxonomy.hazards.map((h) => (
-              <label key={h.id}>
-                <input type="checkbox" checked={hazards.includes(h.id)}
-                  onChange={(e) => setHazards(e.target.checked ? [...hazards, h.id] : hazards.filter((id) => id !== h.id)) } />
+              <Checkbox key={h.id} checked={hazards.includes(h.id)} onCheckedChange={(checked) => setHazards(checked ? [...hazards, h.id] : hazards.filter((id) => id !== h.id)) }>
                 {h.label}
-              </label>
+              </Checkbox>
             ))}
           </div>
         </fieldset>
         <div className="actions">
-          <button type="button" className="secondary" onClick={close}>{t("cancel")}</button>
-          <button type="submit" className="primary" disabled={!valid}>{initial ? t("save-factor") : t("add-factor")}</button>
+          <Button type="button" variant="secondary" onClick={close}>{t("cancel")}</Button>
+          <Button type="submit" variant="primary" disabled={!valid}>{initial ? t("save-factor") : t("add-factor")}</Button>
         </div>
       </form>
     </Dialog>
@@ -83,7 +79,7 @@ export function Adaptation({ form }: Props) {
       {(["helps", "holds"] as const).map((effect) => {
         const factors = form.adaptiveFactors.filter((f) => f.effect === effect);
         return (
-          <section className={`field-card ${styles.factorGroup}`} key={effect}>
+          <Card className={styles.factorGroup} key={effect}><div className="stack">
             <div className="field-title">
               <strong>{effect === "helps" ? t("helps-the-city-adapt") : t("holds-the-city-back")}</strong>
               <span className="muted">{t("required-at-least-4")}</span>
@@ -93,34 +89,34 @@ export function Adaptation({ form }: Props) {
                 <article className={styles.factor} key={factor.id}>
                   <div className="field-title">
                     <strong>{factor.name}</strong>
-                    <span className="tag">
+                    <Badge>
                       {form.taxonomy.factorCategories.find((c) => c.id === factor.categoryId)?.label ?? factor.categoryId}
-                    </span>
+                    </Badge>
                   </div>
                   <LevelField form={form} name={`d1.${factor.id}.strength`} label={t("how-strong")} reasonKey={`d1.${factor.id}.description`}
                     stacked />
                   <SourceLink form={form} name={`d1.${factor.id}.description`}
                     hint={t("municipal-plans-budgets-local-services-or-expert-input")} />
                   <div className={styles.recordActions}>
-                    <button className="link" onClick={() => edit({ effect: factor.effect, initial: factor })}
+                    <Button variant="ghost" size="sm" onClick={() => edit({ effect: factor.effect, initial: factor })}
                       aria-label={t("edit", { name: factor.name })}>
                       {t("edit-2")}
-                    </button>
-                    <button className="link" onClick={() => form.setFactors(form.adaptiveFactors.filter((f) => f.id !== factor.id))}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => form.setFactors(form.adaptiveFactors.filter((f) => f.id !== factor.id))}
                       aria-label={t("remove", { name: factor.name })}>
                       {t("remove-2")}
-                    </button>
+                    </Button>
                   </div>
                 </article>
               ))
             ) : (<p className="muted">{t("no-factors-yet-add-at-least-4")}</p>)}
-            <button className="secondary" onClick={() => edit({ effect })}>{t("add-a-factor-2")}</button>
+            <Button variant="secondary" onClick={() => edit({ effect })}>{t("add-a-factor-2")}</Button>
             {factors.length > 0 && factors.length < 4 && (
               <p className="muted">
                 {t("add-more-factors", { count: 4 - factors.length })}
               </p>
             )}
-          </section>
+          </div></Card>
         );
       })}
       {editing && (<FactorEditor form={form} effect={editing.effect} initial={editing.initial} close={() => edit(null)} />)}

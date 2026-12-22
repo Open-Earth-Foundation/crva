@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Badge, Button, Card, Checkbox, TextField } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
@@ -11,6 +12,7 @@ import {
 } from "@domain/priorities-model";
 import { newRecordId } from "@domain/context-model";
 import { areaKey, type AssessmentForm, type Risk, type Step } from "@domain/workflow";
+import { FieldLabel, levelKind } from "@/components/gds-helpers";
 import styles from "./priorities.module.css";
 import { Adaptation } from "./adaptation";
 import { useTranslation } from "react-i18next";
@@ -27,10 +29,9 @@ function EditorText({ form, name, label, placeholder, rows = 2 }: Props & { name
 function LevelTag({ form, name }: Props & { name: string }) {
   const { t } = useTranslation("priorities");
   return (
-    <span aria-label={`${name.endsWith("today") ? t("risk-level-today") : t("risk-level-in-2050")}: ${levelLabel(form, name)}`}
-      className={`${styles.levelTag} ${styles[`level_${form.levels[name]?.value}`] ?? ""}`}>
+    <Badge kind={levelKind(form.levels[name]?.value)} className={styles.levelTag} aria-label={`${name.endsWith("today") ? t("risk-level-today") : t("risk-level-in-2050")}: ${levelLabel(form, name)}`}>
       {levelLabel(form, name)}
-    </span>
+    </Badge>
   );
 }
 
@@ -103,11 +104,8 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
           form.set(`e1.${id}.description`, description.trim());
           form.set(`e1.${id}.custom_group_mappings`, customMappings);
           close(); }}>
-        <label className={styles.label}>
-          {t("risk-name")}
-          <input required autoFocus value={name} onChange={(e) => setName(e.target.value)}
-            placeholder={t("e-g-water-shortages-in-summer-droughts")} />
-        </label>
+        <TextField label={t("risk-name")} required autoFocus value={name} onChange={(e) => setName(e.target.value)}
+          placeholder={t("e-g-water-shortages-in-summer-droughts")} />
         <label className={styles.label}>
           {t("hazard")}
           <select required value={hazard} onChange={(e) => setHazard(e.target.value)}>
@@ -119,22 +117,19 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
           <legend>{t("groups-or-sectors-affected")}</legend>
           <div className={styles.checks}>
             {groupOptions.map((g) => (
-              <label key={g.id}>
-                <input type="checkbox" checked={groups.includes(g.id)} onChange={(e) => setGroups(change(groups, g.id, e.target.checked))} />
+              <Checkbox key={g.id} checked={groups.includes(g.id)} onCheckedChange={(checked) => setGroups(change(groups, g.id, checked))}>
                 {g.label}
-              </label>
+              </Checkbox>
             ))}
             {sectorOptions.map((s) => (
-              <label key={s.id}>
-                <input type="checkbox" checked={sectors.includes(s.id)} onChange={(e) => setSectors(change(sectors, s.id, e.target.checked))}
-                />
+              <Checkbox key={s.id} checked={sectors.includes(s.id)} onCheckedChange={(checked) => setSectors(change(sectors, s.id, checked))}>
                 {s.label}
-              </label>
+              </Checkbox>
             ))}
           </div>
           {customOptions.length > 0 && (
             <div className={styles.mapping}>
-              <p className="notice">{t("your-local-group-name-is-kept-in-this")}</p>
+              <Alert kind="warning" role="note" title={t("your-local-group-name-is-kept-in-this")} />
               {customOptions.map((g) => (
                 <label className={styles.label} key={g.id}>
                   {g.label} {t("closest-common-group")}
@@ -148,7 +143,7 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
             </div>
           )}
           {!groupOptions.length && !customOptions.length && !sectorOptions.length && (
-            <p className="notice">{t("add-vulnerable-groups-or-key-sectors-in-part")}</p>
+            <Alert kind="warning" role="note" title={t("add-vulnerable-groups-or-key-sectors-in-part")} />
           )}
         </fieldset>
         <label className={styles.label}>
@@ -156,30 +151,28 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
           <textarea required value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
             placeholder={t("describe-the-risk-what-happens-to-whom-and")} />
         </label>
-        <label className={styles.check}>
-          <input type="checkbox" checked={cascading} onChange={(e) => setCascading(e.target.checked)} />
+        <Checkbox checked={cascading} onCheckedChange={(checked) => setCascading(checked)}>
           {t("this-risk-can-trigger-other-risks")}
-        </label>
+        </Checkbox>
         {cascading && (
           <fieldset className={styles.fieldset}>
             <legend>{t("linked-risks")} <span className="muted">{t("optional")}</span></legend>
             <div className={styles.checks}>
               {form.keyRisks.filter((r) => r.id !== initial?.id)
                 .map((r) => (
-                  <label key={r.id}>
-                    <input type="checkbox" checked={links.includes(r.id)} onChange={(e) => setLinks(change(links, r.id, e.target.checked))} />
+                  <Checkbox key={r.id} checked={links.includes(r.id)} onCheckedChange={(checked) => setLinks(change(links, r.id, checked))}>
                     {r.name}
-                  </label>
+                  </Checkbox>
                 ))}
             </div>
           </fieldset>
         )}
-        {materialChange && (<p className="notice" role="alert">{t("changing-the-hazard-or-affected-groups-or-sectors")}</p>)}
+        {materialChange && (<Alert kind="critical" title={t("changing-the-hazard-or-affected-groups-or-sectors")} />)}
         <div className="actions">
-          <button type="button" className="secondary" onClick={close}>{t("cancel")}</button>
-          <button type="submit" className="primary" disabled={!valid}>
+          <Button type="button" variant="secondary" onClick={close}>{t("cancel")}</Button>
+          <Button type="submit" variant="primary" disabled={!valid}>
             {materialChange ? t("save-and-reassess") : initial ? t("save-risk") : t("add-risk")}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>
@@ -218,31 +211,31 @@ function KeyRisks({ form }: Props) {
         const hasNotes = notes.includes(risk.id) || Boolean(risk.expertNote);
         const history = risk.previousAssessments ?? [];
         return (
-          <article className={`field-card ${styles.risk}`} key={risk.id}>
+          <article key={risk.id}><Card><div className={`stack ${styles.risk}`}>
             <div className="field-title">
               <strong>{risk.name}</strong>
               {form.clima && (
-                <span className="tag" data-tone={rated ? "good" : undefined}>
+                <Badge kind={rated ? "good" : undefined}>
                   {rated
                     ? t("confirmed")
                     : history.length ? t("reassessment-required-set-both-levels") : t("ai-draft-set-both-levels-to-confirm")}
-                </span>
+                </Badge>
               )}
             </div>
             <div className={styles.tags}>
-              <span className="tag">{names.hazard}</span>
-              {names.receptors.map((name, i) => (<span className="tag" key={`${name}-${i}`}>{name}</span>))}
+              <Badge>{names.hazard}</Badge>
+              {names.receptors.map((name, i) => (<Badge key={`${name}-${i}`}>{name}</Badge>))}
             </div>
             {history.length > 0 && (
               <>
-                {!rated && (<p className="notice" role="status">{t("this-risks-hazard-or-affected-groups-or-sectors")}</p>)}
+                {!rated && (<Alert kind="warning" title={t("this-risks-hazard-or-affected-groups-or-sectors")} />)}
                 <details className={styles.previousAssessment}>
                   <summary>{t("previous-assessments-for-reference-only")}</summary>
                   <div className="stack">
                     {history.map((entry, index) => {
                       const prefix = `e1.${risk.id}`;
                       return (
-                        <section className="field-card" key={index}>
+                        <Card key={index}><div className="stack">
                           <strong>{t("before-change")} {index + 1}: {entry.risk.name}</strong>
                           <p className="muted">
                             {t("hazard-2")}{" "}
@@ -268,7 +261,7 @@ function KeyRisks({ form }: Props) {
                             </p>
                           ) : null}
                           {entry.risk.expertNote && (<p><b>{t("previous-expert-notes")}</b> {entry.risk.expertNote}</p>)}
-                        </section>
+                        </div></Card>
                       );
                     })}
                   </div>
@@ -276,17 +269,16 @@ function KeyRisks({ form }: Props) {
               </>
             )}
             {issues.length > 0 && (
-              <div className="notice">
-                <strong>{t("review-this-risks-links")}</strong>
+              <Alert kind="warning" role="note" title={t("review-this-risks-links")}>
                 {issues.map((issue) => (<p key={issue}>{issue}</p>))}
                 <p>{t("edit-this-risk-to-choose-current-hazards-and")}</p>
                 <div className={styles.recordActions}>
-                  <button className="link" onClick={() => edit(risk)}>{t("update-risk-links")}</button>
-                  <button className="link" onClick={() => form.go("b12")}>{t("review-hazards")}</button>
-                  <button className="link" onClick={() => form.go("a25")}>{t("review-groups")}</button>
-                  <button className="link" onClick={() => form.go("a24")}>{t("review-sectors")}</button>
+                  <Button variant="ghost" size="sm" onClick={() => edit(risk)}>{t("update-risk-links")}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => form.go("b12")}>{t("review-hazards")}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => form.go("a25")}>{t("review-groups")}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => form.go("a24")}>{t("review-sectors")}</Button>
                 </div>
-              </div>
+              </Alert>
             )}
             <EditorText form={riskForm} name={`e1.${risk.id}.description`} label={risk.name}
               placeholder={t("describe-the-risk-what-happens-to-whom-and")} />
@@ -295,11 +287,11 @@ function KeyRisks({ form }: Props) {
               <span>{t("based-on")}</span>
               {risk.basisCells.length ? (
                 risk.basisCells.map((key) => (
-                  <button className="tag" key={key} onClick={() => form.go(key.split(".")[0] as Step, key)}>{basisLabel(form, key)}</button>
+                  <Button variant="secondary" size="sm" key={key} onClick={() => form.go(key.split(".")[0] as Step, key)}>{basisLabel(form, key)}</Button>
                 ))
               ) : (<span className="muted">{t("add-your-local-evidence-and-expert-judgement")}</span>)}
               {!hasNotes && (
-                <button className="secondary" onClick={() => showNotes((prev) => [...prev, risk.id])}>{t("add-expert-notes")}</button>
+                <Button variant="secondary" onClick={() => showNotes((prev) => [...prev, risk.id])}>{t("add-expert-notes")}</Button>
               )}
             </div>
             {hasNotes && (
@@ -325,16 +317,16 @@ function KeyRisks({ form }: Props) {
               </label>
             )}
             <div className={styles.recordActions}>
-              <button className="secondary" onClick={() => edit(risk)} aria-label={t("edit", { name: risk.name })}>{t("edit-risk")}</button>
-              <button className="secondary" onClick={() => remove(risk.id)} aria-label={t("remove", { name: risk.name })}>
+              <Button variant="secondary" onClick={() => edit(risk)} aria-label={t("edit", { name: risk.name })}>{t("edit-risk")}</Button>
+              <Button variant="secondary" onClick={() => remove(risk.id)} aria-label={t("remove", { name: risk.name })}>
                 {t("remove-2")}
-              </button>
+              </Button>
             </div>
-          </article>
+          </div></Card></article>
         );
       })}
-      {!form.keyRisks.length && (<div className="field-card"><p className="muted">{t("no-key-risks-yet-add-risks-based-on")}</p></div>)}
-      <button className="secondary" onClick={() => edit("new")}>{t("add-a-risk-2")}</button>
+      {!form.keyRisks.length && (<Card><div className="stack"><p className="muted">{t("no-key-risks-yet-add-risks-based-on")}</p></div></Card>)}
+      <Button variant="secondary" onClick={() => edit("new")}>{t("add-a-risk-2")}</Button>
       {editing && (<RiskEditor form={form} initial={editing === "new" ? undefined : editing} close={() => edit(null)} />)}
     </>
   );
@@ -355,7 +347,7 @@ function PriorityRisks({ form }: Props) {
     <>
       <StepHeading title={t("e2-priority-risks")}
         lead={ form.clima ? t("choose-at-least-5-key-risks-to-act") : t("choose-at-least-5-key-risks-to-act-2") } />
-      <section className={`field-card ${styles.priorityCard}`}>
+      <Card><div className={`stack ${styles.priorityCard}`}>
         <div className="field-title">
           <strong>{chosen.length} {t("of-5-selected")}</strong>
           <span className="muted">{t("risk-level-today-risk-level-2050")}</span>
@@ -378,9 +370,10 @@ function PriorityRisks({ form }: Props) {
                 const id = event.dataTransfer.getData("text/plain");
                 if (selected && ids.includes(id)) reorder(id, rank);
                 setDragging(null); }}>
-              <input className={styles.selection} type="checkbox" aria-label={t("select", { name: risk.name })} checked={selected}
-                onChange={(event) => form.setPriorities(event.target.checked ? [...ids, risk.id] : ids.filter((id) => id !== risk.id)) }
-              />
+              <Checkbox className={styles.selection} checked={selected} onCheckedChange={(checked) =>
+                  form.setPriorities(checked ? [...ids, risk.id] : ids.filter((id) => id !== risk.id))}>
+                <FieldLabel accessible={t("select", { name: risk.name })} />
+              </Checkbox>
               <span className={styles.handle} aria-hidden="true" title={selected ? t("drag-to-reorder") : t("select-to-rank")}>
                 ⠿
               </span>
@@ -389,13 +382,13 @@ function PriorityRisks({ form }: Props) {
                   <>
                     <strong>#{rank + 1}</strong>
                     <span className={styles.arrows}>
-                      <button aria-label={t("move-up", { name: risk.name })} disabled={rank === 0} onClick={() => reorder(risk.id, rank - 1)}>
+                      <Button variant="secondary" size="sm" iconOnly aria-label={t("move-up", { name: risk.name })} disabled={rank === 0} onClick={() => reorder(risk.id, rank - 1)}>
                         ↑
-                      </button>
-                      <button aria-label={t("move-down", { name: risk.name })} disabled={rank === chosen.length - 1}
+                      </Button>
+                      <Button variant="secondary" size="sm" iconOnly aria-label={t("move-down", { name: risk.name })} disabled={rank === chosen.length - 1}
                         onClick={() => reorder(risk.id, rank + 1)}>
                         ↓
-                      </button>
+                      </Button>
                     </span>
                   </>
                 )}
@@ -403,8 +396,8 @@ function PriorityRisks({ form }: Props) {
               <div className={styles.priorityMain}>
                 <strong>{risk.name}</strong>
                 <div className={styles.tags}>
-                  <span className="tag">{names.hazard}</span>
-                  {names.receptors.map((name, i) => (<span className="tag" key={`${name}-${i}`}>{name}</span>))}
+                  <Badge>{names.hazard}</Badge>
+                  {names.receptors.map((name, i) => (<Badge key={`${name}-${i}`}>{name}</Badge>))}
                 </div>
               </div>
               <LevelTag form={riskForm} name={`e1.${risk.id}.today`} />
@@ -426,16 +419,14 @@ function PriorityRisks({ form }: Props) {
           );
         })}
         {!risks.length && <p className="muted">{t("add-key-risks-first-then-choose-your-priorities")}</p>}
-      </section>
+      </div></Card>
       <p className="muted">{t("risk-levels-are-set-by-you-based-on")}</p>
       {chosen.length < 5 && (
-        <div role="status" className="notice">
-          {t("select-at-least-5-risks-to-complete-the")}
-          {form.keyRisks.length < 5 && (<button className="link" onClick={() => form.go("e1")}>{" "}{t("add-more-key-risks")}</button>)}
-        </div>
+        <Alert kind="warning" title={t("select-at-least-5-risks-to-complete-the")}
+          action={form.keyRisks.length < 5 && (<Button variant="ghost" size="sm" onClick={() => form.go("e1")}>{t("add-more-key-risks")}</Button>)} />
       )}
       {chosen.length >= 5 && chosen.some((r) => !form.value(`e2.${r.id}.why_it_matters`, "").trim()) && (
-        <p role="status" className="notice">{t("add-a-short-reason-for-every-selected-priority")}</p>
+        <Alert kind="warning" title={t("add-a-short-reason-for-every-selected-priority")} />
       )}
       <div className="sr-only" aria-live="polite">{announcement}</div>
       <details className={styles.strong}>
@@ -443,7 +434,7 @@ function PriorityRisks({ form }: Props) {
           <strong>{t("make-this-stronger-optional")}</strong>
           <p className="muted">{t("not-needed-for-your-results-or-to-report")}</p>
         </summary>
-        <div className="field-card">
+        <Card><div className="stack">
           <div className="field-title">
             <strong>{t("tracking-progress")} <span className="muted">{t("optional")}</span></strong>
             <Draft form={form} name={trackingKey} />
@@ -451,7 +442,7 @@ function PriorityRisks({ form }: Props) {
           <EditorText form={form} name={trackingKey} label={t("tracking-progress")}
             placeholder={t("who-reviews-the-priority-risks-and-how-often")} />
           <SourceLink form={form} name={trackingKey} hint={t("the-climate-action-plan-monitoring-section")} />
-        </div>
+        </div></Card>
       </details>
     </>
   );

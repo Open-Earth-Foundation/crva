@@ -1,9 +1,11 @@
 "use client";
 
+import { Badge, Card as GdsCard, TextField } from "@open-earth-foundation/gds-react";
 import { type ReactNode } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { SourceLink } from "@/components/assessment/fields";
 import { cityArea, type AssessmentForm } from "@domain/workflow";
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./climate.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -26,7 +28,7 @@ export function Icon({ kind }: { kind: keyof typeof paths }) {
 export function Card({ title, optional, note, action, children }: CardProps) {
   const { t } = useTranslation("climate");
   return (
-    <section className={`field-card ${styles.card}`}>
+    <GdsCard><div className={`stack ${styles.card}`}>
       <div className={styles.cardHead}>
         <div>
           <strong>{title}</strong>{" "}
@@ -35,7 +37,7 @@ export function Card({ title, optional, note, action, children }: CardProps) {
         {action}
       </div>
       {children}
-    </section>
+    </div></GdsCard>
   );
 }
 
@@ -51,8 +53,7 @@ export function Input({ form, name, label, placeholder = "", unit = "", part }: 
   const object = raw && typeof raw === "object" ? raw : null;
   const value = part ? (object?.[part] ?? "") : object ? (object.value ?? "") : (raw ?? "");
   return (
-    <span className={styles.unit}>
-      <input aria-label={label} value={String(value)} placeholder={placeholder} onChange={(event) => {
+      <TextField label={<FieldLabel accessible={label} />} suffix={unit ? String(object?.unit ?? unit) : undefined} value={String(value)} placeholder={placeholder} onChange={(event) => {
           const next = event.target.value;
           if (part) form.set(name, { ...object, [part]: next });
           else if (unit || object)
@@ -61,8 +62,6 @@ export function Input({ form, name, label, placeholder = "", unit = "", part }: 
               ...(unit ? { unit: object?.unit ?? unit } : {}),
             });
           else form.set(name, next); }} />
-      {unit && <span className="muted">{String(object?.unit ?? unit)}</span>}
-    </span>
   );
 }
 
@@ -137,7 +136,7 @@ export function Strengthening({ form, step, sector = "energy" }: Props & { step:
       <div className={styles.strongGrid}>
         {fields.map((f) => (
           <Card title={f.title} optional note={t("optional-strengthens-your-assessment")} key={f.key}
-            action={f.map ? <span className="tag">{t("added-2")}</span> : <Draft form={form} name={f.key} />}>
+            action={f.map ? <Badge>{t("added-2")}</Badge> : <Draft form={form} name={f.key} />}>
             {f.map ? (
               <p className="muted">
                 {step === "b22"
@@ -147,10 +146,10 @@ export function Strengthening({ form, step, sector = "energy" }: Props & { step:
             ) : f.rows ? (
               <div className={styles.figures}>
                 {f.rows.map((row) => (
-                  <label key={row.key}>
-                    {row.label}
+                  <div key={row.key}>
+                    <span aria-hidden="true">{row.label}</span>
                     <Input form={form} name={row.key} label={row.label} unit={row.unit} />
-                  </label>
+                  </div>
                 ))}
               </div>
             ) : (<Text form={form} name={f.key} label={f.title} placeholder={t("describe", { value1: f.title.toLowerCase() })} />)}

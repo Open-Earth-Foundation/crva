@@ -1,11 +1,13 @@
 "use client";
 
+import { Button, Checkbox, Radio, RadioGroup, Table } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
 import { Dialog } from "@/components/dialog";
 import { areaKey, type AssessmentForm } from "@domain/workflow";
 import { climateHazards, levelIsSet } from "@domain/climate-model";
+import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./climate.module.css";
 
 import { Icon, Card, Text, Input, TextCard, Period, Strengthening } from "./fields";
@@ -98,13 +100,12 @@ function FutureClimate({ form }: Props) {
       <Card title={t("scenarios")} note={t("pick-at-least-low-and-high")}>
         <div className={styles.checks}>
           {form.taxonomy.scenarios.map((s) => (
-            <label key={s.id}>
-              <input type="checkbox" checked={scenarios.includes(s.id)} disabled={s.id === "medium"} onChange={(event) =>
-                  form.set(areaKey(form, "b21", "scenarios"), event.target.checked ? [...scenarios, s.id] : scenarios.filter((id) => id !== s.id))
-                } />
+            <Checkbox key={s.id} checked={scenarios.includes(s.id)} disabled={s.id === "medium"} onCheckedChange={(checked) =>
+                  form.set(areaKey(form, "b21", "scenarios"), checked ? [...scenarios, s.id] : scenarios.filter((id) => id !== s.id))
+                }>
               {s.label}
               {s.id === "medium" && <span className="muted"> {t("required-2")}</span>}
-            </label>
+            </Checkbox>
           ))}
         </div>
         <SourceLink form={form} name={areaKey(form, "b21", "scenarios")} hint={hint} />
@@ -114,22 +115,22 @@ function FutureClimate({ form }: Props) {
         return (
           <Card key={name} title={title} optional action={<Draft form={form} name={name} />}>
             <div className={styles.tableWrap}>
-              <table className={styles.scenarioTable}>
-                <thead><tr><th>{t("scenario")}</th>{fields.map(f => <th key={f.key}>{f.heading}</th>)}</tr></thead>
-                <tbody>
+              <Table.Root className={styles.scenarioTable}>
+                <Table.Head><Table.Row><Table.HeaderCell>{t("scenario")}</Table.HeaderCell>{fields.map(f => <Table.HeaderCell key={f.key}>{f.heading}</Table.HeaderCell>)}</Table.Row></Table.Head>
+                <Table.Body>
                   {rows.map(({ id, label }) => (
-                    <tr key={id}>
-                      <th scope="row">{label.split(" · ")[0]}</th>
+                    <Table.Row key={id}>
+                      <Table.HeaderCell scope="row">{label.split(" · ")[0]}</Table.HeaderCell>
                       {fields.map(({ key, caption, unit, placeholder }) => (
-                        <td key={key}>
+                        <Table.Cell key={key}>
                           <Input form={form} name={`b21.${id}.${key}`} label={t(caption, { label })}
                             unit={unit} placeholder={placeholder} />
-                        </td>
+                        </Table.Cell>
                       ))}
-                    </tr>
+                    </Table.Row>
                   ))}
-                </tbody>
-              </table>
+                </Table.Body>
+              </Table.Root>
             </div>
             <SourceLink form={form} name={name} hint={hint} />
           </Card>
@@ -185,10 +186,10 @@ function Hazards({ form }: Props) {
                       {form.clima ? t("draft-ready-to-review") : desc ? t("description-added") : t("write-description")}
                     </span>
                   </button>
-                  <button className={styles.remove} aria-label={t("remove", { label: h.label })} title={t("remove", { label: h.label })}
+                  <Button variant="ghost" size="sm" iconOnly className={styles.remove} aria-label={t("remove", { label: h.label })} title={t("remove", { label: h.label })}
                     onClick={() => form.set(listKey, hazards.filter((item) => item.id !== h.id).map((item) => item.id)) }>
                     <Icon kind="trash" />
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -204,11 +205,11 @@ function Hazards({ form }: Props) {
             <p className="muted">
               {future ? t("your-hazards-from-hazards-today-are-copied-here") : t("pick-the-hazards-that-affect-your-city-from")}
             </p>
-            <button className="secondary" onClick={() =>
+            <Button variant="secondary" onClick={() =>
                 future && climateHazards(form).length ? form.set(listKey, climateHazards(form).map((h) => h.id)) : setAdding(true)
               }>
               {future ? t("copy-my-hazards-from-hazards-today") : t("add-a-hazard")}
-            </button>
+            </Button>
             <p className="muted">{future ? t("no-hazards-yet") : t("no-hazards-yet-add-the-hazards-that-affect")}</p>
           </>
         )}
@@ -239,14 +240,11 @@ function Hazards({ form }: Props) {
                 <div className={styles.question}>
                   <div><strong>{t("when-will-the-change-show")}</strong><span className="muted">{t("timescale")}</span></div>
                   <div className={styles.answer}>
-                    <div className={styles.scale} role="radiogroup" aria-label={t("timescale-2", { label: hazard.label })}>
-                      {form.taxonomy.timescales.map((scale) => (
-                        <button key={scale.id} role="radio" aria-checked={form.value(`${base}.timescale`, "") === scale.id}
-                          onClick={() => form.set(`${base}.timescale`, scale.id)}>
-                          {scale.label}
-                        </button>
-                      ))}
-                    </div>
+                    <RadioGroup className={styles.scenarios} label={<FieldLabel accessible={t("timescale-2", { label: hazard.label })} />}
+                      aria-label={t("timescale-2", { label: hazard.label })} value={form.value(`${base}.timescale`, "")}
+                      onValueChange={(value) => form.set(`${base}.timescale`, value)}>
+                      {form.taxonomy.timescales.map((scale) => (<Radio key={scale.id} value={scale.id}>{scale.label}</Radio>))}
+                    </RadioGroup>
                     {form.clima && <SourceLink form={form} name={`${base}.timescale`} />}
                   </div>
                 </div>
@@ -264,12 +262,12 @@ function Hazards({ form }: Props) {
           <p>{t("pick-the-hazards-that-affect-your-city-from")}</p>
           <div className={styles.picker}>
             {available.map((h) => (
-              <button key={h.id} className="secondary" onClick={() => {
+              <Button key={h.id} variant="secondary" onClick={() => {
                   form.set(listKey, [...hazards.map((item) => item.id), h.id]);
                   select(h.id);
                   setAdding(false); }}>
                 {h.label} <span>+</span>
-              </button>
+              </Button>
             ))}
           </div>
         </Dialog>

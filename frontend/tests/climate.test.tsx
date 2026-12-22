@@ -22,8 +22,8 @@ describe("climate decisions", () => {
       expect(linked).toHaveFocus();
       expect(scrolling.mock.instances).toContain(linked);
       expect(screen.getByRole("region", { name: "Edit impact: River Flood × Older people" })).toBeInTheDocument();
-      expect(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByLabelText("Low")).toBeChecked();
-      fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByLabelText("High"));
+      expect(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByRole("radio", { name: "Low" })).toBeChecked();
+      fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByRole("radio", { name: "High" }));
       expect(latest().levels["c11.river_flood.older_people.impact"].value).toBe("high");
       expect(latest().levels["c11.extreme_heat.older_people.impact"]).toBeUndefined();
     } finally {
@@ -41,10 +41,10 @@ describe("climate decisions", () => {
     expect(screen.getByRole("radio", { name: "High · recommended" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: "River Flood × Energy Infrastructure & Systems · 2050" })).toHaveFocus();
     expect(
-      within(screen.getByRole("radiogroup", { name: "How big is the impact for Energy Infrastructure & Systems?" })).getByLabelText("Low"),
+      within(screen.getByRole("radiogroup", { name: "How big is the impact for Energy Infrastructure & Systems?" })).getByRole("radio", { name: "Low" }),
     ).toBeChecked();
     fireEvent.click(
-      within(screen.getByRole("radiogroup", { name: "How big is the impact for Energy Infrastructure & Systems?" })).getByLabelText("High"),
+      within(screen.getByRole("radiogroup", { name: "How big is the impact for Energy Infrastructure & Systems?" })).getByRole("radio", { name: "High" }),
     );
     expect(latest().levels["c22.high.river_flood.energy.impact"].value).toBe("high");
     expect(latest().levels["c22.medium.river_flood.energy.impact"].value).toBe("dont_know");
@@ -84,10 +84,10 @@ describe("climate decisions", () => {
     const latest = renderStep(form);
     expect(screen.getByRole("button", { name: "Draft summary" })).toBeDisabled();
     expect(Object.keys(latest().levels)).toHaveLength(0);
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByLabelText("High"));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByRole("radio", { name: "High" }));
     expect(screen.getByRole("button", { name: "Draft summary" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "River Flood × Older people" }));
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByLabelText("Low"));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByRole("radio", { name: "Low" }));
     fireEvent.click(screen.getByRole("button", { name: "Draft summary" }));
     expect(screen.getByRole("textbox", { name: "Most affected groups" })).toHaveValue(
       "Based on the levels you set, the most affected are: Older people: Extreme Heat.",
@@ -116,10 +116,10 @@ describe("climate decisions", () => {
 
   it("stores future impact decisions separately for medium and high scenarios", () => {
     const latest = renderStep(makeForm({ step: "c21" }));
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByLabelText("High"));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByRole("radio", { name: "High" }));
     fireEvent.click(screen.getByRole("radio", { name: "High · recommended" }));
-    expect(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByLabelText("High")).not.toBeChecked();
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByLabelText("Low"));
+    expect(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByRole("radio", { name: "High" })).not.toBeChecked();
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "How big is the impact?" })).getByRole("radio", { name: "Low" }));
     expect(latest().levels["c21.medium.extreme_heat.older_people.impact"].value).toBe("high");
     expect(latest().levels["c21.high.extreme_heat.older_people.impact"].value).toBe("low");
   });
@@ -146,7 +146,7 @@ describe("climate decisions", () => {
   it("uses the same district map with independent hazards, scenarios and existing manual notes", async () => {
     const latest = renderStep(makeForm({ step: "c23" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Area 1" }), { target: { value: "Riverside" } });
-    fireEvent.change(screen.getByLabelText("Why area 1 is affected"), { target: { value: "Low-lying streets" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Why area 1 is affected" }), { target: { value: "Low-lying streets" } });
     const file = {
       name: "districts.geojson", size: 190,
       text: async () =>
@@ -188,7 +188,7 @@ describe("climate decisions", () => {
     const latest = renderStep(makeForm({ step: "c13", answers: {} }));
     fireEvent.change(screen.getByLabelText("District boundary file"), { target: { files: [{ size: 2000001 }] } });
     expect(await screen.findByRole("alert")).toHaveTextContent("2 MB");
-    fireEvent.change(screen.getByLabelText("Area 1"), { target: { value: "Dockside" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Area 1" }), { target: { value: "Dockside" } });
     expect(latest().value("c13.riverton_city.affected_areas", [])).toMatchObject([{ name: "Dockside" }]);
   });
   it("preserves affected-area edits independently by scenario", () => {
