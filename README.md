@@ -6,7 +6,7 @@ Stack: Next.js 16 (App Router), React Query, `@open-earth-foundation/gds-react` 
 
 ## Run it locally
 
-Requires Node 22 and a GitHub token with `read:packages`, because gds-ds is on GitHub Packages.
+Requires Node 24 and a GitHub token with `read:packages`, because gds-ds is on GitHub Packages.
 
 ```bash
 export GITHUB_TOKEN=$(gh auth token)   # or a personal access token with read:packages
