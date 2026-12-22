@@ -1,0 +1,353 @@
+{
+  "description": "When a CRVA is complete. FastAPI decides and the app shows the same: both test suites run these cases. In keys, {area} is the taxonomy area with scope city; in changes, null removes the entry.",
+  "complete": {
+    "assisted": false,
+    "terms": {
+      "confirmed": true,
+      "mappings": [
+        {
+          "term": "Threat level",
+          "ipccTerm": "hazard",
+          "kind": "riskConcept",
+          "status": "ok",
+          "where": {"documentId": null, "page": null}
+        }
+      ]
+    },
+    "answers": {
+      "a1.{area}.description": "The whole city.",
+      "a22.{area}.gender": {"women": "51.2", "men": "48.8", "otherOrNotReported": "<1", "year": "2022"},
+      "a22.{area}.age_profile": {
+        "year": "2022",
+        "bands": [
+          {"band": "0–14", "percent": "20"},
+          {"band": "15–29", "percent": "20"},
+          {"band": "30–44", "percent": "20"},
+          {"band": "45–64", "percent": "20"},
+          {"band": "65+", "percent": "20"}
+        ]
+      },
+      "a22.{area}.life_expectancy": {"women": "81", "men": "77", "year": "2022"},
+      "a24.{area}.key_sectors": [{"keySector": "public_social_services", "subSectors": ["healthcare"]}],
+      "a24.healthcare.description": "Two hospitals.",
+      "a24.healthcare.key_assets": ["Central hospital"],
+      "a25.{area}.vulnerable_groups": ["older_people"],
+      "a25.older_people.description": "Many live alone.",
+      "a25.older_people.location": "Old Town",
+      "b12.{area}.hazards": ["extreme_heat"],
+      "b12.extreme_heat.description": "Hot summers.",
+      "b22.medium.extreme_heat.timescale": "2050s",
+      "c11.{area}.summary": "Heat affects older people.",
+      "c11.extreme_heat.older_people.description": "More hospital visits.",
+      "c12.{area}.summary": "Heat strains hospitals.",
+      "c12.extreme_heat.healthcare.description": "Full emergency rooms.",
+      "c21.medium.summary": "More people affected.",
+      "c22.medium.summary": "More strain on hospitals.",
+      "d1.helps_1.description": "Known to the city.",
+      "d1.helps_2.description": "Known to the city.",
+      "d1.helps_3.description": "Known to the city.",
+      "d1.helps_4.description": "Known to the city.",
+      "d1.holds_1.description": "Known to the city.",
+      "d1.holds_2.description": "Known to the city.",
+      "d1.holds_3.description": "Known to the city.",
+      "d1.holds_4.description": "Known to the city.",
+      "e1.risk_1.description": "Heat in the Old Town.",
+      "e1.risk_2.description": "Heat in the Old Town.",
+      "e1.risk_3.description": "Heat in the Old Town.",
+      "e1.risk_4.description": "Heat in the Old Town.",
+      "e1.risk_5.description": "Heat in the Old Town.",
+      "e2.risk_1.why_it_matters": "It affects many people.",
+      "e2.risk_2.why_it_matters": "It affects many people.",
+      "e2.risk_3.why_it_matters": "It affects many people.",
+      "e2.risk_4.why_it_matters": "It affects many people.",
+      "e2.risk_5.why_it_matters": "It affects many people."
+    },
+    "levels": {
+      "b12.extreme_heat.likelihood": {"value": "medium"},
+      "b12.extreme_heat.frequency": {"value": "medium"},
+      "b12.extreme_heat.intensity": {"value": "medium"},
+      "b22.medium.extreme_heat.likelihood": {"value": "medium"},
+      "b22.medium.extreme_heat.frequency": {"value": "medium"},
+      "b22.medium.extreme_heat.intensity": {"value": "medium"},
+      "c11.extreme_heat.older_people.impact": {"value": "medium"},
+      "c12.extreme_heat.healthcare.impact": {"value": "medium"},
+      "c21.medium.extreme_heat.older_people.impact": {"value": "medium"},
+      "c22.medium.extreme_heat.healthcare.impact": {"value": "medium"},
+      "d1.helps_1.strength": {"value": "medium"},
+      "d1.helps_2.strength": {"value": "medium"},
+      "d1.helps_3.strength": {"value": "medium"},
+      "d1.helps_4.strength": {"value": "medium"},
+      "d1.holds_1.strength": {"value": "medium"},
+      "d1.holds_2.strength": {"value": "medium"},
+      "d1.holds_3.strength": {"value": "medium"},
+      "d1.holds_4.strength": {"value": "medium"},
+      "e1.risk_1.today": {"value": "medium"},
+      "e1.risk_1.in_2050": {"value": "medium"},
+      "e1.risk_2.today": {"value": "medium"},
+      "e1.risk_2.in_2050": {"value": "medium"},
+      "e1.risk_3.today": {"value": "medium"},
+      "e1.risk_3.in_2050": {"value": "medium"},
+      "e1.risk_4.today": {"value": "medium"},
+      "e1.risk_4.in_2050": {"value": "medium"},
+      "e1.risk_5.today": {"value": "medium"},
+      "e1.risk_5.in_2050": {"value": "medium"}
+    },
+    "adaptiveFactors": [
+      {"id": "helps_1", "name": "Factor helps 1", "effect": "helps", "categoryId": "governmental", "hazardIds": []},
+      {"id": "helps_2", "name": "Factor helps 2", "effect": "helps", "categoryId": "governmental", "hazardIds": []},
+      {"id": "helps_3", "name": "Factor helps 3", "effect": "helps", "categoryId": "governmental", "hazardIds": []},
+      {"id": "helps_4", "name": "Factor helps 4", "effect": "helps", "categoryId": "governmental", "hazardIds": []},
+      {"id": "holds_1", "name": "Factor holds 1", "effect": "holds", "categoryId": "governmental", "hazardIds": []},
+      {"id": "holds_2", "name": "Factor holds 2", "effect": "holds", "categoryId": "governmental", "hazardIds": []},
+      {"id": "holds_3", "name": "Factor holds 3", "effect": "holds", "categoryId": "governmental", "hazardIds": []},
+      {"id": "holds_4", "name": "Factor holds 4", "effect": "holds", "categoryId": "governmental", "hazardIds": []}
+    ],
+    "keyRisks": [
+      {
+        "id": "risk_1",
+        "name": "Risk 1",
+        "hazardId": "extreme_heat",
+        "sectorIds": ["healthcare"],
+        "groupIds": ["older_people"]
+      },
+      {
+        "id": "risk_2",
+        "name": "Risk 2",
+        "hazardId": "extreme_heat",
+        "sectorIds": ["healthcare"],
+        "groupIds": ["older_people"]
+      },
+      {
+        "id": "risk_3",
+        "name": "Risk 3",
+        "hazardId": "extreme_heat",
+        "sectorIds": ["healthcare"],
+        "groupIds": ["older_people"]
+      },
+      {
+        "id": "risk_4",
+        "name": "Risk 4",
+        "hazardId": "extreme_heat",
+        "sectorIds": ["healthcare"],
+        "groupIds": ["older_people"]
+      },
+      {
+        "id": "risk_5",
+        "name": "Risk 5",
+        "hazardId": "extreme_heat",
+        "sectorIds": ["healthcare"],
+        "groupIds": ["older_people"]
+      }
+    ],
+    "priorityRiskIds": ["risk_1", "risk_2", "risk_3", "risk_4", "risk_5"]
+  },
+  "cases": [
+    {"name": "everything required is filled in", "changes": {}, "missingSteps": [], "unconfirmed": []},
+    {
+      "name": "no description of the area",
+      "changes": {"answers": {"a1.{area}.description": " "}},
+      "missingSteps": ["a1"],
+      "unconfirmed": []
+    },
+    {
+      "name": "the IPCC terms are not confirmed",
+      "changes": {
+        "terms": {
+          "confirmed": false,
+          "mappings": [
+            {
+              "term": "Threat level",
+              "ipccTerm": "hazard",
+              "kind": "riskConcept",
+              "status": "ok",
+              "where": {"documentId": null, "page": null}
+            }
+          ]
+        }
+      },
+      "missingSteps": ["a1"],
+      "unconfirmed": []
+    },
+    {
+      "name": "the age bands do not add up",
+      "changes": {"answers": {"a22.{area}.age_profile": {"year": "2022", "bands": [{"band": "0–14", "percent": "20"}]}}},
+      "missingSteps": ["a22"],
+      "unconfirmed": []
+    },
+    {
+      "name": "the census year is in the future",
+      "changes": {"answers": {"a22.{area}.gender": {"women": "51", "men": "49", "year": "9999"}}},
+      "missingSteps": ["a22"],
+      "unconfirmed": []
+    },
+    {
+      "name": "no sector is described",
+      "changes": {"answers": {"a24.healthcare.description": null}},
+      "missingSteps": ["a24"],
+      "unconfirmed": []
+    },
+    {
+      "name": "a group has no location",
+      "changes": {"answers": {"a25.older_people.location": null}},
+      "missingSteps": ["a25"],
+      "unconfirmed": []
+    },
+    {
+      "name": "a hazard is not rated",
+      "changes": {"levels": {"b12.extreme_heat.frequency": null}},
+      "missingSteps": ["b12"],
+      "unconfirmed": []
+    },
+    {
+      "name": "a future hazard has no timescale",
+      "changes": {"answers": {"b22.medium.extreme_heat.timescale": null}},
+      "missingSteps": ["b22"],
+      "unconfirmed": []
+    },
+    {
+      "name": "an added hazard has no ratings yet",
+      "changes": {"answers": {"b12.{area}.hazards": ["extreme_heat", "river_flood"]}},
+      "missingSteps": ["b12", "b22", "c11", "c12", "c21", "c22"],
+      "unconfirmed": []
+    },
+    {
+      "name": "an impact is not described in manual mode",
+      "changes": {"answers": {"c11.extreme_heat.older_people.description": null}},
+      "missingSteps": ["c11"],
+      "unconfirmed": []
+    },
+    {
+      "name": "an impact is not described in assisted mode",
+      "changes": {"assisted": true, "answers": {"c11.extreme_heat.older_people.description": null}},
+      "missingSteps": [],
+      "unconfirmed": []
+    },
+    {
+      "name": "an impact that does not apply needs no description",
+      "changes": {
+        "answers": {"c11.extreme_heat.older_people.description": null},
+        "levels": {"c11.extreme_heat.older_people.impact": {"value": "N/A", "naReason": "Not affected."}}
+      },
+      "missingSteps": [],
+      "unconfirmed": []
+    },
+    {
+      "name": "a future impact is not rated",
+      "changes": {"levels": {"c22.medium.extreme_heat.healthcare.impact": null}},
+      "missingSteps": ["c22"],
+      "unconfirmed": []
+    },
+    {
+      "name": "only three enabling factors",
+      "changes": {
+        "adaptiveFactors": [
+          {"id": "helps_2", "name": "Factor helps 2", "effect": "helps", "categoryId": "governmental", "hazardIds": []},
+          {"id": "helps_3", "name": "Factor helps 3", "effect": "helps", "categoryId": "governmental", "hazardIds": []},
+          {"id": "helps_4", "name": "Factor helps 4", "effect": "helps", "categoryId": "governmental", "hazardIds": []},
+          {"id": "holds_1", "name": "Factor holds 1", "effect": "holds", "categoryId": "governmental", "hazardIds": []},
+          {"id": "holds_2", "name": "Factor holds 2", "effect": "holds", "categoryId": "governmental", "hazardIds": []},
+          {"id": "holds_3", "name": "Factor holds 3", "effect": "holds", "categoryId": "governmental", "hazardIds": []},
+          {"id": "holds_4", "name": "Factor holds 4", "effect": "holds", "categoryId": "governmental", "hazardIds": []}
+        ]
+      },
+      "missingSteps": ["d1"],
+      "unconfirmed": []
+    },
+    {
+      "name": "a factor is not explained",
+      "changes": {"answers": {"d1.helps_1.description": null}},
+      "missingSteps": ["d1"],
+      "unconfirmed": []
+    },
+    {
+      "name": "a risk is about a hazard the city removed",
+      "changes": {
+        "keyRisks": [
+          {
+            "id": "risk_1",
+            "name": "Risk 1",
+            "hazardId": "river_flood",
+            "sectorIds": ["healthcare"],
+            "groupIds": ["older_people"]
+          },
+          {
+            "id": "risk_2",
+            "name": "Risk 2",
+            "hazardId": "extreme_heat",
+            "sectorIds": ["healthcare"],
+            "groupIds": ["older_people"]
+          },
+          {
+            "id": "risk_3",
+            "name": "Risk 3",
+            "hazardId": "extreme_heat",
+            "sectorIds": ["healthcare"],
+            "groupIds": ["older_people"]
+          },
+          {
+            "id": "risk_4",
+            "name": "Risk 4",
+            "hazardId": "extreme_heat",
+            "sectorIds": ["healthcare"],
+            "groupIds": ["older_people"]
+          },
+          {
+            "id": "risk_5",
+            "name": "Risk 5",
+            "hazardId": "extreme_heat",
+            "sectorIds": ["healthcare"],
+            "groupIds": ["older_people"]
+          }
+        ]
+      },
+      "missingSteps": ["e1"],
+      "unconfirmed": []
+    },
+    {
+      "name": "a risk is not rated for 2050",
+      "changes": {"levels": {"e1.risk_1.in_2050": null}},
+      "missingSteps": ["e1"],
+      "unconfirmed": []
+    },
+    {
+      "name": "only four priorities",
+      "changes": {"priorityRiskIds": ["risk_1", "risk_2", "risk_3", "risk_4"]},
+      "missingSteps": ["e2"],
+      "unconfirmed": []
+    },
+    {
+      "name": "a priority is not explained",
+      "changes": {"answers": {"e2.risk_5.why_it_matters": null}},
+      "missingSteps": ["e2"],
+      "unconfirmed": []
+    },
+    {
+      "name": "a required answer is still a draft",
+      "changes": {},
+      "drafts": ["a1.{area}.description", "c21.medium.summary"],
+      "missingSteps": [],
+      "unconfirmed": ["a1.{area}.description", "c21.medium.summary"]
+    },
+    {
+      "name": "drafts the report does not depend on",
+      "changes": {
+        "answers": {
+          "a21.{area}.location": "On a river.",
+          "a25.people_in_poverty.location": "North",
+          "b12.river_flood.description": "Floods.",
+          "c21.high.summary": "Worse.",
+          "e1.removed.description": "Gone."
+        }
+      },
+      "drafts": [
+        "a21.{area}.location",
+        "a25.people_in_poverty.location",
+        "b12.river_flood.description",
+        "c21.high.summary",
+        "e1.removed.description"
+      ],
+      "missingSteps": [],
+      "unconfirmed": []
+    }
+  ]
+}

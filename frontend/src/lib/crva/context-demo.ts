@@ -1,5 +1,5 @@
-import { RIVERTON_BOUNDARY } from "@domain/context-model";
-import type { AssessmentForm } from "@domain/workflow";
+import { areaKey, cityArea, type AssessmentForm } from "@domain/workflow";
+import city from "../../../../backend/app/mock/fixtures/riverton/city.json";
 import context from "../../../../backend/app/mock/fixtures/riverton/context.json";
 
 type Sample = { key: string; kind?: string; value: unknown; citation: { label: string } | null };
@@ -13,14 +13,15 @@ export function contextDemo(form: AssessmentForm) {
     if (source && !form.answers[key]?.sourceLink) form.setSource(key, source);
   }
   if (form.step === "a1") {
-    fill("a1.riverton_city.description", RIVERTON_BOUNDARY, "City boundary · 2024");
+    fill(areaKey(form, "a1", "description"), city.boundary, "provided:1");
     if (!form.terms.mappings.length) form.setTerms({
       confirmed: true,
       mappings: [{ term: "Threat level", ipccTerm: "hazard", kind: "riskConcept", status: "ok", where: { documentId: null, page: 12 } }],
     });
     return;
   }
-  const samples: Sample[] = context[form.step as keyof typeof context] ?? [];
+  const samples = ((context[form.step as keyof typeof context] ?? []) as Sample[])
+    .map((sample) => ({ ...sample, key: sample.key.replace(".riverton_city.", `.${cityArea(form)}.`) }));
   const lists = new Map<string, unknown[]>();
   for (const { key, kind, value, citation } of samples) {
     if (value == null) continue;

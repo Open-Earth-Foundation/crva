@@ -1,5 +1,6 @@
 import type { SourceDetails } from "@domain/sources";
-import { RIVERTON_POPULATION, type Taxonomy } from "@domain/workflow";
+import { cityArea, type Taxonomy } from "@domain/workflow";
+import { population } from "../../../../backend/app/mock/fixtures/riverton/city.json";
 import { uploads } from "../../../../backend/app/mock/fixtures/riverton/sources.json";
 
 export const demoFiles = Object.keys(uploads);
@@ -20,7 +21,7 @@ export function demoSourceDetails(fileName: string, previous: SourceDetails, tax
     title: previous.title?.trim() || sample?.title || fallback,
     publisher: previous.publisher?.trim() || category.publisher,
     year: previous.year || sample?.year || Number(fileName.match(/20\d{2}/)?.[0] || 2023),
-    area: previous.area || area?.id || "riverton_city",
+    area: previous.area || area?.id || cityArea({ taxonomy }),
     language: previous.language || taxonomy.languages.find(language => language.id === "en")?.id || taxonomy.languages[0]?.id || "en",
     licence: previous.licence || licence?.id || "public",
     covers: previous.covers.length ? previous.covers : [...category.covers],
@@ -68,6 +69,6 @@ export function providedSourceDownload(number: number): { name: string; type: st
       }
     : {
         name: "riverton-population-census-2022.csv", type: "text/csv;charset=utf-8",
-        content: `city,year,population,source\nRiverton,2022,${RIVERTON_POPULATION},Fictional demo data\n`,
+        content: `city,year,population,source\nRiverton,${population.year},${population.value},Fictional demo data\n`,
       };
 }
