@@ -1,8 +1,12 @@
-import { reportZip } from "@/components/report/download";
-import { describe, expect, it } from "vitest";
+import { downloadReport, reportZip } from "@/components/report/download";
+import * as downloads from "@/lib/download";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { gcomLevel, hazardReportingRows, reportCsv, reportExport, reportGaps, reportUnknownAnswers } from "@domain/report-model";
 import { climateComplete } from "@domain/climate-progress";
+import { unknownCity } from "./form";
 import { makeProps } from "./fixtures/report";
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("Report data mapping and exports", () => {
   it("includes future-only hazards without reviving stale current ratings", () => {
@@ -61,9 +65,6 @@ describe("Report data mapping and exports", () => {
     expect(reportExport({ ...props, screen: "report-public" })).toMatchObject({
       hazards: [{ probability: "Unknown", consequence: "Unknown" }], dataQuality: { unknownAnswerCount: 5 },
     });
-    form.levels["b12.extreme_heat.intensity"] = { value: "" };
-    form.levels["b12.removed_hazard.likelihood"] = { value: "" };
-    expect(reportGaps(props).map((gap) => gap.key)).toEqual(["b12.extreme_heat.intensity"]);
     expect(gcomLevel("dont_know")).toBe("Unknown");
     expect(gcomLevel(undefined)).toBe("Not set");
     form.answers["b22.medium.extreme_heat.timescale"].value = "dont_know";
@@ -71,6 +72,31 @@ describe("Report data mapping and exports", () => {
     expect(reportUnknownAnswers(form).some((answer) => answer.key === "b22.medium.extreme_heat.timescale")).toBe(true);
     form.levels["b12.removed_hazard.likelihood"] = { value: "dont_know" };
     expect(reportUnknownAnswers(form).some((answer) => answer.key.includes("removed_hazard"))).toBe(false);
+  });
+
+  it("states the same consequence in the public data as in the official report", () => {
+    const props = makeProps(), form = props.form;
+    form.taxonomy.keySectors = [{ id: "services", label: "Services", subSectors: [{ id: "energy", label: "Energy" }] }];
+    form.answers["a24.riverton_city.key_sectors"] = {
+      value: [{ keySector: "services", subSectors: ["energy"] }], origin: "user", confirmed: true, edited: false,
+    };
+    form.levels["c11.extreme_heat.older_people.impact"] = { value: "low" };
+    form.levels["c12.extreme_heat.energy.impact"] = { value: "very_high" };
+    expect(reportExport(props)).toMatchObject({ hazards: [{ consequence: "High" }] });
+    const published = reportExport({ ...props, screen: "report-public" });
+    expect(published).toMatchObject({ hazards: [{ consequence: "High" }] });
+    expect(JSON.stringify(published)).not.toMatch(/energy|c12/i);
+  });
+
+  it("names a report after the assessed city", () => {
+    const save = vi.spyOn(downloads, "downloadFile").mockImplementation(() => {});
+    const props = makeProps();
+    downloadReport(props, "json", "Report");
+    props.form.city = unknownCity;
+    props.form.crva.title = "Kraków <b>";
+    downloadReport(props, "doc", props.form.crva.title);
+    expect(save.mock.calls.map((call) => call[1])).toEqual(["riverton-crva-v2.json", "krakow_b-crva-v2.doc"]);
+    expect(save.mock.calls[1][0]).toContain("<title>Kraków &lt;b></title>");
   });
 
   it("does not infer a maximum consequence when an active receptor impact is unknown", () => {

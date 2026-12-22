@@ -1,6 +1,8 @@
 import { climateAllHazards as reportHazards, climateHazards, climateReceptors, hazardIncreases, impactBase, RESULT_LEVELS } from "./climate-model";
+import { withoutHistory } from "./priorities-model";
 import type { ReportProps } from "./result-view";
-import { stepNames, type Answer, type AssessmentForm } from "./workflow";
+import { text } from "./text";
+import { areaKey, isStep, riskKey, stepName, type Answer, type AssessmentForm } from "./workflow";
 
 export { RESULT_LEVELS };
 
@@ -15,7 +17,7 @@ export function redactPrivateSourceNames<T>(form: AssessmentForm, value: T): T {
     .sort((a, b) => b.length - a.length);
   const redact = (item: unknown): unknown => {
     if (typeof item === "string")
-      return names.reduce((text, name) => text.replaceAll(name, "[Internal source]"), item);
+      return names.reduce((redacted, name) => redacted.replaceAll(name, text("internal-source")), item);
     if (Array.isArray(item)) return item.map(redact);
     if (item && typeof item === "object")
       return Object.fromEntries(Object.entries(item).map(([key, child]) => [key, redact(child)]));
@@ -29,13 +31,14 @@ export { reportHazards };
 /** Public previews and every public download share this confirmed, narrow projection. */
 export function publicReportForm(form: AssessmentForm): AssessmentForm {
   const answers: Record<string, Answer> = {};
-  const groupKey = "a25.riverton_city.vulnerable_groups", futureKey = "b22.riverton_city.hazards";
-  const allowed = new Set(["b12.riverton_city.hazards", futureKey, groupKey, "a25.riverton_city.custom_groups"]);
+  const groupKey = areaKey(form, "a25", "vulnerable_groups"), futureKey = areaKey(form, "b22", "hazards");
+  const customKey = areaKey(form, "a25", "custom_groups");
+  const allowed = new Set([areaKey(form, "b12", "hazards"), futureKey, groupKey, customKey]);
   for (const [key, answer] of Object.entries(form.answers)) {
     if (answer.confirmed && (allowed.has(key) || /^b22\.medium\.[^.]+\.timescale$/.test(key)))
       answers[key] = { ...answer, sourceLink: null };
   }
-  const customGroups = answers["a25.riverton_city.custom_groups"]?.value;
+  const customGroups = answers[customKey]?.value;
   const allowedGroupIds = new Set(
     [...form.taxonomy.groupOptions, ...(Array.isArray(customGroups) ? customGroups : [])].map((group) => group.id),
   );
@@ -43,8 +46,8 @@ export function publicReportForm(form: AssessmentForm): AssessmentForm {
     answers[groupKey] = { ...answers[groupKey], value: answers[groupKey].value.filter((id) => allowedGroupIds.has(id)) };
   if (form.answers[futureKey] && !form.answers[futureKey].confirmed)
     answers[futureKey] = { value: [], origin: "user", confirmed: true, edited: false };
-  const risksConfirmed = form.answers["e1.riverton_city.key_risks"]?.confirmed === true;
-  const keyRisks = risksConfirmed ? form.keyRisks.map((risk) => ({ ...risk, expertNote: null })) : [];
+  const risksConfirmed = form.answers[riskKey(form)]?.confirmed === true;
+  const keyRisks = risksConfirmed ? withoutHistory(form.keyRisks).map((risk) => ({ ...risk, expertNote: null })) : [];
   const riskIds = new Set(keyRisks.map((risk) => risk.id));
   const publicForm = {
     ...form, answers, keyRisks,
@@ -77,18 +80,18 @@ export function publicReportForm(form: AssessmentForm): AssessmentForm {
 
 export function reportLevel(form: AssessmentForm, key: string) {
   const value = form.levels[key]?.value;
-  if (value === "dont_know") return "Don’t know";
+  if (value === "dont_know") return text("dont-know");
   return value === "N/A"
-    ? "Not applicable"
-    : (form.taxonomy.levels.find((level) => level.id === value)?.label ?? (value ? value.replaceAll("_", " ") : "Not set"));
+    ? text("not-applicable")
+    : (form.taxonomy.levels.find((level) => level.id === value)?.label ?? (value ? value.replaceAll("_", " ") : text("not-set")));
 }
 
 export function gcomLevel(value?: string) {
-  if (value === "dont_know") return "Unknown";
-  if (value === "very_low" || value === "low") return "Low";
-  if (value === "medium") return "Moderate";
-  if (value === "high" || value === "very_high") return "High";
-  return value === "N/A" ? "Not applicable" : "Not set";
+  if (value === "dont_know") return text("unknown");
+  if (value === "very_low" || value === "low") return text("gcom-low");
+  if (value === "medium") return text("gcom-moderate");
+  if (value === "high" || value === "very_high") return text("gcom-high");
+  return value === "N/A" ? text("not-applicable") : text("not-set");
 }
 
 export function reportRisks(form: AssessmentForm) {
@@ -111,7 +114,7 @@ export function reportRisks(form: AssessmentForm) {
 export function reportAnswerName(form: AssessmentForm, key: string) {
   const tokens = key.split(".");
   const step = tokens[0];
-  const stepName = Object.hasOwn(stepNames, step) ? stepNames[step as keyof typeof stepNames] : "Assessment answer";
+  const title = isStep(step) ? stepName(step) : text("assessment-answer");
   const subjects = [
     ...form.taxonomy.hazards, ...climateReceptors(form, false),
     ...form.taxonomy.keySectors.flatMap((sector) => sector.subSectors),
@@ -120,7 +123,7 @@ export function reportAnswerName(form: AssessmentForm, key: string) {
   ];
   const subject = tokens.slice(1).map((token) => subjects.find((item) => item.id === token)?.label).filter(Boolean);
   const field = (tokens.at(-1) ?? "answer").replaceAll("_", " ");
-  return [stepName, ...new Set(subject), field.charAt(0).toUpperCase() + field.slice(1)].join(" · ");
+  return [title, ...new Set(subject), field.charAt(0).toUpperCase() + field.slice(1)].join(" · ");
 }
 
 function activeLevel(form: AssessmentForm, key: string) {
@@ -151,22 +154,23 @@ export function reportUnknownAnswers(form: AssessmentForm) {
     )
       keys.push(key);
   }
-  return keys.map((key) => ({ key, text: `${reportAnswerName(form, key)}: Don’t know`, step: key.split(".")[0] }));
+  return keys.map((key) => ({ key, text: `${reportAnswerName(form, key)}: ${text("dont-know")}`, step: key.split(".")[0] }));
 }
 
 export function reportGaps({ form, progress }: Pick<ReportProps, "form" | "progress">) {
   return [
-    ...progress.missing.map((step) => ({ key: step, text: `${stepNames[step]}: required inputs are missing`, step })),
+    ...progress.missing.map((step) => ({ key: step, text: text("gap-missing", { name: stepName(step) }), step })),
     ...progress.unconfirmed.map((key) => ({
-      key, text: `${reportAnswerName(form, key)}: answer needs confirmation`, step: key.split(".")[0],
+      key, text: text("gap-unconfirmed", { name: reportAnswerName(form, key) }), step: key.split(".")[0],
     })),
-    ...Object.entries(form.levels).filter(([key, level]) => !level.value && activeLevel(form, key))
-      .map(([key]) => ({ key, text: `${reportAnswerName(form, key)}: no level chosen`, step: key.split(".")[0] })),
   ];
 }
 
-export function hazardReportingRows(form: AssessmentForm) {
-  const groups = climateReceptors(form, false), sectors = climateReceptors(form, true);
+/** `impactForm` rates the consequence. A public report passes the full assessment, so it states the same
+ * consequence as the official one without publishing the sector ratings behind it. */
+export function hazardReportingRows(form: AssessmentForm, impactForm = form) {
+  const groups = climateReceptors(form, false);
+  const affected = { c11: climateReceptors(impactForm, false), c12: climateReceptors(impactForm, true) };
   const todayIds = new Set(climateHazards(form).map((hazard) => hazard.id));
   const futureIds = new Set(climateHazards(form, true).map((hazard) => hazard.id));
   return reportHazards(form).map((hazard) => {
@@ -178,34 +182,35 @@ export function hazardReportingRows(form: AssessmentForm) {
       futureIds.has(hazard.id) ? form.levels[`b22.medium.${hazard.id}.${dimension}`]?.value : undefined,
     );
     const impacts = todayIds.has(hazard.id)
-      ? [
-          ...groups.map((group) => form.levels[`${impactBase("c11", hazard.id, group.id)}.impact`]?.value),
-          ...sectors.map((sector) => form.levels[`${impactBase("c12", hazard.id, sector.id)}.impact`]?.value),
-        ]
+      ? (["c11", "c12"] as const).flatMap((step) =>
+          affected[step].map((receptor) => impactForm.levels[`${impactBase(step, hazard.id, receptor.id)}.impact`]?.value),
+        )
       : [];
     const maximum = impacts.includes("dont_know")
       ? "dont_know"
       : (impacts.filter((value) => value && RESULT_LEVELS.includes(value)).sort((a, b) => RESULT_LEVELS.indexOf(b!) - RESULT_LEVELS.indexOf(a!))[0] ??
         (impacts.length && impacts.every((value) => value === "N/A") ? "N/A" : undefined));
     const change = (index: number) => {
-      if (current[index] === "dont_know" || future[index] === "dont_know") return "Unknown";
+      if (current[index] === "dont_know" || future[index] === "dont_know") return text("unknown");
       const before = RESULT_LEVELS.indexOf(current[index] ?? ""), after = RESULT_LEVELS.indexOf(future[index] ?? "");
-      return before < 0 || after < 0 ? "Not set" : after > before ? "Increase" : after < before ? "Decrease" : "No change";
+      return text(before < 0 || after < 0 ? "not-set" : after > before ? "increase" : after < before ? "decrease" : "no-change");
     };
     return {
       id: hazard.id, yours: hazard.label,
       label:
-        ({ extreme_heat: "Heat wave", river_flood: "River flood", pluvial_flood: "Flash / surface flood" } as Record<string, string>)[hazard.id] ?? hazard.label,
+        hazard.id === "extreme_heat" ? text("gcom-heat-wave")
+          : hazard.id === "river_flood" ? text("gcom-river-flood")
+          : hazard.id === "pluvial_flood" ? text("gcom-surface-flood") : hazard.label,
       assessedToday: todayIds.has(hazard.id), assessedIn2050: futureIds.has(hazard.id),
-      probability: todayIds.has(hazard.id) ? gcomLevel(current[0]) : "Not assessed today",
-      consequence: todayIds.has(hazard.id) ? gcomLevel(maximum) : "Not assessed today", frequency: change(1),
+      probability: todayIds.has(hazard.id) ? gcomLevel(current[0]) : text("not-assessed-today"),
+      consequence: todayIds.has(hazard.id) ? gcomLevel(maximum) : text("not-assessed-today"), frequency: change(1),
       intensity: change(2),
-      probabilityIn2050: futureIds.has(hazard.id) ? gcomLevel(future[0]) : "Not assessed in 2050",
+      probabilityIn2050: futureIds.has(hazard.id) ? gcomLevel(future[0]) : text("not-assessed-in-2050"),
       when: futureIds.has(hazard.id)
         ? timescale === "dont_know"
-          ? "Unknown"
-          : (form.taxonomy.timescales.find((item) => item.id === timescale)?.label ?? (timescale || "Not set"))
-        : "Not assessed in 2050",
+          ? text("unknown")
+          : (form.taxonomy.timescales.find((item) => item.id === timescale)?.label ?? (timescale || text("not-set")))
+        : text("not-assessed-in-2050"),
       groups: groups
         .filter(
           (group) =>
@@ -224,8 +229,8 @@ export function reportExport(props: ReportProps) {
   const unknownAnswers = reportUnknownAnswers(form);
   const result = {
     assessment: form.crva.title, cityId: form.cityId, version: version.version, generatedAt: version.createdAt,
-    publication: "Local preview; not published or submitted to GCoM", readyAt: version.readyAt,
-    hazards: hazardReportingRows(form),
+    publication: text("publication-status"), readyAt: version.readyAt,
+    hazards: hazardReportingRows(form, props.form),
     vulnerableGroups: climateReceptors(form, false).map((group) => group.label),
     priorityRisks: reportRisks(form).map((risk) => ({
       rank: risk.rank, name: risk.name, hazard: risk.hazard, today: risk.today, in2050: risk.future,
@@ -255,7 +260,7 @@ export function exportCsv(form: AssessmentForm, rows: unknown[][]) {
 
 export function reportCsv(props: ReportProps) {
   return exportCsv(props.form, [
-    ["Rank", "Priority risk", "Hazard", "Today", "2050"],
+    [text("csv-rank"), text("csv-priority-risk"), text("csv-hazard"), text("csv-today"), text("csv-2050")],
     ...reportRisks(props.screen === "report-public" ? publicReportForm(props.form) : props.form).map(
       (risk) => [risk.rank, risk.name, risk.hazard, risk.today, risk.future],
     ),

@@ -1,4 +1,6 @@
 import type { components } from "../../contracts/crva";
+import { text } from "./text";
+import type { AssessmentData } from "./workflow";
 
 export type SourceDocument = components["schemas"]["Document"];
 export type SourceDetails = components["schemas"]["DocumentDetails"];
@@ -9,10 +11,31 @@ export type SourceRequest = components["schemas"]["SourceRequest"];
 export const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 export const MAX_SOURCE_DOCUMENTS = 50;
 export const SOURCE_GROUPS = [
-  { title: "City and people", numbers: [1, 2, 3, 10] }, { title: "Plans and policies", numbers: [4, 5, 12] },
-  { title: "Climate and weather", numbers: [7, 8] }, { title: "Past events and impacts", numbers: [6, 11] },
-  { title: "Sectors and assets", numbers: [9] }, { title: "Expert and stakeholder input", numbers: [13] },
-];
+  { id: "people", numbers: [1, 2, 3, 10] }, { id: "plans", numbers: [4, 5, 12] }, { id: "climate", numbers: [7, 8] },
+  { id: "events", numbers: [6, 11] }, { id: "sectors", numbers: [9] }, { id: "input", numbers: [13] },
+] as const;
+export const sourceGroupTitle = (id: (typeof SOURCE_GROUPS)[number]["id"]) => text(`sources-${id}`);
+
+type Sources = Pick<AssessmentData, "documents" | "city">;
+const documentId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+
+/** An answer links to a source by id, so a renamed document keeps one name everywhere. */
+export function sourceOptions({ documents, city }: Sources) {
+  return [
+    ...city.providedSources.map(({ n, title, year }) => ({ id: `provided:${n}`, label: year ? `${title} · ${year}` : title })),
+    ...documents.map((doc) => ({ id: doc.documentId, label: doc.details.title || doc.file })),
+  ];
+}
+
+/** The label of a source the city already has, such as its boundary (1) or its census (2). */
+export function providedLabel({ city }: Pick<AssessmentData, "city">, n: number): string | undefined {
+  return sourceOptions({ documents: [], city }).find((option) => option.id === `provided:${n}`)?.label;
+}
+
+export function sourceLabel(sources: Sources, link: string): string {
+  const source = sourceOptions(sources).find((option) => option.id === link);
+  return source?.label ?? (documentId.test(link) || link.startsWith("provided:") ? text("source-removed") : link);
+}
 
 export function sourceDetailsComplete(details: SourceDetails): boolean {
   return (
@@ -26,14 +49,14 @@ export function sourceDetailsComplete(details: SourceDetails): boolean {
 
 export function sourceFileIssue(file: { name: string; type: string; size: number }): string | null {
   if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== "application/pdf"))
-    return `${file.name}: only PDF documents are supported.`;
-  if (!file.size) return `${file.name}: the file is empty. Choose a PDF with content.`;
-  if (file.size > MAX_SOURCE_BYTES) return `${file.name}: the maximum file size is 20 MB.`;
+    return text("file-not-pdf", { name: file.name });
+  if (!file.size) return text("file-empty", { name: file.name });
+  if (file.size > MAX_SOURCE_BYTES) return text("file-too-large", { name: file.name });
   return null;
 }
 
 export function sourceWarnings(document: SourceDocument): string[] {
-  if (!sourceDetailsComplete(document.details)) return ["Add its details to check it"];
+  if (!sourceDetailsComplete(document.details)) return [text("add-details-to-check")];
   return document.checks.filter((check) => !check.ok).map((check) => check.message);
 }
 
@@ -52,7 +75,7 @@ export function calculateSourceCoverage(
 ): SourceCoverage {
   const rows = essentialSources.map((source) => {
     const remote = coverage?.rows.find((row) => row.n === source.n);
-    const provided = remote?.status === "provided" || source.n === 1 || source.n === 2;
+    const provided = remote?.status === "provided";
     const found: SourceDocument[] = [];
     const notFoundIn: string[] = [];
     for (const doc of documents) {

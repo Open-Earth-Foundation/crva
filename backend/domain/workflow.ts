@@ -1,4 +1,5 @@
 import type { components } from "../../contracts/crva";
+import { text } from "./text";
 
 type Crva = components["schemas"]["Crva"];
 
@@ -7,11 +8,10 @@ export function assessmentMode(crva: Pick<Crva, "mode" | "aiConsent">) {
   return crva.mode === "clima" && crva.aiConsent ? "clima" : "manual";
 }
 
-export const RIVERTON_POPULATION = 342_000;
-export const termsKey = "a1.riverton_city.ipcc_terms";
 export type Step = NonNullable<Crva["resumeStep"]>;
 export type Screen = Step | "sources" | "review" | "dash" | "report" | "report-public" | "report-reviewer" | "gcom" | "submitted";
 export type Taxonomy = Schema["Taxonomy"];
+export type City = Schema["CityProfile"];
 export type SourceDocument = Schema["Document"];
 export type SourceCoverage = Schema["SourceCoverage"];
 export type Suggestion = Schema["SuggestionItem"];
@@ -34,6 +34,7 @@ export interface Inputs {
 
 export interface AssessmentData extends Inputs {
   cityId: string;
+  city: City;
   crva: Crva;
   clima: boolean;
   taxonomy: Taxonomy;
@@ -64,24 +65,33 @@ export function assessmentState(inputs: Inputs, taxonomy: Taxonomy, clima: boole
   return { ...inputs, taxonomy, clima, value: <T>(key: string, fallback: T) => (inputs.answers[key]?.value ?? fallback) as T };
 }
 
-export const parts = [
-  { id: "A", title: "City context", steps: ["a1", "a21", "a22", "a23", "a24", "a25"] },
-  { id: "B", title: "Climate hazards", steps: ["b11", "b12", "b21", "b22"] },
-  { id: "C", title: "Climate impacts", steps: ["c11", "c12", "c13", "c21", "c22", "c23"] },
-  { id: "D", title: "Ability to adapt", steps: ["d1"] }, { id: "E", title: "Priority risks", steps: ["e1", "e2"] },
-] as const satisfies readonly { id: string; title: string; steps: readonly Step[] }[];
+type WithAreas = { taxonomy: Pick<Taxonomy, "areas"> };
 
-export const stepNames: Record<Step, string> = {
-  a1: "Baseline", a21: "Location", a22: "Population", a23: "Socio-economic", a24: "Sectors & services",
-  a25: "Vulnerable groups", b11: "Temperature & rain", b12: "Hazards today", b21: "Future climate",
-  b22: "Future hazards", c11: "Today · groups", c12: "Today · sectors", c13: "Most affected areas",
-  c21: "2050 · groups", c22: "2050 · sectors", c23: "Most affected areas 2050",
-  d1: "Enabling & inhibiting factors", e1: "Key risks", e2: "Priority risks",
-};
+/** The city's own area: the `{area}` in answer keys such as `a1.{area}.description`. */
+export function cityArea({ taxonomy }: WithAreas): string {
+  return taxonomy.areas.find((area) => area.scope === "city")?.id ?? "city";
+}
+
+export function areaKey(form: WithAreas, step: Step, field: string): string {
+  return `${step}.${cityArea(form)}.${field}`;
+}
+
+export const termsKey = (form: WithAreas) => areaKey(form, "a1", "ipcc_terms");
+export const factorKey = (form: WithAreas) => areaKey(form, "d1", "factors");
+export const riskKey = (form: WithAreas) => areaKey(form, "e1", "key_risks");
+
+export const parts = [
+  { id: "A", steps: ["a1", "a21", "a22", "a23", "a24", "a25"] }, { id: "B", steps: ["b11", "b12", "b21", "b22"] },
+  { id: "C", steps: ["c11", "c12", "c13", "c21", "c22", "c23"] }, { id: "D", steps: ["d1"] },
+  { id: "E", steps: ["e1", "e2"] },
+] as const satisfies readonly { id: string; steps: readonly Step[] }[];
+
+export const partTitle = (id: (typeof parts)[number]["id"]) => text(`part-${id}`);
+export const stepName = (step: Step) => text(`step-${step}`);
 export const steps = parts.flatMap<Step>((part) => part.steps);
 export const optionalSteps = new Set<Step>(["a21", "a23", "b11", "b21", "c13", "c23"]);
 export const required = (step: Step) => !optionalSteps.has(step);
-export const isStep = (value: string): value is Step => Object.hasOwn(stepNames, value);
+export const isStep = (value: string): value is Step => (steps as string[]).includes(value);
 export function isScreen(value: string): value is Screen {
   return isStep(value) || ["sources", "review", "dash", "report", "report-reviewer", "report-public", "gcom", "submitted"].includes(value);
 }
@@ -104,7 +114,7 @@ export function proposedAnswers(suggestions: Suggestion[]) {
     drafts[key] = {
       value: kind === "listItem" ? [...(Array.isArray(items) ? items : []), value] : value,
       origin: citation?.kind === "provided" ? "city" : "aiDraft", confirmed: false, edited: false,
-      sourceLink: citation?.label,
+      sourceLink: citation?.documentId ?? citation?.label,
     };
   }
   return drafts;

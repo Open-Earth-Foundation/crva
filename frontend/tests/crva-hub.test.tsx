@@ -38,6 +38,7 @@ describe("CRVA hub", () => {
           mode: "clima",
           aiConsent: true,
           partProgress: { A: 0, B: 0, C: 0, D: 0, E: 0 },
+          changedSinceVersion: [],
           resumeStep: null,
           createdAt: "2026-12-09T10:00:00Z",
         },
