@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { upstreamToken } from "@/lib/auth";
 import { crvaApiUrl } from "@/lib/config";
+import { logger } from "@/lib/logger";
 import { sourceVersionStatus } from "@domain/source-version";
 import { versionValues } from "@domain/version-data";
 import { progressFor } from "@domain/progress";
@@ -40,7 +41,9 @@ async function forward(
     if (value) headers.set(name, value);
   }
 
+  // Read outside the try: a failed client body is not an upstream failure.
   const hasBody = !["GET", "HEAD"].includes(req.method);
+  const body = hasBody ? await req.arrayBuffer() : undefined;
   try {
     if (req.method === "POST" && path.length === 3 && path[0] === "crva" && path[2] === "ready-to-report") {
       const read = async <T>(suffix: string): Promise<T> => {
@@ -74,17 +77,27 @@ async function forward(
     const upstream = await fetch(target, {
       method: req.method,
       headers,
-      body: hasBody ? await req.arrayBuffer() : undefined,
+      body,
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: "manual",
       cache: "no-store",
     });
     return new Response(upstream.status === 204 ? null : upstream.body, {
       status: upstream.status,
-      headers: { "content-type": upstream.headers.get("content-type") ?? "application/json" },
+      headers: {
+        "content-type": upstream.headers.get("content-type") ?? "application/json",
+      },
     });
-  } catch {
-    return NextResponse.json({ error: { message: "CRVA service unavailable" } }, { status: 502 });
+  } catch (err) {
+    const timedOut = err instanceof DOMException && err.name === "TimeoutError";
+    // Path only: the query string could carry data, and the headers carry the token.
+    logger.error(
+      { err, method: req.method, path: target.pathname, city, timedOut },
+      "CRVA proxy request failed",
+    );
+    return timedOut
+      ? NextResponse.json({ error: { message: "CRVA service timed out" } }, { status: 504 })
+      : NextResponse.json({ error: { message: "CRVA service unavailable" } }, { status: 502 });
   }
 }
 
