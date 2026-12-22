@@ -1,16 +1,16 @@
 import {
-  entered, AGE_BANDS, CONTEXT_AREA, RIVERTON_BOUNDARY, contextGroups, contextSectors, meaningfulText,
+  entered, AGE_BANDS, contextGroups, contextSectors, meaningfulText,
   percentageTotalValid, populationFigureIssue, type ContextFeature,
 } from "./context-model";
-import type { AssessmentState, Step } from "./workflow";
+import { areaKey, type AssessmentState, type Step } from "./workflow";
 
 /** Completion describes usable core answers; optional context never blocks navigation. */
 export function contextComplete(form: AssessmentState, step: Step): boolean {
-  const key = (part: string, field: string) => `${part}.${CONTEXT_AREA}.${field}`;
+  const key = (part: Step, field: string) => areaKey(form, part, field);
   if (step === "a1")
     return (
       form.terms.confirmed && form.terms.mappings.every((mapping) => !!mapping.ipccTerm) &&
-      entered(form.value(key("a1", "description"), RIVERTON_BOUNDARY))
+      entered(form.value(key("a1", "description"), ""))
     );
   if (step === "a21")
     return (

@@ -65,7 +65,11 @@ class Answer(ApiModel):
     origin: Literal["aiDraft", "city", "user"]
     edited: bool
     confirmed: bool
-    source_link: str | None = None
+    source_link: str | None = Field(
+        default=None,
+        description="Where the answer comes from: a `documentId`, `provided:{n}` for a source OEF provides, "
+        "or the label of a citation without a document.",
+    )
 
     @model_validator(mode="after")
     def _written_or_edited_is_confirmed(self) -> "Answer":
@@ -89,14 +93,34 @@ class LevelSet(ApiModel):
         return self
 
 
+class RiskSubject(ApiModel):
+    """What a key risk was about when the city judged it."""
+
+    name: str
+    hazard_id: str
+    sector_ids: list[str] = []
+    group_ids: list[str] = []
+    basis_cells: list[str] = []
+    expert_note: str | None = None
+
+
+class PreviousRiskAssessment(ApiModel):
+    """The city's judgement before the risk's hazard, groups or sectors changed. For reference only."""
+
+    risk: RiskSubject
+    today: LevelSet | None = None
+    in_2050: LevelSet | None = None
+    answers: dict[str, Answer] = Field(default={}, description="The E1 and E2 answers it had, by key.")
+
+
 class KeyRisk(ApiModel):
     """One hazard met with the sectors and groups it affects (E1).
 
     A risk has exactly one hazard: two hazards on the same sector or group are
     two key risks.
 
-    The client chooses `id` (a slug unique in the CRVA; a key risk Clima proposes
-    comes with one). E1 and E2 answer and level keys use it: `e1.{id}.today`.
+    The client chooses `id` (a key risk Clima proposes comes with one) and never
+    reuses it. E1 and E2 answer and level keys use it: `e1.{id}.today`.
     """
 
     model_config = example("KeyRisk")
@@ -120,6 +144,7 @@ class KeyRisk(ApiModel):
         description="Key risks this one can trigger, when cascading. The text is "
         "the answer e1.{id}.cascading_description.",
     )
+    previous_assessments: list[PreviousRiskAssessment] = Field(default=[], description="Oldest first.")
 
     @model_validator(mode="after")
     def _affects_something(self) -> "KeyRisk":
@@ -133,8 +158,8 @@ class KeyRisk(ApiModel):
 class AdaptiveFactor(ApiModel):
     """Something that helps the city adapt or makes it harder (D1).
 
-    The client chooses `id` (a slug unique in the CRVA; a factor Clima proposes
-    comes with one). Its level is `d1.{id}.strength`, its text `d1.{id}.description`.
+    The client chooses `id` (a factor Clima proposes comes with one) and never reuses
+    it. Its level is `d1.{id}.strength`, its text `d1.{id}.description`.
     """
 
     id: str = Field(min_length=1)
@@ -161,16 +186,13 @@ class StepField(ApiModel):
     )
 
 
-class SavedPriorityRisks(ApiModel):
-    """The ordered ids of the saved priority risks (empty until saved)."""
+class PriorityRisks(ApiModel):
+    """The ordered ids of the priority risks, no repeats.
+
+    A ranking can be saved while it is still short; Ready to Report needs at least 5.
+    """
 
     ids: list[str]
-
-
-class PriorityRisks(SavedPriorityRisks):
-    """The ordered ids of the priority risks (at least 5, no repeats)."""
-
-    ids: list[str] = Field(min_length=5)
 
 
 class TermLocation(ApiModel):

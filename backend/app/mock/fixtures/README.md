@@ -1,6 +1,6 @@
 # Mock fixtures
 
-`riverton/` holds the only committed fixture set: Riverton (Meridia), the prototype lab's fictional demo city. Read them with `load_fixture(name)` from `loader.py`; the result is cached and shared, so copy it before changing it.
+`riverton/` holds the only committed fixture set: Riverton (Meridia), the prototype lab's fictional demo city. Read them with `load_fixture(name)` from `loader.py`; the result is cached and shared, so copy it before changing it. [`cities.py`](../cities.py) decides who gets them: only the city id `riverton`. Any other city has no profile, suggestions, checklist results or term mappings, and its taxonomy has general areas and departments instead of Riverton's.
 
 See [the AI package](../../../../ai) for optional local extraction results. The sample checked result belongs to the adapter.
 
@@ -11,6 +11,7 @@ The content comes from the CRVA prototype, Risk v1 (`modules/risk/v1/` on protot
 | File | Origin in the prototype | Served by |
 |---|---|---|
 | `taxonomy.json` | `content.js`: `HAZARDS` + `MORE_HAZARDS`, `KEY_SECTORS` + `MORE_KEY_SECTORS`, `GROUP_OPTIONS`, `IPCC_TERMS`, `LEVELS` with `SCALE_GUIDE`, `TIMESCALES`, `SCENARIOS`, `AREAS`, `LANGUAGES`, `LICENCES`, `FEATURE_TYPES`, `EFFECTS`, the `HELPS`/`HOLDS` categories, `CORE_SOURCES` (the 13 essential sources) | `GET /crva/taxonomy` |
+| `city.json` | The name, official area, census population and provided sources from the prototype's screens | `GET /crva/city` |
 | `sources.json` | Six sample uploads, checklist results and term mappings from `content.js` linked by filename. | Document uploads, `GET /crva/{id}/source-coverage` and `POST /terms/map` |
 | `context.json` and `suggestions.json` | `content.js` step content, see below; figures from `data.json` | `GET /crva/{id}/suggestions` |
 | `ai/crva_ai/riverton.json` | Synthetic #3504 checked result for the Climate Action Plan 2020, written from the same content | `GET /extraction-runs/{runId}/result` |

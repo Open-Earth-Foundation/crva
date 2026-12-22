@@ -1,5 +1,5 @@
-import type { AssessmentState, Step } from "./workflow";
-import { AREA, climateHazards, climateReceptors, impactBase, levelIsSet, matrixIsSet, type AffectedArea } from "./climate-model";
+import { cityArea, type AssessmentState, type Step } from "./workflow";
+import { climateHazards, climateReceptors, impactBase, levelIsSet, matrixIsSet, type AffectedArea } from "./climate-model";
 
 export function climateComplete(form: AssessmentState, step: Step): boolean {
   if (step === "b12" || step === "b22") {
@@ -18,7 +18,7 @@ export function climateComplete(form: AssessmentState, step: Step): boolean {
   }
   if (["c11", "c12", "c21", "c22"].includes(step)) {
     if (!matrixIsSet(form, step)) return false;
-    if (!form.value(`${step}.${step.startsWith("c2") ? "medium" : AREA}.summary`, "").trim()) return false;
+    if (!form.value(`${step}.${step.startsWith("c2") ? "medium" : cityArea(form)}.summary`, "").trim()) return false;
     if (form.clima || step.startsWith("c2")) return true;
     return climateHazards(form).every((h) =>
       climateReceptors(form, step.endsWith("2")).every((r) => {
@@ -31,7 +31,7 @@ export function climateComplete(form: AssessmentState, step: Step): boolean {
     );
   }
   if (step === "c13" || step === "c23")
-    return form.value<AffectedArea[]>(`${step}.${step === "c23" ? "medium" : AREA}.affected_areas`, [])
+    return form.value<AffectedArea[]>(`${step}.${step === "c23" ? "medium" : cityArea(form)}.affected_areas`, [])
       .some((a) => a.name.trim() && a.hazards.length);
   return Object.keys(form.answers).some((k) => k.startsWith(`${step}.`));
 }

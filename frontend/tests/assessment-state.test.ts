@@ -1,43 +1,44 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { applySuggestions, changeTerms, progressKey, restoreDrafts, userAnswer, withLevel, withPriorities } from "@domain/answers";
-import { termsKey, type Suggestion, type VersionBundle } from "@domain/workflow";
+import { applySuggestions, changeFactors, changeTerms, userAnswer } from "@domain/answers";
+import { termsKey, type Factor, type Inputs, type Level, type Suggestion, type VersionBundle } from "@domain/workflow";
 import { persist } from "@/api/assessment-api";
 import { crvaClient } from "@/api/client";
-import { generateVersion } from "@/api/versions";
 import { versionValues } from "@domain/version-data";
-import { testForm } from "./form";
+import { testForm, testRisk } from "./form";
 import { documentFixture } from "./fixtures/source";
 
 const empty = testForm();
-const city = empty.crva;
+const crva = empty.crva;
 const rating = "b12.heat.likelihood";
-const api = () => crvaClient(city.cityId);
+const save = (previous: Inputs, next: Inputs) => persist(crvaClient(crva.cityId), crva.id, previous, next);
 const suggestion = (key: string, value: unknown, kind: Suggestion["kind"] = "field"): Suggestion =>
   ({ key, kind, value, noEvidence: false, citation: null });
 
 function captureWrites() {
   const requests: Request[] = [];
-  vi.spyOn(globalThis, "fetch").mockImplementation(async request => {
-    requests.push(request as Request);
-    return Response.json({});
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input as Request;
+    requests.push(request);
+    return request.method === "DELETE" ? new Response(null, { status: 204 }) : Response.json({});
   });
-  return requests;
+  return { requests, calls: () => requests.map((r) => `${r.method} ${r.url.split(`/crva/${crva.id}/`)[1]}`) };
 }
 afterEach(() => vi.restoreAllMocks());
 
 it("keeps term corrections and explicit removals when suggestions reload", () => {
-  const source = suggestion(termsKey, { term: "Threat", ipccTerm: "hazard" }, "listItem");
+  const key = termsKey(empty);
+  const source = suggestion(key, { term: "Threat", ipccTerm: "hazard" }, "listItem");
   source.citation = {
     kind: "document", page: 12, documentId: "doc", pageEnd: null, documentVersion: 1, evidenceId: null,
     label: "Plan", quote: "Threat",
   };
-  const draft = applySuggestions(empty, [source]);
+  const draft = applySuggestions(empty, [source], empty);
   expect(draft.terms).toMatchObject({ confirmed: false, mappings: [{ where: { documentId: "doc", page: 12 } }] });
   for (const mappings of [[{ ...draft.terms.mappings[0], ipccTerm: "risk" }], []]) {
     const terms = { confirmed: true, mappings };
-    const saved = changeTerms(draft, terms);
-    expect(applySuggestions(saved, [source]).terms).toEqual(terms);
-    expect(saved.answers[termsKey]).toMatchObject({ confirmed: true, value: mappings.map(({ term, ipccTerm }) => ({ term, ipccTerm })) });
+    const saved = changeTerms(draft, terms, empty);
+    expect(applySuggestions(saved, [source], empty).terms).toEqual(terms);
+    expect(saved.answers[key]).toMatchObject({ confirmed: true, value: mappings.map(({ term, ipccTerm }) => ({ term, ipccTerm })) });
   }
 });
 
@@ -47,65 +48,71 @@ it("proposes risks without rating, ranking or overwriting city decisions", () =>
     suggestion(key, { id: "one" }, "listItem"), suggestion("e2.riverton_city.priority_risks", ["one"]),
     suggestion(rating, "high", "evidence"), suggestion(description, "Proposal"),
   ];
-  const draft = applySuggestions(empty, suggestions);
+  const draft = applySuggestions(empty, suggestions, empty);
   expect(draft.keyRisks).toHaveLength(1);
   expect(draft.priorityRiskIds).toEqual([]);
   expect(draft.answers[rating]).toBeUndefined();
   expect(draft.levels).toEqual({});
   const answers = { [key]: userAnswer([]), [description]: userAnswer("Checked") };
-  expect(applySuggestions({ ...empty, answers }, suggestions)).toMatchObject({ answers, keyRisks: [] });
+  expect(applySuggestions({ ...empty, answers }, suggestions, empty)).toMatchObject({ answers, keyRisks: [] });
 });
 
-it("restores unfinished N/A over a stored rating until the next complete choice", () => {
-  const earlier = { ...empty, levels: { [rating]: { value: "high" } } };
-  const partial = withLevel(earlier, rating, { value: "N/A", naReason: "" });
-  const restored = restoreDrafts({ ...earlier, answers: partial.answers });
-  expect(restored.levels[rating].value).toBe("N/A");
-  const final = withLevel(restored, rating, { value: "medium", confidence: "high", reason: "Revised" });
-  expect(restoreDrafts(final).levels[rating]).toEqual(final.levels[rating]);
+it("removes a factor with its answers and rating, and does not propose them again", () => {
+  const factor = (id: string): Factor => ({ id, name: id, categoryId: "service", effect: "helps", hazardIds: [] });
+  const kept = "d1.kept.description", gone = "d1.gone.description";
+  const before = {
+    ...empty, adaptiveFactors: [factor("kept"), factor("gone")],
+    answers: { [kept]: userAnswer("Stays"), [gone]: userAnswer("Leaves") },
+    levels: { "d1.kept.strength": { value: "high" }, "d1.gone.strength": { value: "low" } },
+  };
+  const after = changeFactors(before, [factor("kept")], empty);
+  expect(after.levels).toEqual({ "d1.kept.strength": { value: "high" } });
+  expect(after.answers[gone]).toBeUndefined();
+  const proposals = [suggestion("d1.riverton_city.factors", factor("gone"), "listItem"), suggestion(gone, "Proposed")];
+  expect(applySuggestions(after, proposals, empty).answers[gone]).toBeUndefined();
+  expect(applySuggestions(after, proposals, empty).answers[kept].value).toBe("Stays");
 });
 
-it("saves short rankings as step answers alongside progress and restores their order and reasons", async () => {
-  const requests = captureWrites();
-  const ids = ["one", "two", "three", "four", "five"];
-  const keyRisks = ids.map(id => ({
-    id, name: id, hazardId: "heat", groupIds: ["older"], sectorIds: [], basisCells: [], cascading: false, linkedRiskIds: [],
-  }));
-  const previous = { ...empty, keyRisks, priorityRiskIds: ids };
-  const chosen = ["four", "two", "one", "three"];
-  const reason = "e2.four.why_it_matters", area = "a1.riverton_city.description";
-  const partial = withPriorities({ ...previous, answers: { [reason]: userAnswer("First"), [area]: userAnswer("City") } }, chosen);
-  await persist(api(), city.id, previous, partial, { A: 25 });
-  expect(requests.map(r => [r.method, new URL(r.url).search]).sort()).toEqual([["PUT", "?step=a1"], ["PUT", "?step=e2"]]);
-  const answerFor = (step: string) => requests.find(r => r.url.endsWith("/answers?step=" + step))!.json();
-  const saved = await answerFor("a1");
-  expect(saved[progressKey].value).toEqual({ A: 25 });
-  expect(saved[area].value).toBe("City");
-  const reloaded = restoreDrafts({ ...previous, answers: await answerFor("e2") });
-  expect(reloaded.priorityRiskIds).toEqual(chosen);
-  expect(reloaded.answers[reason].value).toBe("First");
-  expect(restoreDrafts({ ...previous, answers: withPriorities(reloaded, []).answers }).priorityRiskIds).toEqual([]);
+it.each<[string, Level | undefined, string]>([
+  ["a cleared level", undefined, "DELETE"], ["a level without a choice", { value: "", reason: "Only a reason" }, "DELETE"],
+  ["N/A without its reason", { value: "N/A", naReason: " " }, "DELETE"],
+  ["N/A with its reason", { value: "N/A", naReason: "No coast" }, "PUT"], ["a changed level", { value: "low" }, "PUT"],
+])("saves %s on the server, never as a hidden draft", async (_, level, method) => {
+  const { calls } = captureWrites();
+  await save({ ...empty, levels: { [rating]: { value: "high" } } }, { ...empty, levels: level ? { [rating]: level } : {} });
+  expect(calls()).toEqual([`${method} levels/${rating}`]);
 });
 
-const inventory = { documents: [documentFixture()], coverage: empty.coverage };
-it("saves the document inventory before generation and hides internal answers in the snapshot", async () => {
-  const requests = captureWrites();
-  await generateVersion(api(), city.id, inventory);
-  const [save, generate] = requests;
-  expect(save.url).toMatch(/answers\?step=a1$/);
-  expect(generate.url).toMatch(/\/generate$/);
-  const bundle: VersionBundle = { ...empty, createdAt: city.createdAt, version: 1, readyAt: null, unconfirmed: [], crva: city };
-  const answers = { ...await save.json(), "c13.riverton_city.district_map": userAnswer({}), "e1.heat.assessment_history": userAnswer([]) };
-  const snapshot = versionValues({ ...bundle, answers }, { ...city, title: "Changed", status: "generated" });
-  expect(snapshot.crva).toMatchObject({ title: city.title, status: "generated" });
-  expect(snapshot.documents).toEqual(inventory.documents);
-  expect(snapshot.coverage).toEqual(inventory.coverage);
-  expect(snapshot.answers).toEqual({});
-  expect(versionValues(bundle, city)).toMatchObject({ documents: [], hasInventory: false });
+it("reports a level the server could not clear, so the change is saved again", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
+  await expect(save({ ...empty, levels: { [rating]: { value: "high" } } }, { ...empty, levels: {} })).rejects.toThrow("503");
 });
 
-it("stops generation if the inventory save fails", async () => {
-  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
-  await expect(generateVersion(api(), city.id, inventory)).rejects.toThrow("503");
-  expect(fetch).toHaveBeenCalledOnce();
+it("saves a ranking of any length after its risks, and answers by step", async () => {
+  const { requests, calls } = captureWrites();
+  const keyRisks = ["one", "two", "three"].map((id) => testRisk(id));
+  const answers = { "e2.two.why_it_matters": userAnswer("First"), "a1.riverton_city.description": userAnswer("City") };
+  await save(empty, { ...empty, keyRisks, priorityRiskIds: ["two", "one"], answers });
+  expect(calls().slice(0, 2)).toEqual(["PUT key-risks", "PUT priority-risks"]);
+  expect(calls().slice(2).sort()).toEqual(["PUT answers?step=a1", "PUT answers?step=e2"]);
+  expect(await requests[1].json()).toEqual({ ids: ["two", "one"] });
+});
+
+it("shows a version as it was frozen, without working data", () => {
+  const document = documentFixture();
+  const risk = testRisk("heat");
+  const history = [{
+    risk: { name: "Old", hazardId: "flood", sectorIds: [], groupIds: [], basisCells: [], expertNote: null }, answers: {},
+  }];
+  const bundle: VersionBundle = {
+    ...empty, createdAt: crva.createdAt, version: 1, readyAt: null, unconfirmed: [], crva,
+    sources: { documents: [document], coverage: empty.coverage }, keyRisks: [{ ...risk, previousAssessments: history }],
+    answers: { "c13.riverton_city.district_map": userAnswer({}), "a1.riverton_city.description": userAnswer("Frozen") },
+  };
+  const snapshot = versionValues(bundle, "generated", empty.taxonomy);
+  expect(snapshot.crva).toMatchObject({ title: crva.title, status: "generated" });
+  expect(snapshot.documents).toEqual([document]);
+  expect(snapshot.city).toEqual(empty.city);
+  expect(Object.keys(snapshot.answers)).toEqual(["a1.riverton_city.description"]);
+  expect(snapshot.keyRisks).toEqual([risk]);
 });

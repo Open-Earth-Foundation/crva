@@ -6,6 +6,9 @@ from pydantic import Field
 
 from app.contract.assessment import Crva
 from app.contract.base import ApiModel
+from app.contract.coverage import SourceCoverage
+from app.contract.documents import Document
+from app.contract.reference import CityProfile
 from app.contract.steps import AdaptiveFactor, Answer, KeyRisk, LevelSet, TermsSave
 
 
@@ -22,6 +25,13 @@ class CrvaVersion(ApiModel):
     )
 
 
+class SourceInventory(ApiModel):
+    """The documents and their coverage when the version was generated, without the PDFs."""
+
+    documents: list[Document]
+    coverage: SourceCoverage
+
+
 class CrvaVersionBundle(CrvaVersion):
     """A version with the frozen inputs: later edits to the CRVA do not change it."""
 
@@ -32,6 +42,8 @@ class CrvaVersionBundle(CrvaVersion):
     priority_risk_ids: list[str]
     adaptive_factors: list[AdaptiveFactor]
     terms: TermsSave
+    city: CityProfile
+    sources: SourceInventory
 
 
 class ReadyToReport(ApiModel):

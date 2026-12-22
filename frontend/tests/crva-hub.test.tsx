@@ -32,7 +32,7 @@ describe("CRVA hub", () => {
       Response.json([
         {
           id: "1", cityId: "city-1", title: "CRVA 2026", status: "draft", mode: "clima", aiConsent: true,
-          partProgress: { A: 0, B: 0, C: 0, D: 0, E: 0 }, resumeStep: "a1", createdAt: "2026-12-09T10:00:00Z",
+          partProgress: { A: 0, B: 0, C: 0, D: 0, E: 0 }, changedSinceVersion: [], resumeStep: "a1", createdAt: "2026-12-09T10:00:00Z",
         },
       ]),
     );
