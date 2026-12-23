@@ -23,7 +23,7 @@ it("separates missing steps from drafts and confirms an answer only after review
   expect(section.getByText("3/4 done · Required items missing")).toBeInTheDocument();
   expect(section.getAllByText("✓ All required done")).toHaveLength(4);
   expect(section.queryByText(/draft/i)).toBeNull();
-  expect(section.getByRole("progressbar", { name: "Required steps completed for City context" })).toHaveAttribute("value", "3");
+  expect(section.getByRole("progressbar", { name: "Required steps completed for City context" })).toHaveAttribute("aria-valuenow", "3");
   fireEvent.click(section.getByRole("button", { name: "Edit City context" }));
   expect(form.go).toHaveBeenCalledWith("a1");
   fireEvent.click(screen.getByRole("button", { name: "Review 1 draft for Climate hazards" }));

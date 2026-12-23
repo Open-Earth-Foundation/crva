@@ -1,4 +1,4 @@
-import { Alert, Button, Card } from "@open-earth-foundation/gds-react";
+import { Alert, Button, Card, ProgressBar } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { sourceLabel } from "@domain/sources";
 import { optionalSteps, stepName, type AssessmentForm, type Step } from "@domain/workflow";
@@ -31,9 +31,9 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
           return (
             <div key={part.id} className={styles.reviewRow}>
               <span>{part.id} · {part.title}</span>
-              <progress aria-label={t("required-steps-completed-for", { title: part.title })}
+              <ProgressBar aria-label={t("required-steps-completed-for", { title: part.title })}
                 title={t("of-required-steps-complete", { done: part.done, total: part.total })} value={part.done}
-                max={part.total} />
+                max={Math.max(part.total, 1)} />
               <div className={styles.reviewStatus}>
                 {firstMissing && (<span>{part.done}/{part.total} {t("done-required-items-missing")}</span>)}
                 {!firstMissing && <span>{t("all-required-done")}</span>}

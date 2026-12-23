@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Badge, Button, Card } from "@open-earth-foundation/gds-react";
+import { Alert, Badge, Button, Card, ProgressBar } from "@open-earth-foundation/gds-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -158,7 +158,7 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
         </div>
       </div>
       <div className="field-title"><strong>{t("required-steps")}</strong><span>{t("done-count", { done, total })}</span></div>
-      <progress aria-label={t("required-steps")} value={done} max={total} />
+      <ProgressBar aria-label={t("required-steps")} value={done} max={Math.max(total, 1)} />
       <div className={styles.counts}>
         {progress.map((p) => (
           <span className="muted" key={p.id}>{p.done === p.total ? "✓" : `${p.done}/${p.total}`} {p.id} · {partTitle(p.id)}</span>
