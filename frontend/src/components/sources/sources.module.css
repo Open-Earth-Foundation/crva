@@ -10,12 +10,6 @@
 .documentActions { flex-wrap: nowrap; justify-content: flex-end; }
 .muted, .small, .fileName, .sourceFrom { color: var(--gds-color-content-default-secondary); }
 .small, .fileName, .sourceFrom { font-size: 14px; line-height: 1.5; }
-.dropzone { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; border: 1px dashed var(--gds-color-line-border-strong);
-  border-radius: var(--gds-radius-control); text-align: center; background: var(--gds-color-surface-default-base); cursor: pointer;
-}
-.dropzone > .icon { width: 24px; height: 24px; }
-.dropzone:hover, .dragging { background: var(--gds-color-surface-default-emphasized); }
-.dropzone:focus-within { outline: 2px solid var(--gds-color-line-focus); outline-offset: 2px; }
 .icon { display: inline-block; flex-shrink: 0; vertical-align: -0.15em; }
 .tip { display: inline-flex; border-radius: var(--gds-radius-control); }
 .tableScroll { position: relative; min-width: 0; overflow-x: auto; width: 100%; }
@@ -53,12 +47,6 @@
 }
 .dialog { color: var(--gds-color-content-default-primary); }
 .uploadArea { display: grid; gap: 16px; min-width: 0; border-radius: var(--gds-radius-control); }
-.dialogDrop { min-height: 100px; border-style: dashed; width: 100%; }
-.pendingList { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-.pendingList li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-  padding-block: 4px;
-}
-.pendingList li > span { overflow-wrap: anywhere; }
 .demo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px;
   border: 1px dashed var(--gds-color-line-border-strong); background: var(--gds-color-surface-default-emphasized); border-radius: var(--gds-radius-control);
 }

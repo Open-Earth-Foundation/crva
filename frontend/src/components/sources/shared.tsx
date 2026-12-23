@@ -5,7 +5,6 @@ import { useId, type ReactNode } from "react";
 import { type SourceDocument } from "@domain/sources";
 
 import styles from "./sources.module.css";
-import { useTranslation } from "react-i18next";
 
 export function Icon({ name }: { name: "file" | "upload" | "trash" }) {
   return (
@@ -27,12 +26,6 @@ export function documentName(document: SourceDocument): string {
 }
 export function shortSource(name: string): string {
   return name.replace(/[:(].*/, "").trim();
-}
-export function FileSize({ file }: { file: File }) {
-  const { t } = useTranslation("sources");
-  return file.size < 1024 * 1024
-    ? t("kb", { value1: Math.max(1, Math.round(file.size / 1024)) })
-    : t("mb", { value1: (file.size / (1024 * 1024)).toFixed(1) });
 }
 
 export function SourceTable({ label, hint, headers, children, className = "" }: {

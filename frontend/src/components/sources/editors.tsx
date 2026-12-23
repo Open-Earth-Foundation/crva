@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Checkbox, TextField } from "@open-earth-foundation/gds-react";
+import { Button, Checkbox, TextField, formatFileSize } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { Dialog } from "@/components/dialog";
@@ -11,7 +11,7 @@ import { type Taxonomy } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
-import { Icon, shortSource, FileSize } from "./shared";
+import { Icon, shortSource } from "./shared";
 import { useTranslation } from "react-i18next";
 
 export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onClose, onBack, onSave }: {
@@ -60,7 +60,7 @@ export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onCl
       </p>
       <div className={styles.fileBox}>
         <Icon name="file" /> {fileName}
-        {typeof file !== "string" && <span className={styles.small}> · <FileSize file={file} /></span>}
+        {typeof file !== "string" && <span className={styles.small}> · {formatFileSize(file.size)}</span>}
       </div>
       <form className={styles.form}
         onSubmit={(event) => { event.preventDefault(); if (!busy && sourceDetailsComplete(details)) onSave(details); }}>

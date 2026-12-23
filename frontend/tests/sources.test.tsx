@@ -57,7 +57,7 @@ function renderSources(mode: "manual" | "clima" = "manual", { aiConsent = mode =
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const next = () => button("Start with what I have →");
-const upload = () => screen.getByLabelText("Upload your documents");
+const upload = () => screen.getByLabelText("Click or drag to upload your documents");
 const ready = () => waitFor(() => expect(upload()).toBeEnabled());
 
 function addFile(file: File) {
@@ -75,8 +75,8 @@ describe("Sources workflow", () => {
     expect(api.upload).not.toHaveBeenCalled();
     const file = new File(["selected-pdf-content"], "my-city-plan.pdf", { type: "application/pdf" });
     fireEvent.drop(upload().closest("label")!, { dataTransfer: { files: [file] } });
-    const dropArea = screen.getByRole("group", { name: "Upload files" });
-    fireEvent.drop(dropArea, { dataTransfer: { files: [new File(["csv"], "invalid.csv", { type: "text/csv" })] } });
+    const dialogDrop = within(screen.getByRole("dialog")).getByLabelText("+ Add another PDF").closest("label")!;
+    fireEvent.drop(dialogDrop, { dataTransfer: { files: [new File(["csv"], "invalid.csv", { type: "text/csv" })] } });
     expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("only PDF");
     addFile(file);
     expect(await screen.findByRole("alert")).toHaveTextContent("Temporary upload failure");
