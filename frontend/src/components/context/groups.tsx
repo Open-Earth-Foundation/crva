@@ -6,9 +6,21 @@ import { contextGroups, customGroupId, groupListKey, groupName, type CustomGroup
 import { areaKey, type AssessmentForm } from "@domain/workflow";
 
 import { FieldLabel } from "@/components/gds-helpers";
+import { NumberField, parseNumber } from "@/components/number-field";
 import styles from "./context.module.css";
 import { ContextCard, SupportingText, TextAnswer } from "./fields";
 import { useTranslation } from "react-i18next";
+
+/** Shares are saved as 0.125 and shown as 12.5. */
+function percentToShare(text: string) {
+  const value = parseNumber(text);
+  return typeof value === "number" ? Number((value / 100).toFixed(10)) : value;
+}
+
+function shareToPercent(value: string | number) {
+  const share = parseNumber(String(value));
+  return typeof share === "number" ? Number((share * 100).toFixed(8)) : share;
+}
 
 export function VulnerableGroups({ form }: { form: AssessmentForm }) {
   const { t } = useTranslation("context");
@@ -67,10 +79,6 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
                   const label = groupName(form, id), key = `a25.${id}`, size = form.value<Figure | null>(`${key}.size`, null);
                   const share = size?.unit?.startsWith("share");
                   const unit = size?.unit || "people";
-                  const sizeValue =
-                    share && size?.value !== "" && Number.isFinite(Number(size?.value))
-                      ? Number((Number(size?.value) * 100).toFixed(8))
-                      : (size?.value ?? "");
                   return (
                     <Table.Row key={id}>
                       <Table.Cell><b>{label}</b></Table.Cell>
@@ -80,13 +88,9 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
                         <SourceLink form={form} name={`${key}.description`} hint={t("social-vulnerability-data-or-community-input")} />
                       </Table.Cell>
                       <Table.Cell>
-                        <TextField label={<FieldLabel accessible={t("size-of", { label })} />} placeholder={t("size-if-known")} inputMode="decimal" value={sizeValue}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            form.set(`${key}.size`, {
-                              ...(size ?? {}), unit,
-                              value: share && value.trim() && Number.isFinite(Number(value)) ? Number(value) / 100 : value,
-                            }); }} />
+                        <NumberField key={unit} inputMode="decimal" label={<FieldLabel accessible={t("size-of", { label })} />} placeholder={t("size-if-known")}
+                          value={size?.value ?? ""} parse={share ? percentToShare : String} format={share ? shareToPercent : undefined}
+                          onValueChange={(value) => form.set(`${key}.size`, { ...(size ?? {}), unit, value })} />
                         <select aria-label={t("size-unit-for", { label })} value={unit}
                           onChange={(event) => form.set(`${key}.size`, { unit: event.target.value, value: "" }) }>
                           <option value="people">{t("people")}</option>

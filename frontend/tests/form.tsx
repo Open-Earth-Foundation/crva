@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useState, type ComponentType } from "react";
 import { vi } from "vitest";
 import { userAnswer } from "@domain/answers";
@@ -77,4 +77,12 @@ export function renderForm(Step: ComponentType<{ form: AssessmentForm }>, initia
   }
   render(<Harness />);
   return () => latest;
+}
+
+/** Types one character at a time after whatever the field shows, as a keyboard does. */
+export function typeKeys(label: string, text: string) {
+  for (const key of text) {
+    const field = screen.getByLabelText<HTMLInputElement>(label);
+    fireEvent.change(field, { target: { value: field.value + key } });
+  }
 }

@@ -1,4 +1,4 @@
-import { renderForm } from "./form";
+import { renderForm, typeKeys } from "./form";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CityContext } from "@/components/context";
@@ -158,6 +158,15 @@ describe("City context", () => {
     expect(screen.getByLabelText("Who People in poverty are")).toHaveValue("Residents with fewer resources.");
     expect(form().value(groupList, [])).toEqual(["people_in_poverty"]);
   });
+
+  it.each([["12.5", 0.125], ["0.5", 0.005], ["3.75", 0.0375], ["1.05", 0.0105]])(
+    "saves a group percentage typed as %s one key at a time", (text, value) => {
+      const unit = "share of residents";
+      const form = renderContext("a25", { answers: { [groupList]: userAnswer(["older_people"]), "a25.older_people.size": userAnswer({ value: "", unit }) } });
+      typeKeys("Size of Older people (65+)", text);
+      expect(screen.getByLabelText("Size of Older people (65+)")).toHaveValue(text);
+      expect(form().value("a25.older_people.size", {})).toEqual({ value, unit });
+    });
 
   it("retains a custom group's editable size and description after toggling", () => {
     const form = renderContext("a25");
