@@ -125,6 +125,7 @@ describe("key risks", () => {
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Remove Risk 2" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Remove this risk?" })).getByRole("button", { name: "Remove" }));
     expect(latest().keyRisks.map((r) => r.id)).toEqual(["risk_1"]);
     expect(latest().keyRisks[0].linkedRiskIds).toEqual([]);
     expect(latest().priorityRiskIds).toEqual(["risk_1"]);
@@ -197,5 +198,30 @@ describe("custom groups and changed assessment links", () => {
     expect(riskIssues(form, form.keyRisks[0])).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Update risk links" })).toBeInTheDocument();
     expect(prioritiesComplete(form, "e1")).toBe(false);
+  });
+});
+
+describe("removing a risk or a factor", () => {
+  it("asks before removing a key risk, and keeps it on cancel", () => {
+    const latest = renderStep(makeForm({ step: "e1", keyRisks: [risks[0], risks[1]], priorityRiskIds: ["risk_1", "risk_2"] }));
+    fireEvent.click(screen.getByRole("button", { name: `Remove ${risks[0].name}` }));
+    const dialog = screen.getByRole("dialog", { name: "Remove this risk?" });
+    expect(dialog).toHaveTextContent(`Removing ${risks[0].name} also deletes`);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(latest().keyRisks.map((r) => r.id)).toEqual(["risk_1", "risk_2"]);
+    fireEvent.click(screen.getByRole("button", { name: `Remove ${risks[0].name}` }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));
+    expect(latest().keyRisks.map((r) => r.id)).toEqual(["risk_2"]);
+    expect(latest().priorityRiskIds).toEqual(["risk_2"]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("asks before removing an adaptive factor", () => {
+    const factor = { id: "warning_1", name: "Warning service", effect: "helps" as const, categoryId: "service", hazardIds: [] };
+    const latest = renderStep(makeForm({ step: "d1", keyRisks: [], adaptiveFactors: [factor] }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Warning service" }));
+    expect(latest().adaptiveFactors).toHaveLength(1);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Remove this factor?" })).getByRole("button", { name: "Remove" }));
+    expect(latest().adaptiveFactors).toEqual([]);
   });
 });

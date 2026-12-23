@@ -17,6 +17,7 @@ import styles from "./priorities.module.css";
 import { Adaptation } from "./adaptation";
 import { useTranslation } from "react-i18next";
 import { Choice } from "@/components/choice";
+import { ConfirmRemove } from "./confirm-remove";
 
 type Props = { form: AssessmentForm };
 
@@ -184,6 +185,7 @@ function KeyRisks({ form }: Props) {
   const { t } = useTranslation("priorities");
   const [editing, edit] = useState<Risk | "new" | null>(null);
   const [notes, showNotes] = useState<string[]>([]);
+  const [removing, setRemoving] = useState<Risk | null>(null);
   const remove = (id: string) => {
     form.setRisks(
       form.keyRisks.filter((r) => r.id !== id).map((r) => ({ ...r, linkedRiskIds: r.linkedRiskIds.filter((link) => link !== id) })),
@@ -310,7 +312,7 @@ function KeyRisks({ form }: Props) {
             )}
             <div className={styles.recordActions}>
               <Button variant="secondary" onClick={() => edit(risk)} aria-label={t("edit", { name: risk.name })}>{t("edit-risk")}</Button>
-              <Button variant="secondary" onClick={() => remove(risk.id)} aria-label={t("remove", { name: risk.name })}>
+              <Button variant="secondary" onClick={() => setRemoving(risk)} aria-label={t("remove", { name: risk.name })}>
                 {t("remove-2")}
               </Button>
             </div>
@@ -320,6 +322,10 @@ function KeyRisks({ form }: Props) {
       {!form.keyRisks.length && (<Card><div className="stack"><p className="muted">{t("no-key-risks-yet-add-risks-based-on")}</p></div></Card>)}
       <Button variant="secondary" onClick={() => edit("new")}>{t("add-a-risk-2")}</Button>
       {editing && (<RiskEditor form={form} initial={editing === "new" ? undefined : editing} close={() => edit(null)} />)}
+      {removing && (
+        <ConfirmRemove title={t("remove-risk-title")} message={t("remove-risk-confirm", { name: removing.name })}
+          onConfirm={() => remove(removing.id)} onClose={() => setRemoving(null)} />
+      )}
     </>
   );
 }

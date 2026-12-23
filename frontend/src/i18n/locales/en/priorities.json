@@ -63,5 +63,9 @@
   "tracking-progress": "Tracking progress",
   "who-reviews-the-priority-risks-and-how-often": "Who reviews the priority risks, and how often?",
   "the-climate-action-plan-monitoring-section": "the climate action plan (monitoring section)",
-  "add-more-factors_one": "Add 1 more factor.", "add-more-factors_other": "Add {{count}} more factors."
+  "add-more-factors_one": "Add 1 more factor.", "add-more-factors_other": "Add {{count}} more factors.",
+  "remove-risk-title": "Remove this risk?",
+  "remove-risk-confirm": "Removing {{name}} also deletes its description, risk levels, reasons, expert note and priority. This cannot be undone.",
+  "remove-factor-title": "Remove this factor?",
+  "remove-factor-confirm": "Removing {{name}} also deletes its strength rating and description. This cannot be undone."
 }
