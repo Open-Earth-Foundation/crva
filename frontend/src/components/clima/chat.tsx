@@ -35,6 +35,12 @@ function tips(t: TFunction<"clima">, { form, progress, screen }: Props) {
   return { introductory, sources, gaps, nextTip };
 }
 
+/** Whether the question uses one of a locale's words, listed as "one|two". Plain text, so no translation can break it. */
+export function mentions(question: string, words: string): boolean {
+  const asked = question.toLocaleLowerCase();
+  return words.toLocaleLowerCase().split("|").some((word) => word.trim() !== "" && asked.includes(word.trim()));
+}
+
 export function ClimaChat(props: Props) {
   const { t } = useTranslation("clima");
   const questions = useQuestions();
@@ -76,7 +82,7 @@ export function ClimaChat(props: Props) {
       ["at-least", questions[4][1]], ["share", questions[5][1]],
     ];
     if (first) replies.push(["risk", form.value(`e1.${first.id}.description`, first.name)]);
-    const reply = replies.find(([id]) => new RegExp(t(`words.${id}`), "i").test(question))?.[1]
+    const reply = replies.find(([id]) => mentions(question, t(`words.${id}`)))?.[1]
       ?? t("this-is-a-demo-i-can-explain-this", { introductory });
     setEntries((list) => [...list, { question: question.trim(), reply, screen }]);
     setSearch("");
