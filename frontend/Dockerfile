@@ -11,7 +11,7 @@ WORKDIR /app/frontend
 COPY --from=deps /app/frontend/node_modules ./node_modules
 COPY frontend/ ./
 COPY backend/domain/ /app/backend/domain/
-COPY backend/app/mock/fixtures/riverton/context.json backend/app/mock/fixtures/riverton/sources.json /app/backend/app/mock/fixtures/riverton/
+COPY backend/app/mock/fixtures/riverton/ /app/backend/app/mock/fixtures/riverton/
 COPY contracts/crva.ts /app/contracts/crva.ts
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
