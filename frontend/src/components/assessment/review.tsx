@@ -8,7 +8,7 @@ import { StepHeading } from "./fields";
 import styles from "./workspace.module.css";
 import { useTranslation } from "react-i18next";
 
-type Props = { form: AssessmentForm; progress: Progress; onGenerate?: () => void; pending?: boolean };
+type Props = { form: AssessmentForm; progress: Progress; onGenerate: () => void; pending: boolean };
 
 export function Review({ form, progress, onGenerate, pending }: Props) {
   const { t } = useTranslation("assessment");
@@ -109,7 +109,7 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
       {!progress.ready && (<Alert kind="warning" role="note" title={t("you-can-generate-and-export-a-draft-with-2")} />)}
       <footer className={styles.footer}>
         <Button type="button" variant="secondary" onClick={() => form.go("e2")}>{t("back")}</Button>
-        <Button type="button" variant="primary" onClick={onGenerate} disabled={pending || !onGenerate}>
+        <Button type="button" variant="primary" onClick={onGenerate} disabled={pending}>
           {pending ? t("generating") : form.versions.length ? t("generate-a-new-version") : t("generate-crva")} →
         </Button>
       </footer>

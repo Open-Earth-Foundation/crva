@@ -69,6 +69,5 @@
   "couldnt-load-the-saved-version": "Couldn’t load the saved version.", "retry": "Retry",
   "opening-the-saved-version": "Opening the saved version…", "hide": "Hide ", "clima": "✦ Clima", "help": "? Help",
   "fills-empty-fields-with-examples": "· fills empty fields with sample data", "no-source": "No source chosen",
-  "confidence-low": "Low", "confidence-medium": "Medium", "confidence-high": "High",
-  "upcoming-step": "This step is not available in this preview yet."
+  "confidence-low": "Low", "confidence-medium": "Medium", "confidence-high": "High"
 }

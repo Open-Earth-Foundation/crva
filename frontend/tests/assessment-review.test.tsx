@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { Review } from "@/components/assessment/review";
 import { partTitle, parts, required } from "@domain/workflow";
 import { testForm } from "./form";
@@ -15,7 +15,7 @@ it("separates missing steps from drafts and confirms an answer only after review
     const total = part.steps.filter(required).length;
     return { ...part, title: partTitle(part.id), total, done: part.id === "A" ? total - 1 : total, percent: part.id === "A" ? 75 : 100 };
   });
-  render(<Review form={form} progress={{
+  render(<Review form={form} onGenerate={vi.fn()} pending={false} progress={{
     progress, missing: ["a1"], unconfirmed: [key], ready: false,
     complete: parts.flatMap(part => part.steps).filter(step => required(step) && step !== "a1"),
   }} />);

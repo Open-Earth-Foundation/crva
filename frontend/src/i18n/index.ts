@@ -11,8 +11,10 @@ import context from "./locales/en/context.json";
 import climate from "./locales/en/climate.json";
 import districts from "./locales/en/districts.json";
 import priorities from "./locales/en/priorities.json";
+import results from "./locales/en/results.json";
+import report from "./locales/en/report.json";
 
-const en = { common, domain, assessment, clima, sources, context, climate, districts, priorities };
+const en = { common, domain, assessment, clima, sources, context, climate, districts, priorities, results, report };
 
 export const i18n = i18next.createInstance();
 void i18n.use(initReactI18next).init({
