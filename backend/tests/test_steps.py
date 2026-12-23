@@ -77,6 +77,7 @@ def level_url(crva_id, key="b12.extreme_heat.likelihood"):
         ("b12.x.y", {"value": "low", "confidence": "certain"}),
         ("b12.x.y", {"value": "N/A"}),
         ("b12.x.y", {"value": "N/A", "naReason": ""}),
+        ("b12.x.y", {"value": "N/A", "naReason": "   "}),
     ],
 )
 def test_invalid_levels(client, crva_id, key, body):

@@ -1,10 +1,10 @@
-# Mock fixtures
+# Riverton fixtures
 
-`riverton/` holds the only committed fixture set: Riverton (Meridia), the prototype lab's fictional demo city. Read them with `load_fixture(name)` from `loader.py`; the result is cached and shared, so copy it before changing it. [`cities.py`](../cities.py) decides who gets them: only the city id `riverton`. Any other city has no profile, suggestions, checklist results or term mappings, and its taxonomy has general areas and departments instead of Riverton's.
+`riverton/` holds the only committed fixture set: Riverton (Meridia), the prototype lab's fictional demo city. The backend mock reads them with `load_fixture(name)` from [`loader.py`](../backend/app/mock/fixtures/loader.py); the result is cached and shared, so copy it before changing it. [`cities.py`](../backend/app/mock/cities.py) decides who gets them: only the city id `riverton`. Any other city has no profile, suggestions, checklist results or term mappings, and its taxonomy has general areas and departments instead of Riverton's.
 
-See [the AI package](../../../../ai) for optional local extraction results. The sample checked result belongs to the adapter.
+See [the AI package](../ai) for optional local extraction results. The sample checked result belongs to the adapter.
 
-The content comes from the CRVA prototype, Risk v1 (`modules/risk/v1/` on prototype-lab.openearth.dev), which records Brian Seba's CRVA V2 wireframes. The JSON files contain the sample data. The [field catalog](../../routes/reference.py) defines each entity’s fields and levels in display order. Names of people are fictional. The prototype's chat (`CHAT`), quick answers (`QUICK`) and `evidence.json` (design notes) are not used.
+The content comes from the CRVA prototype, Risk v1 (`modules/risk/v1/` on prototype-lab.openearth.dev), which records Brian Seba's CRVA V2 wireframes. The JSON files contain the sample data. The [field catalog](../backend/app/routes/reference.py) defines each entity’s fields and levels in display order. Names of people are fictional. The frontend's demo buttons and tests import the same files through `@fixtures/*`. The prototype's chat (`CHAT`), quick answers (`QUICK`) and `evidence.json` (design notes) are not used.
 
 ## Files
 
