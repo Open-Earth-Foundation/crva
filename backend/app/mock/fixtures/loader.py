@@ -1,11 +1,12 @@
-"""Read the committed Riverton fixtures (see README.md in this folder)."""
+"""Read the committed Riverton fixtures (see fixtures/README.md at the repo root)."""
 
 import json
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-FIXTURES = Path(__file__).resolve().parent / "riverton"
+# Shared with the frontend's demo buttons and tests, so they live outside the mock.
+FIXTURES = Path(__file__).resolve().parents[4] / "fixtures" / "riverton"
 
 
 @cache

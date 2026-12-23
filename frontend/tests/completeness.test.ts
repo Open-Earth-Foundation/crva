@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import shared from "../../contracts/completeness-cases.json";
-import taxonomy from "../../backend/app/mock/fixtures/riverton/taxonomy.json";
+import taxonomy from "@fixtures/riverton/taxonomy.json";
 import { progressFor } from "@domain/progress";
 import { assessmentState, cityArea, type Answer, type Inputs, type Level, type Taxonomy } from "@domain/workflow";
 

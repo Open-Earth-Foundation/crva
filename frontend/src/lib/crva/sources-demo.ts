@@ -1,7 +1,7 @@
 import type { SourceDetails } from "@domain/sources";
 import { cityArea, type Taxonomy } from "@domain/workflow";
-import { population } from "../../../../backend/app/mock/fixtures/riverton/city.json";
-import { uploads } from "../../../../backend/app/mock/fixtures/riverton/sources.json";
+import { population } from "@fixtures/riverton/city.json";
+import { uploads } from "@fixtures/riverton/sources.json";
 
 export const demoFiles = Object.keys(uploads);
 

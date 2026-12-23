@@ -1,4 +1,4 @@
-import taxonomy from "../../../backend/app/mock/fixtures/riverton/taxonomy.json";
+import taxonomy from "@fixtures/riverton/taxonomy.json";
 import type { AssessmentForm, Step, Taxonomy } from "@domain/workflow";
 import { testForm } from "../form";
 
