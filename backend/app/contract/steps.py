@@ -88,7 +88,7 @@ class LevelSet(ApiModel):
 
     @model_validator(mode="after")
     def _na_needs_reason(self) -> "LevelSet":
-        if self.value == "N/A" and not self.na_reason:
+        if self.value == "N/A" and not (self.na_reason or "").strip():
             raise ValueError("naReason is required when value is N/A")
         return self
 

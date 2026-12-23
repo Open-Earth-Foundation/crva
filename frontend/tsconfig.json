@@ -17,7 +17,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "@domain/*": ["../backend/domain/*"],
-      "@contracts/*": ["../contracts/*"]
+      "@contracts/*": ["../contracts/*"],
+      "@fixtures/*": ["../fixtures/*"]
     },
     "types": ["vitest/globals", "@testing-library/jest-dom"]
   },

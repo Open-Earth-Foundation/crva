@@ -1,6 +1,6 @@
 import { areaKey, cityArea, type AssessmentForm } from "@domain/workflow";
-import city from "../../../../backend/app/mock/fixtures/riverton/city.json";
-import context from "../../../../backend/app/mock/fixtures/riverton/context.json";
+import city from "@fixtures/riverton/city.json";
+import context from "@fixtures/riverton/context.json";
 
 type Sample = { key: string; kind?: string; value: unknown; citation: { label: string } | null };
 
