@@ -11,6 +11,9 @@ frontend/tests/
 !backend/uv.lock
 !contracts/
 !contracts/**
+!fixtures/
+!fixtures/riverton/
+!fixtures/riverton/**
 !ai/
 !ai/crva_ai/
 !ai/crva_ai/**
