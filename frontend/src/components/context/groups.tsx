@@ -5,7 +5,6 @@ import { SourceLink, StepHeading } from "@/components/assessment/fields";
 import { contextGroups, customGroupId, groupListKey, groupName, type CustomGroup, type Figure } from "@domain/context-model";
 import { areaKey, type AssessmentForm } from "@domain/workflow";
 
-import { FieldLabel } from "@/components/gds-helpers";
 import { NumberField, parseNumber } from "@/components/number-field";
 import styles from "./context.module.css";
 import { ContextCard, SupportingText, TextAnswer } from "./fields";
@@ -56,7 +55,7 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
           ))}
         </div>
         <form className={styles.row} onSubmit={event => { event.preventDefault(); add(); }}>
-          <TextField className={styles.grow} label={<FieldLabel accessible={t("your-own-group")} />} placeholder={t("add-your-own-group-e-g-outdoor-market")}
+          <TextField className={styles.grow} label={t("your-own-group")} hideLabel placeholder={t("add-your-own-group-e-g-outdoor-market")}
             value={ownGroup} onChange={(e) => setOwnGroup(e.target.value)} />
           <Button variant="secondary" type="submit">{t("add-your-own-group")}</Button>
         </form>
@@ -89,7 +88,7 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
                         <SourceLink form={form} name={`${key}.description`} hint={t("social-vulnerability-data-or-community-input")} />
                       </Table.Cell>
                       <Table.Cell>
-                        <NumberField key={unit} inputMode="decimal" label={<FieldLabel accessible={t("size-of", { label })} />} placeholder={t("size-if-known")}
+                        <NumberField key={unit} inputMode="decimal" label={t("size-of", { label })} hideLabel placeholder={t("size-if-known")}
                           value={size?.value ?? ""} parse={share ? percentToShare : String} format={share ? shareToPercent : undefined}
                           onValueChange={(value) => form.set(`${key}.size`, { ...(size ?? {}), unit, value })} />
                         <Choice label={t("size-unit-for", { label })} hideLabel value={unit}

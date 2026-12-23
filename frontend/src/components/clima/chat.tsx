@@ -6,7 +6,6 @@ import { climateHazards, climateReceptors } from "@domain/climate-model";
 import type { Progress } from "@domain/progress";
 import { Citation } from "./suggestions";
 import { useQuestions } from "../assessment/help";
-import { FieldLabel } from "@/components/gds-helpers";
 import styles from "../assessment/guide.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -95,7 +94,7 @@ export function ClimaChat(props: Props) {
         {t("clima-2")}<span aria-hidden>{expanded ? "−" : "+"}</span>
       </button>
       <div><strong>{t("clima-2")}</strong><p>{t("prepared-answers")}</p></div>
-      <TextField type="search" placeholder={t("search-chat-history")} label={<FieldLabel accessible={t("search-chat-history")} />} value={search}
+      <TextField type="search" placeholder={t("search-chat-history")} label={t("search-chat-history")} hideLabel value={search}
         onChange={(e) => setSearch(e.target.value)} />
       <p className={styles.label}>
         —{" "}
@@ -130,7 +129,7 @@ export function ClimaChat(props: Props) {
       <form className={styles.ask} onSubmit={(event) => {
           event.preventDefault();
           ask(text); }}>
-        <TextField label={<FieldLabel accessible={t("ask-clima-about-this-crva")} />} placeholder={t("ask-clima-about-this-crva")} value={text}
+        <TextField label={t("ask-clima-about-this-crva")} hideLabel placeholder={t("ask-clima-about-this-crva")} value={text}
           onChange={(e) => setText(e.target.value)} />
         <IconButton variant="secondary" type="submit" disabled={!text.trim()} aria-label={t("send")}>
           <GdsIcon name="arrow-right" />

@@ -65,7 +65,7 @@ export function Baseline({ form }: { form: AssessmentForm }) {
                 <Table.Row key={member.id}>
                   {(["name", "occupation"] as const).map(field => (
                     <Table.Cell key={field}>
-                      <TextField label={<FieldLabel accessible={t(`team-member-${field}`, { value1: i + 1 })} />} placeholder={t(field)} value={member[field]}
+                      <TextField label={t(`team-member-${field}`, { value1: i + 1 })} hideLabel placeholder={t(field)} value={member[field]}
                         onChange={e => updateMember(i, { [field]: e.target.value })} />
                     </Table.Cell>
                   ))}
@@ -178,7 +178,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
       </p>
       {manual && (
         <form className={styles.row} onSubmit={event => { event.preventDefault(); add(); }}>
-          <TextField className={styles.grow} label={<FieldLabel accessible={t("add-a-term")} />} placeholder={t("add-a-term-your-documents-use")} value={term}
+          <TextField className={styles.grow} label={t("add-a-term")} hideLabel placeholder={t("add-a-term-your-documents-use")} value={term}
             onChange={(e) => setTerm(e.target.value)} />
           <Button variant="secondary" type="submit">{t("add-term")}</Button>
           <Button variant="secondary" type="button" onClick={() => void scan()} disabled={scanning}>

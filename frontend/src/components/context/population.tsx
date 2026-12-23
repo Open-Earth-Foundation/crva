@@ -187,11 +187,11 @@ export function SocioEconomic({ form }: { form: AssessmentForm }) {
             return (
               <div className={styles.indicator} key={id}>
                 <span>{label}</span>
-                <TextField label={<FieldLabel accessible={label} />} value={figure.value ?? ""} placeholder="—" inputMode="decimal"
+                <TextField label={label} hideLabel value={figure.value ?? ""} placeholder="—" inputMode="decimal"
                   suffix={figure.unit && figure.unit !== unit ? figure.unit : t(unitText)}
                   onChange={(e) => form.set(key, { ...figure, value: e.target.value, unit: figure.unit ?? unit })} />
                 <span className="muted">{t("year")}</span>
-                <TextField label={<FieldLabel accessible={t("year-2", { label })} />} value={figure.year ?? ""} placeholder={t("e-g-2023")} inputMode="numeric"
+                <TextField label={t("year-2", { label })} hideLabel value={figure.year ?? ""} placeholder={t("e-g-2023")} inputMode="numeric"
                   onChange={(e) => form.set(key, { ...figure, year: e.target.value })} />
               </div>
             );
