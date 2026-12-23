@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, Card, Table } from "@open-earth-foundation/gds-react";
+import { Alert, Button, Card, Table, IconButton } from "@open-earth-foundation/gds-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 
@@ -241,7 +241,7 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
     <div className={styles.page}>
       <nav className={styles.crumb} aria-label={t("breadcrumb")}>
         <span>
-          <Button variant="ghost" size="sm" onClick={onExit}>{t("crva-hub")}</Button>
+          <Button variant="tertiary" size="sm" onClick={onExit}>{t("crva-hub")}</Button>
           <span className={styles.muted}> / {crva.title} {t("sources")}</span>
         </span>
         <span className={styles.small}>{clima ? t("with-clima") : t("without-ai")}</span>
@@ -369,7 +369,7 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
             </>
           )}
           {demo && (
-            <Button variant="ghost" size="sm" className={styles.demoEntry} onClick={() => show({ kind: "upload" })}>
+            <Button variant="tertiary" size="sm" className={styles.demoEntry} onClick={() => show({ kind: "upload" })}>
               {t("demo-only-try-sample-documents")}
             </Button>
           )}
@@ -409,10 +409,10 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                       >
                         {t("edit-details")}
                       </Button>
-                      <Button variant="ghost" size="sm" iconOnly disabled={busy} aria-label={t("discard", { name: source.file.name })}
+                      <IconButton variant="tertiary" size="sm" disabled={busy} aria-label={t("discard", { name: source.file.name })}
                         onClick={() => setPending((previous) => previous.filter((item) => item.id !== source.id)) }>
                         <Icon name="trash" />
-                      </Button>
+                      </IconButton>
                     </div>
                   </li>
                 ))}
@@ -433,7 +433,7 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
               </div>
             )}
             {pending.length > 0 && (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>{t("add-another-pdf")}</Button>
+              <Button variant="tertiary" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>{t("add-another-pdf")}</Button>
             )}
             {error && (<p className={styles.error} role="alert">{error}</p>)}
             <div className="actions">

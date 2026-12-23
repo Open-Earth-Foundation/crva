@@ -36,13 +36,13 @@ body { margin: 0; background: var(--gds-color-surface-default-subtle); color: va
 .gds-button:not([data-icon-only]) { border-radius: 24px; height: auto; min-height: var(--gds-button-height-md); padding-block: 6px; }
 .gds-button[data-size="sm"]:not([data-icon-only]) { min-height: var(--gds-button-height-sm); padding-block: 4px; }
 /* Small ghost buttons sit inside text and table cells: line their label up with it. */
-.gds-button[data-variant="ghost"][data-size="sm"]:not([data-icon-only]) { padding-inline: 8px; margin-inline: -8px; text-align: start; }
+.gds-button[data-variant="tertiary"][data-size="sm"]:not([data-icon-only]) { padding-inline: 8px; margin-inline: -8px; text-align: start; }
 .gds-badge { height: auto; min-height: var(--gds-size-icon-lg); border-radius: var(--gds-radius-container); }
 .gds-button__label, .gds-badge__label { max-width: none; white-space: normal; overflow-wrap: break-word; }
 /* An sr-only field label must not leave the gap of a visible one. */
 .gds-text-field__label:has(> .sr-only:only-child), .gds-radio-group__legend:has(> .sr-only:only-child) { position: absolute; }
 :where(.gds-text-field) { min-width: 0; position: relative; align-content: start; grid-template-columns: minmax(0, 1fr); }
-:where(.gds-badge, .gds-button[data-variant="ghost"][data-size="sm"]) { justify-self: start; }
+:where(.gds-badge, .gds-button[data-variant="tertiary"][data-size="sm"]) { justify-self: start; }
 :where(.gds-radio-group) { position: relative; }
 /* A file label or menu summary that looks like a secondary Button, where the native element has to stay. */
 .button-look { display: inline-flex; align-items: center; min-height: var(--gds-button-height-md); padding: 6px var(--gds-button-padding-x-md);

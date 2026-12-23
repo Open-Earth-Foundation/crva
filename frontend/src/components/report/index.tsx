@@ -120,7 +120,7 @@ export function Report(props: ReportProps) {
       {screen === "report-reviewer" && <ReviewerReport props={props} onDownload={download} ready={ready} />}
       {screen === "gcom" && (
         <>
-          <div><Button variant="ghost" size="sm" onClick={() => form.go("dash")}>{t("back-to-results")}</Button></div>
+          <div><Button variant="tertiary" size="sm" onClick={() => form.go("dash")}>{t("back-to-results")}</Button></div>
           <StepHeading title={t("report-to-gcom")} lead={t("your-crva-answers-are-mapped-to-gcoms-climate")} />
           <ol className={styles.steps} aria-label={t("reporting-handoff")}>
             {[t("check-answers"), t("confirm-handoff"), t("ready")].map((label, index) => (
@@ -156,7 +156,7 @@ export function Report(props: ReportProps) {
                 {reportGaps(props).map((gap, index) => (
                   <li key={`${gap.key}-${index}`}>
                     {editable && isStep(gap.step) ? (
-                      <Button variant="ghost" size="sm" onClick={() => { if (isStep(gap.step)) form.go(gap.step); }}>{gap.text}</Button>
+                      <Button variant="tertiary" size="sm" onClick={() => { if (isStep(gap.step)) form.go(gap.step); }}>{gap.text}</Button>
                     ) : (gap.text)}
                   </li>
                 ))}

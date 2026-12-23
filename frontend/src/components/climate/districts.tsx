@@ -110,7 +110,7 @@ export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
           ) : (
             <p>
               {t("select-hazards-in")}{" "}
-              <Button type="button" variant="ghost" size="sm" onClick={() => form.go(form.step === "c23" ? "b22" : "b12")}>
+              <Button type="button" variant="tertiary" size="sm" onClick={() => form.go(form.step === "c23" ? "b22" : "b12")}>
                 {form.step === "c23" ? "B2.2" : "B1.2"}
               </Button>{" "}
               {t("to-assign-districts")}

@@ -278,7 +278,7 @@ export function AffectedAreas({ form }: Props) {
                   {sourceOptions(form).map(({ id, label }) => (<option key={id} value={id}>{label}</option>))}
                 </select>
               </label>
-              <Button variant="ghost" size="sm" className={styles.areaRemove} onClick={() => form.set(name, areas.filter((_, i) => i !== index)) }
+              <Button variant="tertiary" size="sm" className={styles.areaRemove} onClick={() => form.set(name, areas.filter((_, i) => i !== index)) }
                 aria-label={t("remove-area", { value1: area.name || index + 1 })}>
                 {t("remove-area-2")}
               </Button>

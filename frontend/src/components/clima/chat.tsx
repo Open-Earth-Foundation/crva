@@ -1,4 +1,4 @@
-import { Button, TextField } from "@open-earth-foundation/gds-react";
+import { Button, TextField, IconButton, Icon as GdsIcon } from "@open-earth-foundation/gds-react";
 import type { TFunction } from "i18next";
 import { useRef, useState } from "react";
 import { stepName, isStep, type AssessmentForm, type Screen } from "@domain/workflow";
@@ -132,9 +132,9 @@ export function ClimaChat(props: Props) {
           ask(text); }}>
         <TextField label={<FieldLabel accessible={t("ask-clima-about-this-crva")} />} placeholder={t("ask-clima-about-this-crva")} value={text}
           onChange={(e) => setText(e.target.value)} />
-        <Button variant="secondary" type="submit" iconOnly disabled={!text.trim()} aria-label={t("send")}>
-          ↑
-        </Button>
+        <IconButton variant="secondary" type="submit" disabled={!text.trim()} aria-label={t("send")}>
+          <GdsIcon name="arrow-right" />
+        </IconButton>
       </form>
     </aside>
   );

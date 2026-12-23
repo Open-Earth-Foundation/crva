@@ -98,11 +98,11 @@ export function Adaptation({ form }: Props) {
                   <SourceLink form={form} name={`d1.${factor.id}.description`}
                     hint={t("municipal-plans-budgets-local-services-or-expert-input")} />
                   <div className={styles.recordActions}>
-                    <Button variant="ghost" size="sm" onClick={() => edit({ effect: factor.effect, initial: factor })}
+                    <Button variant="tertiary" size="sm" onClick={() => edit({ effect: factor.effect, initial: factor })}
                       aria-label={t("edit", { name: factor.name })}>
                       {t("edit-2")}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => form.setFactors(form.adaptiveFactors.filter((f) => f.id !== factor.id))}
+                    <Button variant="tertiary" size="sm" onClick={() => form.setFactors(form.adaptiveFactors.filter((f) => f.id !== factor.id))}
                       aria-label={t("remove", { name: factor.name })}>
                       {t("remove-2")}
                     </Button>

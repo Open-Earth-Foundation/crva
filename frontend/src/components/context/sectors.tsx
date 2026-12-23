@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox } from "@open-earth-foundation/gds-react";
+import { Alert, Button, Checkbox, IconButton, Icon as GdsIcon } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
@@ -59,11 +59,11 @@ export function Sectors({ form }: { form: AssessmentForm }) {
                     <span>{sector.subSectors.length ? t("sector-and-sub-sector-added") : t("choose-sectors-to-assess")}</span>
                     {form.clima && <span>{t("draft-ready-to-review")}</span>}
                   </button>
-                  <Button variant="ghost" size="sm" iconOnly className={styles.remove}
+                  <IconButton variant="tertiary" size="sm" className={styles.remove}
                     aria-label={t("remove-2", { keySector: byId.get(sector.keySector)?.label ?? sector.keySector })}
                     onClick={() => form.set(listKey, sectors.filter((item) => item.keySector !== sector.keySector)) }>
-                    ×
-                  </Button>
+                    <GdsIcon name="close" />
+                  </IconButton>
                 </div>
               ))}
               {available.length > 0 && (

@@ -79,13 +79,13 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
                 <>
                   <span className={styles.muted}>{t("provided-for-you-2")}</span>
                   {download && (
-                    <Button variant="ghost" size="sm" onClick={() => download(row.n)} iconStart={<Icon name="upload" />}>
+                    <Button variant="tertiary" size="sm" onClick={() => download(row.n)} iconStart={<Icon name="upload" />}>
                       {t("download-the-source")}
                     </Button>
                   )}
                 </>
               ) : row.status === "pending" || row.status === "requested" ? (
-                <Button variant="ghost" size="sm" onClick={() => onRequest(row)}>{row.helper}</Button>
+                <Button variant="tertiary" size="sm" onClick={() => onRequest(row)}>{row.helper}</Button>
               ) : (<span className={styles.muted}>{row.helper}</span>)}
             </Table.Cell>
             <Table.Cell>

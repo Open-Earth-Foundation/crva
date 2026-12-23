@@ -41,7 +41,7 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
         <div className={styles.references}>
           {hasSource ? (<>{t("source")}{linked ? <strong>{sourceLabel(form, source)}</strong> : item && <Citation item={item} />}</>) : (
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => form.go("sources")}>{t("upload-the-source")}</Button>
+              <Button type="button" variant="tertiary" size="sm" onClick={() => form.go("sources")}>{t("upload-the-source")}</Button>
               <span>{t("or-choose-one-you-already-added")}</span>
             </>
           )}
@@ -52,7 +52,7 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
             <option value="">{t("choose-an-approved-source")}</option>
             {sourceOptions(form).map(({ id, label }) => (<option value={id} key={id}>{label}</option>))}
           </select>
-        ) : (<Button type="button" variant="ghost" size="sm" onClick={() => setChoosing(true)}>{hasSource ? t("change") : t("choose")} ▾</Button>)}
+        ) : (<Button type="button" variant="tertiary" size="sm" onClick={() => setChoosing(true)}>{hasSource ? t("change") : t("choose")} ▾</Button>)}
       </div>
       {!hasSource && hint && <p>{t("usually-in")} {hint}</p>}
     </div>
@@ -64,7 +64,7 @@ export function ScaleGuide({ form }: { form: AssessmentForm }) {
   const [show, setShow] = useState(false);
   return (
     <>
-      <Button type="button" variant="ghost" size="sm" onClick={() => setShow(true)}>{t("how-do-i-pick-a-scale")}</Button>
+      <Button type="button" variant="tertiary" size="sm" onClick={() => setShow(true)}>{t("how-do-i-pick-a-scale")}</Button>
       {show && (
         <Dialog title={t("how-do-i-pick-a-scale")} wide onClose={() => setShow(false)}>
           <p>{t("you-choose-every-level-pick-the-one-that")}</p>
