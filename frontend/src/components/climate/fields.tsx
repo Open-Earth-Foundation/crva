@@ -1,11 +1,12 @@
 "use client";
 
-import { Badge, Card as GdsCard, TextField } from "@open-earth-foundation/gds-react";
+import { Badge, Card as GdsCard } from "@open-earth-foundation/gds-react";
 import { type ReactNode } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { SourceLink } from "@/components/assessment/fields";
 import { cityArea, type AssessmentForm } from "@domain/workflow";
 import { FieldLabel } from "@/components/gds-helpers";
+import { NumberField, parseNumber } from "@/components/number-field";
 import styles from "./climate.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -53,14 +54,10 @@ export function Input({ form, name, label, placeholder = "", unit = "", part }: 
   const object = raw && typeof raw === "object" ? raw : null;
   const value = part ? (object?.[part] ?? "") : object ? (object.value ?? "") : (raw ?? "");
   return (
-      <TextField label={<FieldLabel accessible={label} />} suffix={unit ? String(object?.unit ?? unit) : undefined} value={String(value)} placeholder={placeholder} onChange={(event) => {
-          const next = event.target.value;
+      <NumberField key={name} label={<FieldLabel accessible={label} />} suffix={unit ? String(object?.unit ?? unit) : undefined} placeholder={placeholder}
+        value={typeof value === "number" ? value : String(value)} parse={!part && (unit || object) ? parseNumber : String} onValueChange={(next) => {
           if (part) form.set(name, { ...object, [part]: next });
-          else if (unit || object)
-            form.set(name, {
-              ...object, value: next === "" ? "" : Number.isFinite(Number(next)) ? Number(next) : next,
-              ...(unit ? { unit: object?.unit ?? unit } : {}),
-            });
+          else if (unit || object) form.set(name, { ...object, value: next, ...(unit ? { unit: object?.unit ?? unit } : {}) });
           else form.set(name, next); }} />
   );
 }

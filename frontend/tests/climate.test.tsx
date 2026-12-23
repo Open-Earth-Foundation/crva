@@ -1,4 +1,4 @@
-import { renderForm } from "./form";
+import { renderForm, typeKeys } from "./form";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ClimateSteps } from "@/components/climate";
@@ -142,6 +142,14 @@ describe("climate decisions", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Highest recorded: Year" }), { target: { value: "2024" } });
     expect(latest().value("b11.riverton_city.temperature_highest", {})).toEqual({ value: 44, unit: "°C", year: "2024" });
   });
+
+  it.each([["18.4", 18.4], ["-0.5", -0.5], ["1.05", 1.05], ["2.0", 2]])(
+    "saves a climate figure typed as %s one key at a time", (text, value) => {
+      const latest = renderStep(makeForm({ step: "b11" }));
+      typeKeys("Highest recorded", text);
+      expect(screen.getByRole("textbox", { name: "Highest recorded" })).toHaveValue(text);
+      expect(latest().value("b11.riverton_city.temperature_highest", {})).toEqual({ value, unit: "°C" });
+    });
 
   it("uses the same district map with independent hazards, scenarios and existing manual notes", async () => {
     const latest = renderStep(makeForm({ step: "c23" }));
