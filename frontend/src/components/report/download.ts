@@ -72,5 +72,6 @@ export function downloadReport(props: ReportProps, format: ReportFormat, title: 
 export function downloadResults(form: AssessmentForm, version: number, kind: "json" | "csv") {
   const filename = `crva-version-${version}.${kind}`;
   if (kind === "json") downloadJson(dashboardExport(form, version), filename);
-  else downloadFile(dashboardCsv(form), filename, "text/csv;charset=utf-8");
+  // The byte order mark tells Excel the file is UTF-8, as in the report CSV.
+  else downloadFile("\ufeff" + dashboardCsv(form), filename, "text/csv;charset=utf-8");
 }

@@ -1,7 +1,7 @@
 import { Alert, Button } from "@open-earth-foundation/gds-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { crvaClient, result } from "@/api/client";
+import { CrvaApiError, crvaClient, result } from "@/api/client";
 import { versionValues } from "@domain/version-data";
 import { progressFor } from "@domain/progress";
 import { isScreen, isStep, type AssessmentData, type AssessmentForm, type Inputs, type Screen } from "@domain/workflow";
@@ -49,6 +49,8 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
   const [versions, setVersions] = useState(data.versions);
   const [location, setLocation] = useState<Location>({ screen: viewFor(initial, data), version: initialVersion, impactKey: initialImpact });
   const [error, setError] = useState("");
+  // The service's own reason, e.g. which steps are missing. English until the API sends codes.
+  const [reason, setReason] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [rail, setRail] = useState(false);
   const busy = useRef(false);
@@ -157,8 +159,9 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
       setVersions(previous => previous.map(v => v.version === marked.version ? { ...v, readyAt: marked.readyAt } : v));
       setCrva(previous => ({ ...previous, status: "ready_to_report" }));
       navigate("submitted", marked.version);
-    } catch {
+    } catch (failure) {
       if (action === "ready") void live.refetch();
+      setReason(failure instanceof CrvaApiError ? failure.detail : null);
       setError(t(action === "ready" ? "this-version-could-not-be-marked-ready-to" : "we-couldnt-generate-the-results-your-answers-are"));
     } finally {
       busy.current = false;
@@ -203,7 +206,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
           <Button variant="secondary" onClick={() => flush()}>{t("retry-saving")}</Button>
         </div>
       )}
-      {error && (<Alert kind="critical" title={error} />)}
+      {error && (<Alert kind="critical" title={error}>{reason}</Alert>)}
       {editing && form.clima && data.documents.some((doc) => doc.latestRun?.status === "failed") && (
         <Alert kind="warning" role="note" title={t("a-document-could-not-be-read-check-your")} />
       )}
