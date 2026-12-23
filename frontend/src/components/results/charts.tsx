@@ -235,7 +235,7 @@ export function GenderChart({ data }: { data: BarDatum[] }) {
       <svg viewBox="0 0 180 180" role="img"
         aria-label={t("gender-profile", { value1: summary })}>
         <title>{t("share-of-residents-by-gender")}</title>
-        <circle cx="90" cy="90" r="60" fill="none" stroke="var(--gds-color-surface-muted)" strokeWidth="26" />
+        <circle cx="90" cy="90" r="60" fill="none" stroke="var(--gds-color-surface-default-emphasized)" strokeWidth="26" />
         {present.map((item, index) => {
           const length = (Math.max(0, item.value) / Math.max(100, total)) * 100;
           const start =

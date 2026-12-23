@@ -1,11 +1,11 @@
 :root { --topbar: 90px; }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-padding-top: calc(var(--topbar) + 1rem); }
-body { margin: 0; background: var(--gds-color-surface-subtle); color: var(--gds-color-text-primary);
-  font: var(--gds-type-text-md); overflow-wrap: anywhere;
+body { margin: 0; background: var(--gds-color-surface-default-subtle); color: var(--gds-color-content-default-primary);
+  font: var(--gds-type-body-m); overflow-wrap: anywhere;
 }
 :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset) { margin: 0; }
-:where(h1, h2, h3, h4) { font-weight: var(--gds-font-weight-semibold); line-height: 1.2; }
+:where(h1, h2, h3, h4) { font-weight: var(--gds-font-weight-medium); line-height: 1.2; }
 :where(h1) { font-size: 2rem; }
 :where(h2) { font-size: 1.4375rem; }
 :where(h3) { font-size: 1.125rem; }
@@ -14,22 +14,22 @@ body { margin: 0; background: var(--gds-color-surface-subtle); color: var(--gds-
 :where(button, a, summary) { cursor: pointer; }
 :where(button) { background: none; border: 0; padding: 0; }
 :where(button:disabled:not(.gds-button)) { cursor: default; opacity: 0.46; }
-:where(a) { color: var(--gds-color-text-link); text-underline-offset: 0.15em; }
+:where(a) { color: var(--gds-color-content-default-primary); text-underline-offset: 0.15em; }
 /* GDS 0.1 has no Select or Textarea: the native controls use the TextField tokens. */
 :where(textarea, select) { display: block; width: 100%; min-width: 0; min-height: var(--gds-input-height);
-  padding: 6px var(--gds-input-padding-x); border: var(--gds-border-default) solid var(--gds-input-border);
+  padding: 6px var(--gds-input-padding-x); border: var(--gds-border-width-default) solid var(--gds-input-border);
   border-radius: var(--gds-input-radius); background: var(--gds-input-bg); color: var(--gds-input-fg); font: var(--gds-input-type);
 }
 :where(textarea, select):hover { border-color: var(--gds-input-border-hover); }
-:where(textarea, select):disabled { background: var(--gds-input-bg-disabled); color: var(--gds-color-text-disabled);
-  border-color: var(--gds-color-border-subtle);
+:where(textarea, select):disabled { background: var(--gds-input-bg-disabled); color: var(--gds-color-interactive-disabled-fg);
+  border-color: var(--gds-color-line-border-subtle);
 }
 :where(textarea)::placeholder { color: var(--gds-input-placeholder); opacity: 1; }
 :where(textarea) { resize: vertical; }
 :where(button, a, summary, select, textarea, [tabindex], [role="radio"], [role="checkbox"]):focus-visible {
-  outline: var(--gds-border-focus) solid var(--gds-color-border-focus); outline-offset: 2px;
+  outline: var(--gds-border-width-focus) solid var(--gds-color-line-focus); outline-offset: 2px;
 }
-.gds-text-field__control:has(:focus-visible) { outline: var(--gds-border-focus) solid var(--gds-color-border-focus);
+.gds-text-field__control:has(:focus-visible) { outline: var(--gds-border-width-focus) solid var(--gds-color-line-focus);
   outline-offset: 2px;
 }
 /* GDS keeps labels on one line and cuts the rest. Assessment labels and translations are longer, so they wrap here. */
@@ -45,21 +45,21 @@ body { margin: 0; background: var(--gds-color-surface-subtle); color: var(--gds-
 :where(.gds-badge, .gds-button[data-variant="ghost"][data-size="sm"]) { justify-self: start; }
 :where(.gds-radio-group) { position: relative; }
 /* A file label or menu summary that looks like a secondary Button, where the native element has to stay. */
-.button-look { display: inline-flex; align-items: center; min-height: var(--gds-button-height-md); padding: 6px var(--gds-button-padding-x);
-  border: var(--gds-border-default) solid var(--gds-button-secondary-border); border-radius: var(--gds-button-radius);
+.button-look { display: inline-flex; align-items: center; min-height: var(--gds-button-height-md); padding: 6px var(--gds-button-padding-x-md);
+  border: var(--gds-border-width-default) solid var(--gds-button-secondary-border); border-radius: var(--gds-button-radius);
   background: var(--gds-button-secondary-bg); color: var(--gds-button-secondary-fg); font: var(--gds-button-type); cursor: pointer;
 }
 .button-look:hover { background: var(--gds-button-secondary-bg-hover); }
-.button-look:focus-within { outline: var(--gds-border-focus) solid var(--gds-color-border-focus); outline-offset: 2px; }
+.button-look:focus-within { outline: var(--gds-border-width-focus) solid var(--gds-color-line-focus); outline-offset: 2px; }
 /* These regions scroll by keyboard themselves, so the table inside must not add a second scroll area. */
 [role="region"][tabindex] .gds-table__scroll { overflow: visible; }
 :where(table) { border-collapse: collapse; width: 100%; font-size: 0.875rem; line-height: 1.3; }
 :where(th, td) { text-align: left; vertical-align: top; padding: 8px 12px; }
 :where(th) { font-weight: var(--gds-font-weight-medium); background: var(--gds-table-header-bg); }
-:where(progress) { width: 100%; height: 8px; appearance: none; background: var(--gds-color-surface-muted);
+:where(progress) { width: 100%; height: 8px; appearance: none; background: var(--gds-color-surface-default-emphasized);
   border-radius: var(--gds-radius-pill); border: 0; overflow: hidden;
 }
-progress::-webkit-progress-bar { background: var(--gds-color-surface-muted); }
+progress::-webkit-progress-bar { background: var(--gds-color-surface-default-emphasized); }
 progress::-webkit-progress-value { background: var(--gds-color-status-good-solid); }
 progress::-moz-progress-bar { background: var(--gds-color-status-good-solid); }
 :where(.stack, .assessment-body) { display: grid; align-content: start; gap: 16px; min-width: 0;
@@ -67,7 +67,7 @@ progress::-moz-progress-bar { background: var(--gds-color-status-good-solid); }
 }
 :where(.field-title) { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 :where(.form-grid) { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-:where(.muted) { color: var(--gds-color-text-secondary); font-size: 0.875rem; }
+:where(.muted) { color: var(--gds-color-content-default-secondary); font-size: 0.875rem; }
 :where(.actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
 :where(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   white-space: nowrap;

@@ -1,33 +1,33 @@
 .root { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; font-size: 14px; }
-.root[data-dragging="true"] { outline: 2px solid var(--gds-color-border-focus); outline-offset: 3px; }
+.root[data-dragging="true"] { outline: 2px solid var(--gds-color-line-focus); outline-offset: 3px; }
 .empty { display: grid; justify-items: center; gap: 7px; padding: 24px 14px; text-align: center;
-  border: 1px dashed var(--gds-color-border-strong); border-radius: var(--gds-radius-control); background: var(--gds-color-surface-subtle);
+  border: 1px dashed var(--gds-color-line-border-strong); border-radius: var(--gds-radius-control); background: var(--gds-color-surface-default-subtle);
 }
 .empty strong { font-size: 17px; }
-.empty svg { color: var(--gds-color-text-link); }
-.root small { display: block; color: var(--gds-color-text-secondary); font-size: 13px; }
+.empty svg { color: var(--gds-color-content-default-primary); }
+.root small { display: block; color: var(--gds-color-content-default-secondary); font-size: 13px; }
 .toolbar, .hazard { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .toolbar { justify-content: space-between; }
 .toolbar > div { flex: 1 1 232px; }
 .hazard { font-weight: 600; }
 .hazard select { width: auto; max-width: 100%; font-weight: 400; }
 .atlas { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(185px, 1fr); border-radius: var(--gds-radius-control); overflow: hidden;
-  border: 1px solid var(--gds-color-border-subtle);
+  border: 1px solid var(--gds-color-line-border-subtle);
 }
-.drawing { display: grid; align-content: center; justify-items: center; text-align: center; gap: 8px; background: var(--gds-color-surface-muted);
+.drawing { display: grid; align-content: center; justify-items: center; text-align: center; gap: 8px; background: var(--gds-color-surface-default-emphasized);
   padding: 12px;
 }
 .drawing svg { width: 100%; max-height: 350px; }
-.drawing path { fill: var(--gds-color-text-inverse); stroke: var(--gds-color-border-strong); stroke-width: 1.5; cursor: pointer; }
-.drawing path[data-active="true"] { fill: var(--gds-color-interactive-selected-bg); stroke: var(--gds-color-surface-base); }
-.drawing path[data-focus="true"] { stroke: var(--gds-color-text-primary); stroke-width: 3; }
-.drawing text { fill: var(--gds-color-text-primary); font-size: 18px; font-weight: 650; pointer-events: none; }
-.drawing text[data-active="true"] { fill: var(--gds-color-text-inverse); }
+.drawing path { fill: var(--gds-color-content-on-inverse-primary); stroke: var(--gds-color-line-border-strong); stroke-width: 1.5; cursor: pointer; }
+.drawing path[data-active="true"] { fill: var(--gds-color-interactive-selected-bg); stroke: var(--gds-color-surface-default-base); }
+.drawing path[data-focus="true"] { stroke: var(--gds-color-content-default-primary); stroke-width: 3; }
+.drawing text { fill: var(--gds-color-content-default-primary); font-size: 18px; font-weight: 650; pointer-events: none; }
+.drawing text[data-active="true"] { fill: var(--gds-color-content-on-inverse-primary); }
 .list { min-width: 0; padding: 14px; display: grid; gap: 8px; align-content: start; }
 .list > div { max-height: 280px; overflow-y: auto; }
-.list > div > div { padding: 9px 5px; border-bottom: 1px solid var(--gds-color-border-subtle); }
+.list > div > div { padding: 9px 5px; border-bottom: 1px solid var(--gds-color-line-border-subtle); }
 .list > div > div:last-child { border-bottom: 0; }
-.list > div > div:is(:hover, :focus-within) { background: var(--gds-color-surface-muted); }
+.list > div > div:is(:hover, :focus-within) { background: var(--gds-color-surface-default-emphasized); }
 .error { color: var(--gds-color-status-critical-fg); }
 @media (max-width: 680px) {
   .atlas { grid-template-columns: minmax(0, 1fr); }
