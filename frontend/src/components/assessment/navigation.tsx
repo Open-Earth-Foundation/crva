@@ -3,6 +3,8 @@ import { useState } from "react";
 import type { Progress } from "@domain/progress";
 import { adjacent, isStep, optionalSteps, required, stepName, type AssessmentForm, type Screen } from "@domain/workflow";
 import { contextDemo } from "@/lib/crva/context-demo";
+import { climateDemo } from "@/lib/crva/climate-demo";
+import { prioritiesDemo } from "@/lib/crva/priorities-demo";
 import styles from "./workspace.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -70,11 +72,11 @@ export function Stepper({ form, progress, screen }: Props) {
 
 export function Demo({ form }: Pick<Props, "form">) {
   const { t } = useTranslation("assessment");
-  if (!form.step.startsWith("a")) return null;
+  const fill = form.step.startsWith("a") ? contextDemo : /^(b|c)/.test(form.step) ? climateDemo : prioritiesDemo;
   return (
     <div className={styles.demo}>
       <span><strong>{t("demo-only")}</strong> {t("fills-empty-fields-with-examples")}</span>
-      <Button variant="secondary" onClick={() => contextDemo(form)}>{t("autofill-this-screen")}</Button>
+      <Button variant="secondary" onClick={() => fill(form)}>{t("autofill-this-screen")}</Button>
     </div>
   );
 }
