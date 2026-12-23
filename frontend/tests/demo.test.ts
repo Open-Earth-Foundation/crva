@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import taxonomy from "../../backend/app/mock/fixtures/riverton/taxonomy.json";
+import taxonomy from "@fixtures/riverton/taxonomy.json";
 import { climateDemo } from "@/lib/crva/climate-demo";
 import { contextDemo } from "@/lib/crva/context-demo";
 import { prioritiesDemo } from "@/lib/crva/priorities-demo";
