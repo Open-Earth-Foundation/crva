@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "verify": "npm run lint && npm run gds:check && npm run typecheck && npm run test && npm run build",
+    "gds:check": "gds-migrate src",
     "precrva:types": "uv run --directory ../backend --locked python scripts/export_openapi.py",
     "crva:types": "node scripts/generate-crva-types.mjs"
   },

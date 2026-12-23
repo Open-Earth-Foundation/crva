@@ -80,6 +80,29 @@ Keep the mock private. Production authentication, durable storage and external s
 
 All four are read on the server at request time, so Kubernetes can set them without a rebuild.
 
+## Design system
+
+The screens use [GDS](https://github.com/Open-Earth-Foundation/gds-ds) 1.0 (`@open-earth-foundation/gds-react` and `gds-tokens`). [layout.tsx](frontend/src/app/layout.tsx) loads its three stylesheets and sets `data-gds-tool="risk-assessment"`, which gives every screen the Risk Assessment colour. 1.0 has no dark mode.
+
+Use the GDS component when there is one. `FileUpload`, `Citation`, `EvidenceBox`, `ProgressBar`, `StatusIcon`, `Steps`, `Select`, `IconButton` and `Icon` replaced the app's own versions.
+
+| Still the app's own | Why |
+| --- | --- |
+| `<textarea>` | 1.0 has no multi-line field. It uses the TextField tokens in [globals.css](frontend/src/app/globals.css). |
+| Upload, trash and chart icons | The 1.0 icon set has none of them. |
+| District boundary drop area | The whole map panel takes a GeoJSON drop, also to replace a loaded map. `FileUpload.Dropzone` is a single zone. |
+| Sub-steps (A1, A2.1…) and the phone step menu | `Steps` covers the parts. It sits on the tool ground, and the current part joins the sub-step pane. |
+| Clima and Help panels, the header | Still the 0.1 layout, pending the Figma decision on `Drawer` and `TopBar` (CC-1457). |
+
+A few things to know:
+
+- **Choices.** [choice.tsx](frontend/src/components/choice.tsx) wraps GDS `Select` with the shape of a native select: a string value, and `""` for nothing chosen. A "Choose…" first option is the `placeholder`; where empty is an answer, such as "Not affected", it is an option.
+- **Status is a Badge.** GDS `Tag` is for categories and provisional labels. A document's state (valid, details needed, not verified) is a `Badge`, through `StatusBadge` in [sources/shared.tsx](frontend/src/components/sources/shared.tsx).
+- **Hidden labels.** A text, number or select field named only for assistive technology takes `hideLabel`. `RadioGroup` has no `hideLabel`, so it uses `FieldLabel` from [gds-helpers.tsx](frontend/src/components/gds-helpers.tsx).
+- **Overrides.** [globals.css](frontend/src/app/globals.css) changes GDS in one way only: button and badge labels wrap, because GDS cuts them at about 40 characters and assessment labels and translations are longer. Don't style GDS's inner class names elsewhere; 1.0 moved several of them. A 0.1 override stopped dialogs from scrolling.
+- **Tests.** Pick an option with `choose(field, "Label")` from [tests/form.tsx](frontend/tests/form.tsx). Base UI ignores a click on an option the pointer has not moved over, so `fireEvent.click` alone does nothing. A required field's name ends in "required": match it with `/^Hazard/`.
+- **Old names.** `npm --prefix frontend run gds:check` runs `gds-migrate`, which fails on 0.1 token names, removed names and dark-mode leftovers. CI runs it.
+
 ## Checks and contract updates
 
 Run each suite independently from the repository root.

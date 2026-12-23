@@ -226,7 +226,7 @@ export function GenderChart({ data }: { data: BarDatum[] }) {
         <span className={styles.small}>{t("share-of-residents-by-gender")}</span>
       </div>
     );
-  const colors = [1, 2, 3].map((n) => `var(--gds-color-data-categorical-${n})`);
+  const colors = ["var(--gds-color-data-categorical-1)", "var(--gds-color-data-categorical-2)", "var(--gds-color-data-categorical-3)"];
   const share = (item: BarDatum, missing: string) =>
     item.displayValue ? `${item.displayValue}%` : item.value === null ? missing : `${item.value}%`;
   const summary = data.map(item => `${item.label} ${share(item, t("not-provided-2"))}`).join(", ");

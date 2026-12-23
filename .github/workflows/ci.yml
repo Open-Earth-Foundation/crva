@@ -45,6 +45,7 @@ jobs:
           python-version: "3.12"
       - run: npm run crva:types && git diff --exit-code -- ../contracts/crva.ts
       - run: npm run lint
+      - run: npm run gds:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
