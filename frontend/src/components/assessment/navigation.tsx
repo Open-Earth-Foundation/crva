@@ -1,4 +1,4 @@
-import { Button } from "@open-earth-foundation/gds-react";
+import { Button, Steps, type StepProgress } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import type { Progress } from "@domain/progress";
 import { adjacent, isStep, optionalSteps, required, stepName, type AssessmentForm, type Screen } from "@domain/workflow";
@@ -10,50 +10,38 @@ import { useTranslation } from "react-i18next";
 
 type Props = { form: AssessmentForm; progress: Progress; screen: Screen };
 
-function PartIcon({ name }: { name: string }) {
-  if (name !== "Dashboard" && name !== "Review") return name;
-  const path = name === "Dashboard" ? "M1 14h14M4 13V6m4 7V2m4 11V8" : "M5 3H3v11h10V3h-2M6 2h4v3H6zM5 8h6m-6 3h4";
-  return (
-    <svg viewBox="0 0 16 16" height="14" width="14" aria-hidden="true">
-      <path d={path} stroke="currentColor" fill="none" />
-    </svg>
-  );
-}
-
 export function Stepper({ form, progress, screen }: Props) {
   const { t } = useTranslation("assessment");
   const [expanded, setExpanded] = useState(false);
   const part = progress.progress.find((p) => isStep(screen) && screen[0].toUpperCase() === p.id);
-  const items = [
-    ...progress.progress.map((p) => ({
-      name: p.title, id: p.id,
-      done: p.done === p.total && !progress.unconfirmed.some((k) => k.startsWith(p.id.toLowerCase())),
-      current: p.id === part?.id, target: p.steps.find(required) ?? p.steps[0],
-    })),
-    { name: t("review"), id: "Review", done: form.versions.length > 0, current: screen === "review", target: "review" as const },
-    { name: t("dashboard"), id: "Dashboard", done: false, current: screen === "dash", target: "dash" as const },
+  const items: { name: string; id: string; current: boolean; target: Screen; progress?: StepProgress; value?: number; status?: string }[] = [
+    ...progress.progress.map((p) => {
+      const done = p.done === p.total && !progress.unconfirmed.some((k) => k.startsWith(p.id.toLowerCase()));
+      return {
+        name: `${p.id} · ${p.title}`, id: p.id, current: p.id === part?.id, target: p.steps.find(required) ?? p.steps[0],
+        progress: done ? "complete" as const : p.done ? "in-progress" as const : "not-started" as const,
+        value: p.total ? Math.round((p.done / p.total) * 100) : 0, status: `${p.done}/${p.total}`,
+      };
+    }),
+    { name: t("review"), id: "Review", current: screen === "review", target: "review",
+      progress: form.versions.length ? "complete" : undefined },
+    { name: t("dashboard"), id: "Dashboard", current: screen === "dash", target: "dash" },
   ];
   return (
-    <nav className={styles.stepper} aria-label={t("crva-steps")} data-expanded={expanded}>
+    <div className={styles.stepper} data-expanded={expanded}>
       <button className={styles.menu} aria-expanded={expanded} type="button" onClick={() => setExpanded(!expanded)}>
         <span>{part ? part.id + " · " + part.title : screen === "review" ? t("review") : t("dashboard")}</span>
         <span>{expanded ? t("hide-steps") : t("all-steps")}</span>
       </button>
-      <ol>
+      <Steps aria-label={t("crva-steps")}>
         {items.map((item) => (
-          <li key={item.id}>
-            <button type="button" aria-current={item.current ? "step" : undefined}
-              disabled={ item.target === "dash" ? !form.versions.length : form.crva.status === "ready_to_report" }
-              onClick={() => form.go(item.target)}>
-              <span className={styles.dot} data-filled={item.current || item.done} aria-hidden="true">
-                {item.done && !item.current ? "✓" : <PartIcon name={item.id} />}
-              </span>
-              {item.name}
-              {item.done && !item.current && <span className="sr-only"> {t("completed")}</span>}
-            </button>
-          </li>
+          <Steps.Step key={item.id} current={item.current} progress={item.progress} value={item.value} status={item.status}
+            render={<button type="button" disabled={item.target === "dash" ? !form.versions.length : form.crva.status === "ready_to_report"}
+              onClick={() => form.go(item.target)} />}>
+            {item.name}
+          </Steps.Step>
         ))}
-      </ol>
+      </Steps>
       {part && (
         <div className={styles.substeps}>
           <span>{part.id} {t("steps")}</span>
@@ -66,7 +54,7 @@ export function Stepper({ form, progress, screen }: Props) {
           ))}
         </div>
       )}
-    </nav>
+    </div>
   );
 }
 

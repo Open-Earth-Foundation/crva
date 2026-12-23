@@ -5,19 +5,9 @@
 .crumb span { font-size: 0.875rem; }
 .demo, .improve { padding: 8px 12px; font-size: 0.875rem; background: var(--gds-color-surface-default-emphasized); border-radius: var(--gds-radius-control); }
 .demo { border: 1px dashed var(--gds-color-line-border-strong); }
-.stepper { padding: 16px; border-radius: var(--gds-radius-control); background: var(--gds-color-surface-default-base); border: 1px solid var(--gds-color-line-border-subtle); display: grid; gap: 12px; }
-.stepper ol { list-style: none; padding: 0; display: flex; align-items: center; gap: 8px; }
-.stepper li { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; }
-.stepper li:not(:last-child)::after { content: ""; height: 1px; min-width: 10px; background: var(--gds-color-line-border-subtle); flex: 1; }
-.stepper li button { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; line-height: 1.25;
-  text-align: left;
-}
-.stepper li button:hover:not(:disabled) { text-decoration: underline; }
-.dot { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
-  border: 1px solid var(--gds-color-line-border-strong);
-}
-.dot[data-filled="true"] { border-color: var(--gds-color-interactive-selected-bg); background: var(--gds-color-interactive-selected-bg); color: var(--gds-color-content-on-inverse-primary); font-weight: 550; }
-.substeps { border-top: 1px solid var(--gds-color-line-border-subtle); padding-top: 12px; display: flex; flex-wrap: wrap; gap: 4px;
+/* GDS Steps sits on the tool ground; the current part joins the sub-step pane under it. */
+.stepper { border-radius: var(--gds-radius-control); background: var(--gds-color-surface-tool-base); padding: 12px 12px 0; display: grid; overflow: hidden; }
+.substeps { margin-inline: -12px; padding: 12px; background: var(--gds-step-current-bg); display: flex; flex-wrap: wrap; gap: 4px;
   align-items: center;
 }
 .substeps button { background: var(--gds-color-interactive-subtle-bg); border-radius: var(--gds-radius-control); font-size: 0.75rem; font-weight: 600;
@@ -51,21 +41,17 @@
 }
 @media (max-width: 1100px) {
   .work, .work[data-clima="true"] { grid-template-columns: minmax(0, 1fr); }
-  .stepper ol { flex-wrap: wrap; gap: 12px; }
-  .stepper li { flex: 0 1 auto; }
-  .stepper li:not(:last-child)::after { display: none; }
 }
 .menu { display: none; }
 @media (max-width: 680px) {
   .menu { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 32px;
     font-size: 0.9rem; font-weight: 600;
   }
-  .menu span:last-child { white-space: nowrap; color: var(--gds-color-content-default-primary); }
-  .stepper[data-expanded="false"] :is(ol, .substeps) { display: none; }
-  .stepper, .panel { padding: 12px; }
-  .stepper ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .stepper li button { font-size: 0.8rem; }
-  .stepper li:last-child { grid-column: 1 / -1; }
+  .menu { color: var(--gds-color-content-on-tool-primary); padding-bottom: 12px; }
+  .menu span:last-child { white-space: nowrap; }
+  .stepper[data-expanded="false"] :is(nav, .substeps) { display: none; }
+  .stepper { padding: 12px 12px 0; }
+  .panel { padding: 12px; }
   .substeps button { min-height: 32px; }
   .substeps > span { width: 100%; }
   .footer > span { order: 2; width: 100%; }
