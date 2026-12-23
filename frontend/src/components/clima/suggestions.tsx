@@ -1,10 +1,9 @@
 "use client";
 
-import { Alert, Badge, Button } from "@open-earth-foundation/gds-react";
+import { Alert, Badge, Button, Citation as GdsCitation, EvidenceBox } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import type { AssessmentForm, Suggestion } from "@domain/workflow";
 import { Dialog } from "../dialog";
-import styles from "../assessment/fields.module.css";
 import { useTranslation } from "react-i18next";
 
 type FieldProps = { form: AssessmentForm; name: string };
@@ -34,10 +33,7 @@ export function Citation({ item }: { item: Suggestion }) {
   if (!cite) return null;
   return (
     <>
-      <Button variant="secondary" size="sm" type="button" onClick={() => setOpen(true)} iconStart={
-          <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M3 1h6l4 4v10H3z M9 1v4h4" /></svg>}>
-        {cite.label}
-      </Button>
+      <GdsCitation label={cite.label} page={cite.page} pageEnd={cite.pageEnd} onClick={() => setOpen(true)} />
       {open && (
         <Dialog title={t("where-this-comes-from")} onClose={() => setOpen(false)}>
           <strong>{cite.label}</strong>
@@ -56,8 +52,9 @@ export function Evidence({ form, name }: FieldProps) {
   const evidence = form.clima ? form.suggestions.find((s) => s.key === name && s.kind === "evidence") : undefined;
   if (!evidence) return null;
   return (
-    <div className={styles.references}>
-      {evidence.noEvidence ? (t("no-evidence-found")) : (<>{t("sources-say")} {String(evidence.value)} <Citation item={evidence} /></>)}
-    </div>
+    <EvidenceBox label={t("sources-say")} quote={evidence.noEvidence ? undefined : String(evidence.value)}
+      noEvidence={evidence.noEvidence ? t("no-evidence-found") : undefined}>
+      <Citation item={evidence} />
+    </EvidenceBox>
   );
 }

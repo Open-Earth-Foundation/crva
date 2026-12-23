@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Checkbox, Radio, RadioGroup, Table, TextField } from "@open-earth-foundation/gds-react";
+import { Badge, Button, Checkbox, Radio, RadioGroup, Table, TextField, Citation as GdsCitation } from "@open-earth-foundation/gds-react";
 import { useState, type ReactNode } from "react";
 import { sourceLabel, sourceOptions } from "@domain/sources";
 import type { AssessmentForm, Level } from "@domain/workflow";
@@ -39,7 +39,7 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
     <div className={styles.source}>
       <div className="field-title">
         <div className={styles.references}>
-          {hasSource ? (<>{t("source")}{linked ? <strong>{sourceLabel(form, source)}</strong> : item && <Citation item={item} />}</>) : (
+          {hasSource ? (<>{t("source")}{linked ? <GdsCitation label={sourceLabel(form, source)} /> : item && <Citation item={item} />}</>) : (
             <>
               <Button type="button" variant="tertiary" size="sm" onClick={() => form.go("sources")}>{t("upload-the-source")}</Button>
               <span>{t("or-choose-one-you-already-added")}</span>
