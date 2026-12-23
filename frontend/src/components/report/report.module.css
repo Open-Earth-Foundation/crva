@@ -1,6 +1,5 @@
 .report { display: grid; gap: 16px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
-.toolbar select { width: auto; }
 .menu { position: relative; }
 .menuItems { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); min-width: 180px; background: var(--gds-color-surface-default-base); padding: 8px;
   box-shadow: var(--gds-elevation-float); border: 1px solid var(--gds-color-line-border-subtle); border-radius: var(--gds-radius-control); display: grid; }

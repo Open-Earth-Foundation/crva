@@ -9,6 +9,7 @@ import { Dialog } from "../dialog";
 import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./fields.module.css";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 type FieldProps = { form: AssessmentForm; name: string };
 
@@ -47,11 +48,10 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
           )}
         </div>
         {choosing ? (
-          <select aria-label={t("approved-source")} autoFocus defaultValue="" onBlur={() => setChoosing(false)}
-            onChange={(event) => { if (event.target.value) form.setSource(name, event.target.value); setChoosing(false); }}>
-            <option value="">{t("choose-an-approved-source")}</option>
-            {sourceOptions(form).map(({ id, label }) => (<option value={id} key={id}>{label}</option>))}
-          </select>
+          <Choice label={t("approved-source")} hideLabel value="" placeholder={t("choose-an-approved-source")} defaultOpen
+            onOpenChange={(open) => { if (!open) setChoosing(false); }}
+            onChange={(source) => { if (source) form.setSource(name, source); setChoosing(false); }}
+            options={sourceOptions(form).map(({ id, label }) => ({ value: id, label }))} />
         ) : (<Button type="button" variant="tertiary" size="sm" onClick={() => setChoosing(true)}>{hasSource ? t("change") : t("choose")} ▾</Button>)}
       </div>
       {!hasSource && hint && <p>{t("usually-in")} {hint}</p>}

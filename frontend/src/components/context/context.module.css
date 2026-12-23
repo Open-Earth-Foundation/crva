@@ -14,7 +14,7 @@
 .grow { flex: 1 1 224px; min-width: 0; }
 .small { font-size: 14px; }
 .table { overflow-x: auto; min-width: 0; }
-.table td select, .table td :global(.gds-text-field) { min-width: 100px; }
+.table td :global(:is(.gds-select, .gds-text-field)) { min-width: 100px; }
 .table textarea { min-width: 160px; }
 .table td > * + * { margin-top: 8px; }
 .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }

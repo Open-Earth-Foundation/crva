@@ -16,6 +16,7 @@ import styles from "./climate.module.css";
 
 import { Icon, Card, Text, TextCard, Strengthening } from "./fields";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 type Props = { form: AssessmentForm };
 
@@ -270,14 +271,9 @@ export function AffectedAreas({ form }: Props) {
               <TextField label={<FieldLabel accessible={t("why-area-is-affected", { value1: index + 1 })}>{t("why-it-is-affected")}</FieldLabel>}
                 value={area.reason} placeholder={t("e-g-low-lying-streets-near-the-channel")}
                 onChange={(event) => edit(index, { reason: event.target.value })} />
-              <label>
-                {t("source")}
-                <select aria-label={t("source-for-area", { value1: index + 1 })} value={area.source ?? ""}
-                  onChange={(event) => edit(index, { source: event.target.value })}>
-                  <option value="">{t("choose")}</option>
-                  {sourceOptions(form).map(({ id, label }) => (<option key={id} value={id}>{label}</option>))}
-                </select>
-              </label>
+              <Choice label={<FieldLabel accessible={t("source-for-area", { value1: index + 1 })}>{t("source")}</FieldLabel>}
+                value={area.source ?? ""} onChange={(source) => edit(index, { source })} placeholder={t("choose")}
+                options={sourceOptions(form).map(({ id, label }) => ({ value: id, label }))} />
               <Button variant="tertiary" size="sm" className={styles.areaRemove} onClick={() => form.set(name, areas.filter((_, i) => i !== index)) }
                 aria-label={t("remove-area", { value1: area.name || index + 1 })}>
                 {t("remove-area-2")}

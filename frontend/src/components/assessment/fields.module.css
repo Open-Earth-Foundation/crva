@@ -4,7 +4,6 @@
 .heading p, .references { color: var(--gds-color-content-default-secondary); }
 .heading h1 { line-height: 1.2; }
 .source { font-size: 0.875rem; display: grid; gap: 6px; color: var(--gds-color-content-default-secondary); }
-.source select { width: auto; max-width: 100%; }
 .level { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); border-top: 1px solid var(--gds-color-line-border-subtle);
   padding-block: 12px; line-height: 1.3; gap: 16px; container-type: inline-size;
 }

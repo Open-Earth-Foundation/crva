@@ -13,6 +13,7 @@ import styles from "./sources.module.css";
 
 import { Icon, shortSource } from "./shared";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onClose, onBack, onSave }: {
   source: { file: File | string; details: SourceDetails }; taxonomy: Taxonomy; clima: boolean; demo: boolean;
@@ -34,13 +35,8 @@ export function DetailsEditor({ source, taxonomy, clima, demo, busy, error, onCl
   );
   function select(key: "area" | "language" | "licence", label: string, options: { id: string; label: string }[]) {
     return (
-      <label className={styles.field}>
-        <span>{label} <span className="muted">{t("required")}</span></span>
-        <select required disabled={busy} value={details[key] ?? ""} onChange={event => field(key, event.target.value)}>
-          <option value="">{t("choose")}</option>
-          {options.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-        </select>
-      </label>
+      <Choice label={label} required disabled={busy} value={details[key] ?? ""} onChange={(value) => field(key, value)}
+        placeholder={t("choose")} options={options.map((item) => ({ value: item.id, label: item.label }))} />
     );
   }
   return (

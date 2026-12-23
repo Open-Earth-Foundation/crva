@@ -1,4 +1,4 @@
-import { renderForm, typeKeys } from "./form";
+import { renderForm, typeKeys, choose } from "./form";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CityContext } from "@/components/context";
@@ -21,11 +21,12 @@ function suggestion(key: string, value: unknown, kind: Suggestion["kind"] = "fie
 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const pick = (label: string, option: string) => choose(screen.getByRole("combobox", { name: label }), option);
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("City context", () => {
-  it("requires explicit assisted terminology confirmation and resets it after a correction", () => {
+  it("requires explicit assisted terminology confirmation and resets it after a correction", async () => {
     const form = renderContext("a1", {
       clima: true, answers: described,
       terms: {
@@ -36,7 +37,7 @@ describe("City context", () => {
     expect(contextComplete(form(), "a1")).toBe(false);
     fireEvent.click(screen.getByRole("checkbox", { name: /I confirm the terms/ }));
     expect(contextComplete(form(), "a1")).toBe(true);
-    change("IPCC term for Threat level", "risk");
+    await pick("IPCC term for Threat level", "Risk");
     expect(form().terms).toMatchObject({ confirmed: false, mappings: [{ ipccTerm: "risk" }] });
     expect(contextComplete(form(), "a1")).toBe(false);
   });
@@ -48,17 +49,17 @@ describe("City context", () => {
     change("Add a term", "Threat");
     click("Add term");
     expect(contextComplete(form(), "a1")).toBe(false);
-    change("IPCC term for Threat", "hazard");
+    await pick("IPCC term for Threat", "Hazard");
     expect(contextComplete(form(), "a1")).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
     click(/Scan my documents/);
     const request = fetch.mock.calls[0][0] as Request;
     expect(new URL(request.url).pathname).toContain("/terms/map");
     expect(await request.json()).toEqual({ crvaId: "crva-1" });
-    change("IPCC term for Threat", "risk");
+    await pick("IPCC term for Threat", "Risk");
     change("Add a term", "Local heat");
     click("Add term");
-    change("IPCC term for Local heat", "hazard");
+    await pick("IPCC term for Local heat", "Hazard");
     fireEvent.click(screen.getByRole("checkbox", { name: /I confirm the terms/ }));
     expect(contextComplete(form(), "a1")).toBe(true);
     const scanned = (term: string, ipccTerm: string | null, page: number) => ({
@@ -70,7 +71,7 @@ describe("City context", () => {
       scanned("New scanned term", "hazard", 3),
     ]));
     await screen.findByText("“New scanned term”");
-    expect(screen.getByLabelText("IPCC term for Riesgo hídrico")).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: "IPCC term for Riesgo hídrico" })).toHaveAttribute("data-placeholder");
     expect(form().terms.mappings.map(({ term, ipccTerm }) => ({ term, ipccTerm }))).toEqual([
       { term: "Threat", ipccTerm: "risk" }, { term: "Local heat", ipccTerm: "hazard" },
       { term: "Riesgo hídrico", ipccTerm: null }, { term: "New scanned term", ipccTerm: "hazard" },
@@ -95,7 +96,7 @@ describe("City context", () => {
     expect(form().answers["a22.riverton_city.gender"].value).toEqual({ women: "52", men: 47, otherOrNotReported: "<1", year: 2022 });
   });
 
-  it("keeps sector drafts independent while adding, selecting and removing cards", () => {
+  it("keeps sector drafts independent while adding, selecting and removing cards", async () => {
     const form = renderContext("a24", {
       clima: true,
       suggestions: [
@@ -104,7 +105,7 @@ describe("City context", () => {
       ],
     });
     click(/Add another key sector/);
-    change("Key sector to add", "public_social_services");
+    await pick("Key sector to add", "Essential Public & Social Services");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Healthcare" }));
     click("Add selected sector");
     change("Description", "Two public hospitals.");
@@ -115,11 +116,11 @@ describe("City context", () => {
     expect(screen.getByLabelText("Description")).toHaveValue("Two public hospitals.");
   });
 
-  it("lets the city choose a family and exactly which sectors feed the impact matrices", () => {
+  it("lets the city choose a family and exactly which sectors feed the impact matrices", async () => {
     const form = renderContext("a24");
     click("+ Add a key sector");
     expect(screen.getByRole("button", { name: "Add selected sector" })).toBeDisabled();
-    change("Key sector to add", "critical_infrastructure");
+    await pick("Key sector to add", "Critical Infrastructure & Services");
     fireEvent.click(screen.getByRole("checkbox", { name: "Energy Infrastructure & Systems" }));
     click("Add selected sector");
     expect(form().value(sectorList, [])).toEqual([{ keySector: "critical_infrastructure", subSectors: ["energy"] }]);

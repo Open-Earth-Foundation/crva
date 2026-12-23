@@ -10,7 +10,6 @@
 .toolbar { justify-content: space-between; }
 .toolbar > div { flex: 1 1 232px; }
 .hazard { font-weight: 600; }
-.hazard select { width: auto; max-width: 100%; font-weight: 400; }
 .atlas { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(185px, 1fr); border-radius: var(--gds-radius-control); overflow: hidden;
   border: 1px solid var(--gds-color-line-border-subtle);
 }

@@ -65,9 +65,6 @@
 .reviewStatus { display: grid; gap: 2px; justify-items: start; }
 .progressCard, .reviewInfo { font-size: 0.875rem; line-height: 1.4; }
 .progressCard h2, .reviewInfo h2 { font-size: 1rem; letter-spacing: 0; }
-.progressCard progress { height: 10px; width: 100%; }
-.progressCard progress::-webkit-progress-value { background: var(--gds-color-interactive-selected-bg); }
-.progressCard progress::-moz-progress-bar { background: var(--gds-color-interactive-selected-bg); }
 .reviewInfo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .reviewInfo summary { color: var(--gds-color-content-default-primary); font-weight: 550; }
 .reviewInfo details > div { padding-top: 8px; }

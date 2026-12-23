@@ -16,6 +16,7 @@ import { FieldLabel, levelKind } from "@/components/gds-helpers";
 import styles from "./priorities.module.css";
 import { Adaptation } from "./adaptation";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 type Props = { form: AssessmentForm };
 
@@ -106,13 +107,8 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
           close(); }}>
         <TextField label={t("risk-name")} required autoFocus value={name} onChange={(e) => setName(e.target.value)}
           placeholder={t("e-g-water-shortages-in-summer-droughts")} />
-        <label className={styles.label}>
-          {t("hazard")}
-          <select required value={hazard} onChange={(e) => setHazard(e.target.value)}>
-            <option value="">{t("choose-a-hazard")}</option>
-            {hazardOptions.map((h) => (<option key={h.id} value={h.id}>{h.label}</option>))}
-          </select>
-        </label>
+        <Choice label={t("hazard")} required value={hazard} onChange={setHazard} placeholder={t("choose-a-hazard")}
+          options={hazardOptions.map((h) => ({ value: h.id, label: h.label }))} />
         <fieldset className={styles.fieldset}>
           <legend>{t("groups-or-sectors-affected")}</legend>
           <div className={styles.checks}>
@@ -131,14 +127,10 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
             <div className={styles.mapping}>
               <Alert kind="warning" role="note" title={t("your-local-group-name-is-kept-in-this")} />
               {customOptions.map((g) => (
-                <label className={styles.label} key={g.id}>
-                  {g.label} {t("closest-common-group")}
-                  <select aria-label={t("common-group-for", { label: g.label })} value={customChoices[g.id] ?? ""}
-                    onChange={(event) => setCustomChoices((prev) => ({ ...prev, [g.id]: event.target.value })) }>
-                    <option value="">{t("not-affected-choose-a-group")}</option>
-                    {form.taxonomy.groupOptions.map((common) => (<option key={common.id} value={common.id}>{common.label}</option>))}
-                  </select>
-                </label>
+                <Choice key={g.id} label={<FieldLabel accessible={t("common-group-for", { label: g.label })}>{g.label} {t("closest-common-group")}</FieldLabel>}
+                  value={customChoices[g.id] ?? ""} onChange={(value) => setCustomChoices((prev) => ({ ...prev, [g.id]: value }))}
+                  options={[{ value: "", label: t("not-affected-choose-a-group") },
+                    ...form.taxonomy.groupOptions.map((common) => ({ value: common.id, label: common.label }))]} />
               ))}
             </div>
           )}

@@ -16,6 +16,8 @@ import styles from "./report.module.css";
 import { AssessmentReport, FactorTable, UnknownAnswers } from "./sections";
 import { ReportTable } from "./table";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
+import { FieldLabel } from "@/components/gds-helpers";
 
 export function Report(props: ReportProps) {
   const { t } = useTranslation("report");
@@ -54,7 +56,8 @@ export function Report(props: ReportProps) {
           {view.label}
         </Button>
       ))}
-      <select aria-label={t("report-language")} defaultValue="en"><option value="en">{t("report-language-english")}</option></select>
+      <Choice label={t("report-language")} hideLabel value="en" onChange={() => undefined}
+        options={[{ value: "en", label: t("report-language-english") }]} />
       <Button variant="secondary" onClick={() => { setSharing(true); setCopied(false); }}>{t("share")}</Button>
       <div className={styles.menu} onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -82,20 +85,12 @@ export function Report(props: ReportProps) {
           </div>
         )}
       </div>
-      <label className={`${styles.row} ${styles.version}`}>
-        <span>{t("version")}</span>
-        <select aria-label={t("report-version")} value={version.version}
-          onChange={(event) => props.selectVersion(Number(event.target.value))}>
-          {form.versions.length ? (
-            form.versions.map((item) => (
-              <option value={item.version} key={item.version}>
-                {item.version}
-                {item.version === form.versions[0]?.version ? t("latest") : ""}
-              </option>
-            ))
-          ) : (<option value={version.version}>{version.version}</option>)}
-        </select>
-      </label>
+      <Choice className={styles.version} label={<FieldLabel accessible={t("report-version")}>{t("version")}</FieldLabel>}
+        value={String(version.version)} onChange={(value) => props.selectVersion(Number(value))}
+        options={(form.versions.length ? form.versions : [version]).map((item) => ({
+          value: String(item.version),
+          label: `${item.version}${item.version === form.versions[0]?.version ? t("latest") : ""}`,
+        }))} />
     </div>
   );
   return (
@@ -417,12 +412,8 @@ function ReviewerReport({ props, ready, onDownload }: {
             </div>
           </div></Card>
           <Card><div className="stack">
-            <label>
-              {t("status")}
-              <select disabled value="preview" onChange={() => undefined}>
-                <option value="preview">{t("preview-not-submitted")}</option>
-              </select>
-            </label>
+            <Choice label={t("status")} disabled value="preview" onChange={() => undefined}
+              options={[{ value: "preview", label: t("preview-not-submitted") }]} />
             <textarea aria-label={t("comment-for-the-city")} placeholder={t("reviewer-comments-require-a-connected-reporting-service")}
               rows={3} disabled />
             <Button variant="primary" disabled>{t("send-to-city")}</Button>

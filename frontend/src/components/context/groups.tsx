@@ -10,6 +10,7 @@ import { NumberField, parseNumber } from "@/components/number-field";
 import styles from "./context.module.css";
 import { ContextCard, SupportingText, TextAnswer } from "./fields";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 /** Shares are saved as 0.125 and shown as 12.5. */
 function percentToShare(text: string) {
@@ -91,12 +92,10 @@ export function VulnerableGroups({ form }: { form: AssessmentForm }) {
                         <NumberField key={unit} inputMode="decimal" label={<FieldLabel accessible={t("size-of", { label })} />} placeholder={t("size-if-known")}
                           value={size?.value ?? ""} parse={share ? percentToShare : String} format={share ? shareToPercent : undefined}
                           onValueChange={(value) => form.set(`${key}.size`, { ...(size ?? {}), unit, value })} />
-                        <select aria-label={t("size-unit-for", { label })} value={unit}
-                          onChange={(event) => form.set(`${key}.size`, { unit: event.target.value, value: "" }) }>
-                          <option value="people">{t("people")}</option>
-                          <option value="share of residents">{t("of-residents")}</option>
-                          <option value="share of workers">{t("of-workers")}</option>
-                        </select>
+                        <Choice label={t("size-unit-for", { label })} hideLabel value={unit}
+                          onChange={(next) => form.set(`${key}.size`, { unit: next, value: "" })}
+                          options={[{ value: "people", label: t("people") }, { value: "share of residents", label: t("of-residents") },
+                            { value: "share of workers", label: t("of-workers") }]} />
                         <SourceLink form={form} name={`${key}.size`} />
                       </Table.Cell>
                       <Table.Cell>

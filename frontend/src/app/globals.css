@@ -10,23 +10,23 @@ body { margin: 0; background: var(--gds-color-surface-default-subtle); color: va
 :where(h2) { font-size: 1.4375rem; }
 :where(h3) { font-size: 1.125rem; }
 :where(ul, ol) { padding-inline-start: 1.1rem; }
-:where(button, input, textarea, select) { color: inherit; font: inherit; }
+:where(button, input, textarea) { color: inherit; font: inherit; }
 :where(button, a, summary) { cursor: pointer; }
 :where(button) { background: none; border: 0; padding: 0; }
 :where(button:disabled:not(.gds-button)) { cursor: default; opacity: 0.46; }
 :where(a) { color: var(--gds-color-content-default-primary); text-underline-offset: 0.15em; }
-/* GDS 0.1 has no Select or Textarea: the native controls use the TextField tokens. */
-:where(textarea, select) { display: block; width: 100%; min-width: 0; min-height: var(--gds-input-height);
+/* GDS 1.0 has no multi-line field: the native textarea uses the TextField tokens. */
+:where(textarea) { display: block; width: 100%; min-width: 0; min-height: var(--gds-input-height);
   padding: 6px var(--gds-input-padding-x); border: var(--gds-border-width-default) solid var(--gds-input-border);
   border-radius: var(--gds-input-radius); background: var(--gds-input-bg); color: var(--gds-input-fg); font: var(--gds-input-type);
 }
-:where(textarea, select):hover { border-color: var(--gds-input-border-hover); }
-:where(textarea, select):disabled { background: var(--gds-input-bg-disabled); color: var(--gds-color-interactive-disabled-fg);
+:where(textarea):hover { border-color: var(--gds-input-border-hover); }
+:where(textarea):disabled { background: var(--gds-input-bg-disabled); color: var(--gds-color-interactive-disabled-fg);
   border-color: var(--gds-color-line-border-subtle);
 }
 :where(textarea)::placeholder { color: var(--gds-input-placeholder); opacity: 1; }
 :where(textarea) { resize: vertical; }
-:where(button, a, summary, select, textarea, [tabindex], [role="radio"], [role="checkbox"]):focus-visible {
+:where(button, a, summary, textarea, [tabindex], [role="radio"], [role="checkbox"]):focus-visible {
   outline: var(--gds-border-width-focus) solid var(--gds-color-line-focus); outline-offset: 2px;
 }
 .gds-text-field__control:has(:focus-visible) { outline: var(--gds-border-width-focus) solid var(--gds-color-line-focus);

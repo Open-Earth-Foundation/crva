@@ -6,6 +6,7 @@ import { MAX_DISTRICT_BYTES, parseDistrictMap, type DistrictMap } from "@/lib/cr
 import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./districts.module.css";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 type Props = { form: AssessmentForm; hazards: ClimateItem[]; areas: AffectedArea[]; onChange: (areas: AffectedArea[]) => void; };
 
@@ -101,12 +102,8 @@ export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
             {upload}
           </div>
           {hazard ? (
-            <label className={styles.hazard}>
-              {t("hazard")}
-              <select value={hazard.id} onChange={(e) => setChosen(e.target.value)}>
-                {hazards.map((h) => (<option key={h.id} value={h.id}>{h.label}</option>))}
-              </select>
-            </label>
+            <Choice className={styles.hazard} label={t("hazard")} value={hazard.id} onChange={setChosen}
+              options={hazards.map((h) => ({ value: h.id, label: h.label }))} />
           ) : (
             <p>
               {t("select-hazards-in")}{" "}
