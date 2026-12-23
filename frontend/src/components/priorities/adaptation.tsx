@@ -8,6 +8,7 @@ import { newRecordId } from "@domain/context-model";
 import type { AssessmentForm, Factor } from "@domain/workflow";
 import styles from "./priorities.module.css";
 import { useTranslation } from "react-i18next";
+import { ConfirmRemove } from "./confirm-remove";
 
 type Props = { form: AssessmentForm };
 
@@ -71,6 +72,7 @@ function FactorEditor({ form, initial, effect, close }: Props & { initial?: Fact
 export function Adaptation({ form }: Props) {
   const { t } = useTranslation("priorities");
   const [editing, edit] = useState<{ effect: Factor["effect"]; initial?: Factor } | null>(null);
+  const [removing, setRemoving] = useState<Factor | null>(null);
   return (
     <>
       <StepHeading title={t("d1-ability-to-adapt")} lead={t("list-what-helps-and-what-makes-it-harder")} />
@@ -102,7 +104,7 @@ export function Adaptation({ form }: Props) {
                       aria-label={t("edit", { name: factor.name })}>
                       {t("edit-2")}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => form.setFactors(form.adaptiveFactors.filter((f) => f.id !== factor.id))}
+                    <Button variant="ghost" size="sm" onClick={() => setRemoving(factor)}
                       aria-label={t("remove", { name: factor.name })}>
                       {t("remove-2")}
                     </Button>
@@ -120,6 +122,10 @@ export function Adaptation({ form }: Props) {
         );
       })}
       {editing && (<FactorEditor form={form} effect={editing.effect} initial={editing.initial} close={() => edit(null)} />)}
+      {removing && (
+        <ConfirmRemove title={t("remove-factor-title")} message={t("remove-factor-confirm", { name: removing.name })}
+          onConfirm={() => form.setFactors(form.adaptiveFactors.filter((f) => f.id !== removing.id))} onClose={() => setRemoving(null)} />
+      )}
     </>
   );
 }
