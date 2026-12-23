@@ -4,10 +4,13 @@ import { setTranslator } from "@domain/text";
 
 import common from "./locales/en/common.json";
 import domain from "./locales/en/domain.json";
+import assessment from "./locales/en/assessment.json";
+import clima from "./locales/en/clima.json";
+import sources from "./locales/en/sources.json";
+import context from "./locales/en/context.json";
 
-const en = { common, domain };
+const en = { common, domain, assessment, clima, sources, context };
 
-/** English only for now; other languages are added as keys are translated. */
 export const i18n = i18next.createInstance();
 void i18n.use(initReactI18next).init({
   lng: "en",

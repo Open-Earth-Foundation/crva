@@ -31,7 +31,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open [the Riverton hub](http://localhost:3000/cities/riverton/crva). The home page uses `CRVA_DEV_CITY_ID`. Only Riverton has sample data: any other city id starts empty and shows "Not provided" where the service has no data. A separate CityCatalyst checkout is optional.
+Open [the Riverton hub](http://localhost:3000/cities/riverton/crva). The home page uses `CRVA_DEV_CITY_ID`. Only Riverton has sample data: any other city id starts empty and shows "Not provided" where the service has no data. Set `CRVA_DEMO=true` to show the sample documents and the autofill buttons. A separate CityCatalyst checkout is optional.
 
 ## How it talks to the CRVA API
 
@@ -61,8 +61,9 @@ Keep the mock private. Production authentication, durable storage and external s
 | `CRVA_API_URL`     | The CRVA API                                      | `http://localhost:8082` |
 | `CRVA_DEV_CITY_ID` | City the root page opens                          | none                    |
 | `CRVA_DEV_TOKEN`   | Token sent to the API (stub; the mock takes any)  | `dev-token`             |
+| `CRVA_DEMO`        | `true` shows the sample documents and autofill    | `false`                 |
 
-All three are read on the server at request time, so Kubernetes can set them without a rebuild.
+All four are read on the server at request time, so Kubernetes can set them without a rebuild.
 
 ## Checks and contract updates
 
