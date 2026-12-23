@@ -1,0 +1,132 @@
+import { recordSlug } from "@domain/context-model";
+import { demoFields } from "./demo";
+import { areaKey, type AssessmentForm, type Factor, type Risk } from "@domain/workflow";
+
+function factorSample(name: string, effect: Factor["effect"], categoryId: string, strength: string, description: string, hazard?: string) {
+  const factor: Factor = { id: recordSlug(name), name, effect, categoryId, hazardIds: hazard ? [hazard] : [] };
+  return { factor, description, strength };
+}
+
+const factorSamples = [
+  factorSample("Heat early warning system", "helps", "service", "high",
+    "Alerts reach residents and health centres before heatwaves.", "extreme_heat"),
+  factorSample("Parks and green corridors", "helps", "physical_environmental", "medium",
+    "Green areas lower temperatures and absorb heavy rain in some neighbourhoods."),
+  factorSample("A dedicated climate team", "helps", "governmental", "high",
+    "The Climate Change Directorate leads climate work across departments."),
+  factorSample("Heat shelters", "helps", "service", "medium",
+    "Air-conditioned public buildings open as shelters during heatwaves.", "extreme_heat"),
+  factorSample("Informal settlements in flood-prone areas", "holds", "physical_environmental", "high",
+    "About 7% of residents live in informal settlements, many in low-lying areas.", "river_flood"),
+  factorSample("Many informal jobs", "holds", "socio_economic", "high",
+    "A third of workers are informal, with no sick pay or protection when hazards hit."),
+  factorSample("No dedicated adaptation budget", "holds", "governmental", "high",
+    "There is no budget line for adaptation, so projects compete with other spending."),
+  factorSample("Old drainage network", "holds", "physical_environmental", "high",
+    "Storm drains were built for less rain than falls today and overflow during heavy rain.", "pluvial_flood"),
+];
+
+const riskSamples = [
+  {
+    id: "heat_illness_older_people", name: "Heat illness among older people",
+    hazard: "extreme_heat", group: "older_people",
+    description: "Hospital visits among people over 65 rise during heatwaves, and heatwaves are expected to double by 2050.",
+    today: "high",
+  },
+  {
+    id: "flooding_informal_settlements", name: "River flooding of homes in informal settlements",
+    hazard: "river_flood", group: "people_in_poverty",
+    description:
+      "Many settlements sit in low-lying areas along the Lowmoor channel that flood often, and flooding is expected to increase.",
+    today: "high",
+  },
+  {
+    id: "lost_income_informal_workers", name: "Lost income for informal workers in heatwaves",
+    hazard: "extreme_heat", group: "informal_workers",
+    description: "Outdoor informal workers lose working days during heatwaves, with no sick pay.", today: "medium",
+  },
+  {
+    id: "heat_informal_settlements", name: "Heat in informal settlements",
+    hazard: "extreme_heat", group: "people_in_poverty",
+    description: "Dense housing with little shade traps heat, and many households cannot afford cooling.",
+    today: "high",
+  },
+  {
+    id: "power_cuts_heatwaves", name: "Power cuts during heatwaves",
+    hazard: "extreme_heat", sector: "energy",
+    description: "Peak demand during heatwaves causes grid failures, which also stop water pumping and strain hospitals.",
+    today: "medium",
+  },
+  {
+    id: "transport_disruption_heavy_rain", name: "Transport disruption from heavy rain",
+    hazard: "pluvial_flood", sector: "transport",
+    description: "Heavy rain floods streets and underpasses, stopping buses and slowing traffic for hours.",
+    today: "medium",
+  },
+];
+
+/** Called only by the explicit sample-data button, never while rendering. */
+export function prioritiesDemo(form: AssessmentForm) {
+  const { set, level } = demoFields(form);
+  if (form.step === "d1") {
+    const factors = [...form.adaptiveFactors];
+    for (const { factor } of factorSamples) {
+      if (
+        factors.filter((f) => f.effect === factor.effect).length >= 4 || factors.some((f) => f.id === factor.id)
+      )
+        continue;
+      if (form.taxonomy.factorCategories.some((c) => c.id === factor.categoryId)) factors.push(factor);
+    }
+    if (factors.length !== form.adaptiveFactors.length) form.setFactors(factors);
+    factors.forEach((factor) => {
+      const sample = factorSamples.find((f) => f.factor.id === factor.id);
+      const description =
+        sample?.description ??
+        `${factor.name} ${factor.effect === "helps" ? "supports" : "limits"} the city’s capacity to prepare for and recover from climate hazards.`;
+      set(`d1.${factor.id}.description`, description);
+      level(`d1.${factor.id}.strength`, sample?.strength ?? "medium", description);
+    });
+    return;
+  }
+  if (form.step !== "e1" && form.step !== "e2") return;
+  const risks = [...form.keyRisks];
+  for (const sample of riskSamples) {
+    if (risks.length >= 5 || risks.some((r) => r.id === sample.id)) continue;
+    if (!form.taxonomy.hazards.some((h) => h.id === sample.hazard)) continue;
+    if (sample.group && !form.taxonomy.groupOptions.some((g) => g.id === sample.group)) continue;
+    if (
+      sample.sector && !form.taxonomy.keySectors.some((s) => s.subSectors.some((sub) => sub.id === sample.sector))
+    )
+      continue;
+    const base = `${sample.group ? "c11" : "c12"}.${sample.hazard}.${sample.group || sample.sector}.impact`;
+    const risk: Risk = {
+      id: sample.id, name: sample.name, hazardId: sample.hazard, groupIds: sample.group ? [sample.group] : [],
+      sectorIds: sample.sector ? [sample.sector] : [], basisCells: [base],
+      cascading: sample.id === "flooding_informal_settlements", linkedRiskIds: [], previousAssessments: [],
+    };
+    risks.push(risk);
+  }
+  if (risks.length !== form.keyRisks.length) form.setRisks(risks);
+  risks.forEach((risk) => {
+    const sample = riskSamples.find((r) => r.id === risk.id);
+    const description = sample?.description ?? `${risk.name} affects the city’s residents or services during climate hazards.`;
+    set(`e1.${risk.id}.description`, description);
+    set(`e1.${risk.id}.why_today`, `${description} This matches the ${sample?.today ?? "medium"} level today.`);
+    set(
+      `e1.${risk.id}.why_2050`,
+      "More frequent or intense climate hazards could increase the disruption by 2050. Adaptation measures will need to keep pace.",
+    );
+    level(`e1.${risk.id}.today`, sample?.today ?? "medium", description);
+    level(`e1.${risk.id}.in_2050`, "high", "Climate hazards are expected to increase by 2050, affecting more residents and services.");
+    if (form.step === "e2") set(`e2.${risk.id}.why_it_matters`, description);
+  });
+  if (form.step === "e2") {
+    const ids = [...new Set(form.priorityRiskIds.filter((id) => risks.some((r) => r.id === id)))];
+    for (const risk of risks) if (ids.length < 5 && !ids.includes(risk.id)) ids.push(risk.id);
+    form.setPriorities(ids);
+    set(
+      areaKey(form, "e2", "progress_tracking"),
+      "The Climate Change Directorate reviews priority risks every year and after major events, and reports progress in the Climate Action Plan update.",
+    );
+  }
+}

@@ -1,0 +1,8 @@
+.dialog.dialog { width: min(640px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px);
+  padding: var(--gds-space-inset-lg); overscroll-behavior: contain; grid-template-columns: minmax(0, 1fr);
+}
+.dialog.wide { width: min(832px, calc(100% - 32px)); }
+.dialog > div { overflow: visible; }
+@media (max-width: 600px) {
+  .dialog.dialog { width: calc(100% - 18px); padding: var(--gds-space-inset-md); }
+}
