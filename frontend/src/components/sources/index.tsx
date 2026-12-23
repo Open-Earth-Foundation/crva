@@ -18,7 +18,7 @@ import { assessmentMode, type City, type Taxonomy } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
-import { Icon, SourceTable, Tag, shortSource, documentName } from "./shared";
+import { Icon, SourceTable, StatusBadge, shortSource, documentName } from "./shared";
 import { SourceChecklist } from "./checklist";
 import { DetailsEditor, RequestEditor } from "./editors";
 import { useTranslation } from "react-i18next";
@@ -306,8 +306,8 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                     </Table.Cell>
                     <Table.Cell>
                       {warnings.length ? (
-                        warnings.map((warning) => (<Tag key={warning} status="warn">{warning}</Tag>))
-                      ) : (<Tag status="ok">{t("valid-2")}</Tag>)}
+                        warnings.map((warning) => (<StatusBadge key={warning} status="warn">{warning}</StatusBadge>))
+                      ) : (<StatusBadge status="ok">{t("valid-2")}</StatusBadge>)}
                     </Table.Cell>
                     <Table.Cell>
                       <div className={styles.coverList}>
@@ -318,17 +318,17 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                                 {number} · {name}{" "}
                                 {clima && !validationPending && (matched && !missing
                                   ? <span className={styles.found} aria-label={t("matched-in-the-document")}>✓</span>
-                                  : <Tag status="warn">{missing ? t("not-found-in-documents") : t("not-verified")}</Tag>)}
+                                  : <StatusBadge status="warn">{missing ? t("not-found-in-documents") : t("not-verified")}</StatusBadge>)}
                               </div>
                             ))}
                             {clima && validationPending && (<span className={styles.muted}>{t("not-validated-yet")}</span>)}
                           </>
                         )}
                         {clima && document.latestRun?.status === "failed" && (
-                          <Tag status="warn">
+                          <StatusBadge status="warn">
                             {t("document-reading-failed")}{" "}
                             {document.latestRun.error || t("remove-and-upload-the-document-again-to-retry")}
-                          </Tag>
+                          </StatusBadge>
                         )}
                       </div>
                     </Table.Cell>
@@ -375,9 +375,9 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
               <FileUpload.List>
                 {pending.map((source) => (
                   <FileUpload.Item key={source.id} name={source.file.name} meta={formatFileSize(source.file.size)}>
-                      <Tag status={sourceDetailsComplete(source.details) ? "ok" : "warn"}>
+                      <StatusBadge status={sourceDetailsComplete(source.details) ? "ok" : "warn"}>
                         {sourceDetailsComplete(source.details) ? t("details-complete") : t("details-needed")}
-                      </Tag>
+                      </StatusBadge>
                       <Button variant="secondary" size="sm" disabled={busy} aria-label={t("edit-details-for-2", { name: source.file.name })}
                         onClick={() => show({ kind: "details", source }) }
                       >

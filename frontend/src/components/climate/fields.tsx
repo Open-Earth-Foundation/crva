@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Card as GdsCard } from "@open-earth-foundation/gds-react";
+import { Badge, Card as GdsCard, Icon as GdsIcon } from "@open-earth-foundation/gds-react";
 import { type ReactNode } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { SourceLink } from "@/components/assessment/fields";
@@ -13,12 +13,11 @@ import { useTranslation } from "react-i18next";
 type Props = { form: AssessmentForm };
 type CardProps = { title: string; optional?: boolean; note?: string; action?: ReactNode; children: ReactNode; };
 
-const paths = {
-  file: "M4 1.5h5l3 3v10H4z M9 1.5v3h3", chart: "M1 14h14 M4 12V8 M8 12V2 M12 12V6",
-  check: "m3 8 3 3 7-7", trash: "M3 4h10 M6 2h4v2 M4 4l1 10h6l1-10 M7 6v6 M9 6v6",
-};
+const paths = { chart: "M1 14h14 M4 12V8 M8 12V2 M12 12V6", trash: "M3 4h10 M6 2h4v2 M4 4l1 10h6l1-10 M7 6v6 M9 6v6" };
 
-export function Icon({ kind }: { kind: keyof typeof paths }) {
+/** GDS has file and check; chart and trash are the app's own until the set has them. */
+export function Icon({ kind }: { kind: "file" | "check" | keyof typeof paths }) {
+  if (kind === "file" || kind === "check") return <GdsIcon name={kind} className={styles.icon} />;
   return (
     <svg className={styles.icon} aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.1">
       <path d={paths[kind]} />

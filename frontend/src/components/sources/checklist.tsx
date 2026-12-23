@@ -7,7 +7,7 @@ import type { City } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
-import { Icon, SourceTable, Tag, documentName } from "./shared";
+import { Icon, SourceTable, StatusBadge, documentName } from "./shared";
 import { useTranslation } from "react-i18next";
 
 const STATUS_TEXTS = {
@@ -95,13 +95,13 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
               ) : (<span className={styles.muted}>{row.helper}</span>)}
             </Table.Cell>
             <Table.Cell>
-              <Tag status={
+              <StatusBadge status={
                   sourceIsCovered(row.status) && row.status !== "limited" ? "ok" : row.status === "requested" ? undefined : "warn"
                 }>
                 {clima && row.status === "pending" && documents.some((document) => document.details.covers.includes(row.n))
                   ? t("not-verified")
                   : t(STATUS_TEXTS[row.status])}
-              </Tag>
+              </StatusBadge>
             </Table.Cell>
           </Table.Row>
         ))}
