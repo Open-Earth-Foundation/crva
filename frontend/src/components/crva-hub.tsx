@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { crvaClient, result, type Crva } from "@/api/client";
+import { CrvaApiError, crvaClient, errorDetail, result, type Crva } from "@/api/client";
 import { assessmentMode, partTitle, parts, required, stepName } from "@domain/workflow";
 import { AppFrame } from "./app-frame";
 import { Dialog } from "./dialog";
@@ -26,12 +26,18 @@ export function CrvaHub({ cityId }: { cityId: string }) {
   const api = crvaClient(cityId);
   const queryKey = ["crvas", cityId];
   const [dialog, setDialog] = useState<"method" | "city" | Crva | null>(null);
-  const city = cityId.replaceAll(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
   const intro = t("intro", { returnObjects: true }) as { name: string; details: string }[];
   const crvas = useQuery({
     queryKey,
     queryFn: () => result(api.GET("/crva")),
   });
+  const profile = useQuery({
+    queryKey: ["crva", cityId, "city"],
+    queryFn: () => result(api.GET("/crva/city")),
+    staleTime: Infinity, retry: false,
+  });
+  // The service knows the city's name; the id is only a fallback while it loads or when it has none.
+  const city = profile.data?.name || cityId.replaceAll(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
   const create = useMutation({
     mutationFn: (mode: Crva["mode"]) => result(api.POST("/crva", {
       body: { cityId, mode, aiConsent: mode === "clima", title: t("new-crva-title", { city, year: new Date().getFullYear() }) },
@@ -40,8 +46,8 @@ export function CrvaHub({ cityId }: { cityId: string }) {
   });
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await api.DELETE("/crva/{crva_id}", { params: { path: { crva_id: id } } });
-      if (error) throw error;
+      const { error, response } = await api.DELETE("/crva/{crva_id}", { params: { path: { crva_id: id } } });
+      if (!response.ok) throw new CrvaApiError(response.status, errorDetail(error));
     },
     onSuccess: async () => { setDialog(null); await client.invalidateQueries({ queryKey }); },
   });
@@ -103,7 +109,11 @@ export function CrvaHub({ cityId }: { cityId: string }) {
       {dialog && typeof dialog === "object" && (
         <Dialog title={t("delete-title")} onClose={close}>
           <p>{t("delete-confirm", { title: dialog.title })}</p>
-          {remove.isError && (<Alert kind="critical" title={t("delete-error")} />)}
+          {remove.isError && (
+            <Alert kind="critical" title={t("delete-error")}>
+              {remove.error instanceof CrvaApiError ? remove.error.detail : null}
+            </Alert>
+          )}
           <div className="actions">
             <Button variant="secondary" disabled={remove.isPending} onClick={close}>{t("cancel")}</Button>
             <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(dialog.id)}>
