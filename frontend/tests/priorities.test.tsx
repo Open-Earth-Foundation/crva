@@ -1,4 +1,4 @@
-import { renderForm } from "./form";
+import { choose, renderForm } from "./form";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PrioritySteps } from "@/components/priorities";
@@ -10,14 +10,14 @@ import { answer, risks, makeForm } from "./fixtures/priority";
 const renderStep = (form: AssessmentForm) => renderForm(PrioritySteps, form);
 
 describe("adaptation factors", () => {
-  it("keeps a new factor local until its name and category are valid", () => {
+  it("keeps a new factor local until its name and category are valid", async () => {
     const latest = renderStep(makeForm({ step: "d1", keyRisks: [] }));
     fireEvent.click(screen.getAllByRole("button", { name: "+ Add a factor" })[0]);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Add factor" })).toBeDisabled();
     fireEvent.change(within(dialog).getByRole("textbox", { name: /^Factor name/ }), { target: { value: "Warning service" } });
     expect(latest().adaptiveFactors).toEqual([]);
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Category" }), { target: { value: "service" } });
+    await choose(within(dialog).getByRole("combobox", { name: /^Category/ }), "Services");
     fireEvent.click(within(dialog).getByRole("button", { name: "Add factor" }));
     expect(latest().adaptiveFactors).toEqual([
       { id: expect.stringMatching(/^warning_service_/), name: "Warning service", effect: "helps", categoryId: "service", hazardIds: [] },
@@ -27,7 +27,7 @@ describe("adaptation factors", () => {
 });
 
 describe("key risks", () => {
-  it("warns before reassignment, requires fresh ratings and keeps old reasoning only in history", () => {
+  it("warns before reassignment, requires fresh ratings and keeps old reasoning only in history", async () => {
     const form = makeForm({
       step: "e1", clima: true, keyRisks: [risks[0]], priorityRiskIds: ["risk_1"],
       suggestions: [{ key: "e1.risk_1.today", kind: "evidence", value: "Old heat evidence", citation: null, noEvidence: false }],
@@ -39,7 +39,7 @@ describe("key risks", () => {
     const latest = renderStep(form);
     fireEvent.click(screen.getByRole("button", { name: "Edit Risk 1" }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Hazard" }), { target: { value: "river_flood" } });
+    await choose(within(dialog).getByRole("combobox", { name: /^Hazard/ }), "River Flood");
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Saving clears both risk levels");
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk description" }), {
       target: { value: "Flooding displaces residents." },
@@ -55,7 +55,7 @@ describe("key risks", () => {
     expect(screen.getByText("Previous heat priority reason")).toBeInTheDocument();
   });
 
-  it("offers future-only hazards and links the risk only to their applicable period", () => {
+  it("offers future-only hazards and links the risk only to their applicable period", async () => {
     const form = makeForm({ step: "e1", keyRisks: [] });
     form.answers["b12.riverton_city.hazards"] = answer(["extreme_heat"]);
     form.answers["b22.riverton_city.hazards"] = answer(["extreme_heat", "river_flood"]);
@@ -63,7 +63,7 @@ describe("key risks", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Add a risk" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: /^Risk name/ }), { target: { value: "Future river flood displacement" } });
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Hazard" }), { target: { value: "river_flood" } });
+    await choose(within(dialog).getByRole("combobox", { name: /^Hazard/ }), "River Flood");
     fireEvent.click(within(dialog).getByRole("checkbox", { name: "Older people" }));
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk description" }), {
       target: { value: "Projected flooding puts homes at risk." },
@@ -93,7 +93,7 @@ describe("key risks", () => {
     expect(go).toHaveBeenLastCalledWith("c21", "c21.medium.river_flood.older_people.impact");
   });
 
-  it("does not persist incomplete risk records and requires a real hazard and receptor", () => {
+  it("does not persist incomplete risk records and requires a real hazard and receptor", async () => {
     const latest = renderStep(makeForm({ step: "e1", keyRisks: [] }));
     fireEvent.click(screen.getByRole("button", { name: "+ Add a risk" }));
     const dialog = screen.getByRole("dialog");
@@ -104,7 +104,7 @@ describe("key risks", () => {
     });
     expect(save).toBeDisabled();
     expect(latest().keyRisks).toEqual([]);
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Hazard" }), { target: { value: "extreme_heat" } });
+    await choose(within(dialog).getByRole("combobox", { name: /^Hazard/ }), "Extreme Heat");
     fireEvent.click(within(dialog).getByRole("checkbox", { name: "Older people" }));
     fireEvent.click(save);
     const [risk] = latest().keyRisks;
@@ -172,7 +172,7 @@ describe("priority selection and ranking", () => {
 });
 
 describe("custom groups and changed assessment links", () => {
-  it("maps a custom group to a valid API group while retaining its name and impact links", () => {
+  it("maps a custom group to a valid API group while retaining its name and impact links", async () => {
     const form = makeForm({ step: "e1", keyRisks: [] });
     form.answers["a25.riverton_city.vulnerable_groups"] = answer(["custom_fishers"]);
     form.answers["a25.riverton_city.custom_groups"] = answer([{ id: "custom_fishers", label: "River fishers" }]);
@@ -181,11 +181,9 @@ describe("custom groups and changed assessment links", () => {
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: /^Risk name/ }), { target: { value: "Lost fishing income" } });
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Risk description" }), { target: { value: "Flooding stops fishing." } });
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Hazard" }), { target: { value: "river_flood" } });
+    await choose(within(dialog).getByRole("combobox", { name: /^Hazard/ }), "River Flood");
     expect(within(dialog).getByRole("button", { name: "Add risk" })).toBeDisabled();
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Common group for River fishers" }), {
-      target: { value: "informal_workers" },
-    });
+    await choose(within(dialog).getByRole("combobox", { name: "Common group for River fishers" }), "Informal workers");
     fireEvent.click(within(dialog).getByRole("button", { name: "Add risk" }));
     const risk = latest().keyRisks[0];
     expect(risk.groupIds).toEqual(["informal_workers"]);

@@ -1,6 +1,5 @@
 import { TextField } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
-import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./guide.module.css";
 import { useTranslation } from "react-i18next";
 
@@ -23,7 +22,7 @@ export function Help() {
         {t("help-section")}<span aria-hidden>{expanded ? "−" : "+"}</span>
       </button>
       <strong>{t("help-section")}</strong>
-      <TextField type="search" label={<FieldLabel accessible={t("search-help-section")} />} placeholder={t("search-help-section")} value={search}
+      <TextField type="search" label={t("search-help-section")} hideLabel placeholder={t("search-help-section")} value={search}
         onChange={(e) => setSearch(e.target.value)} />
       <p>{t("answers-to-common-questions-about-this-step-guidance")}</p>
       {filtered.map(([title, answer]) => (<details key={title}><summary>{title}</summary><p>{answer}</p></details>))}

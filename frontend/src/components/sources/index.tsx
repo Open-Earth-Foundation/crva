@@ -1,8 +1,8 @@
 "use client";
 
-import { Alert, Button, Card, Table } from "@open-earth-foundation/gds-react";
+import { Alert, Button, Card, Table, IconButton, FileUpload, formatFileSize } from "@open-earth-foundation/gds-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { downloadFile } from "@/lib/download";
 import { Dialog } from "@/components/dialog";
@@ -10,7 +10,7 @@ import type { Crva } from "@/api/client";
 import { sourcesApi } from "@/api/sources-api";
 import { createDemoSourceFile, demoFiles, providedSourceDownload } from "@/lib/crva/sources-demo";
 import {
-  calculateSourceCoverage, MAX_SOURCE_DOCUMENTS, sourceDetailsComplete, sourceFileIssue, sourceWarnings,
+  calculateSourceCoverage, MAX_SOURCE_BYTES, MAX_SOURCE_DOCUMENTS, sourceDetailsComplete, sourceFileIssue, sourceWarnings,
   type SourceCoverage, type SourceDetails, type SourceDocument,
 } from "@domain/sources";
 import { newRecordId } from "@domain/context-model";
@@ -18,7 +18,7 @@ import { assessmentMode, type City, type Taxonomy } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
-import { Icon, SourceTable, Tag, shortSource, FileSize, documentName } from "./shared";
+import { Icon, SourceTable, StatusBadge, shortSource, documentName } from "./shared";
 import { SourceChecklist } from "./checklist";
 import { DetailsEditor, RequestEditor } from "./editors";
 import { useTranslation } from "react-i18next";
@@ -47,9 +47,7 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [dragging, setDragging] = useState(false);
   const [pollExpired, setPollExpired] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const documentPollingStarted = useRef(0);
   const dirtyStorageKey = `crva:${cityId}:${crva.id}:sources-dirty`;
   // A stale response from an upstream service must not re-enable a changed draft.
@@ -133,18 +131,9 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
     if (valid.length) setModal({ kind: "upload" });
   }
 
-  const dropHandlers = {
-    onDragOver(event: DragEvent) { event.preventDefault(); setDragging(true); },
-    onDragLeave(event: DragEvent) {
-      if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setDragging(false);
-    },
-    onDrop(event: DragEvent) {
-      event.preventDefault();
-      event.stopPropagation();
-      setDragging(false);
-      if (!busy && !documentsQuery.isPending) selectFiles(Array.from(event.dataTransfer.files));
-    },
-  };
+  // The dropzone sorts by type and size; the domain rule still checks every file, so its messages stay the same.
+  const pick = (accepted: File[], rejected: { file: File }[]) => selectFiles([...accepted, ...rejected.map(({ file }) => file)]);
+  const dropzone = { accept: ".pdf,application/pdf", maxSize: MAX_SOURCE_BYTES, multiple: true, onFiles: pick };
 
   function updateDocuments(update: (previous: SourceDocument[]) => SourceDocument[]) {
     queryClient.setQueryData<SourceDocument[]>(documentKey, (previous = []) => update(previous));
@@ -241,7 +230,7 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
     <div className={styles.page}>
       <nav className={styles.crumb} aria-label={t("breadcrumb")}>
         <span>
-          <Button variant="ghost" size="sm" onClick={onExit}>{t("crva-hub")}</Button>
+          <Button variant="tertiary" size="sm" onClick={onExit}>{t("crva-hub")}</Button>
           <span className={styles.muted}> / {crva.title} {t("sources")}</span>
         </span>
         <span className={styles.small}>{clima ? t("with-clima") : t("without-ai")}</span>
@@ -293,14 +282,8 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
               {!ready && (<span className="sr-only" id="sources-start-tip">{startTip}</span>)}
             </div>
           </div>
-          <label className={`${styles.dropzone} ${dragging ? styles.dragging : ""}`} {...dropHandlers}>
-            <input ref={fileInput} className="sr-only" type="file" multiple accept=".pdf,application/pdf"
-              disabled={busy || documentsQuery.isPending} aria-label={t("upload-your-documents")}
-              onChange={(event) => { selectFiles(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
-            <Icon name="upload" />
-            <b>{t("click-or-drag-to-upload-your-documents")}</b>
-            <span className={styles.small}>{t("pdf-maximum-size-20-mb-per-document")}</span>
-          </label>
+          <FileUpload.Dropzone {...dropzone} disabled={busy || documentsQuery.isPending}
+            label={t("click-or-drag-to-upload-your-documents")} description={t("pdf-maximum-size-20-mb-per-document")} />
           {documentsQuery.isPending && (<p className={styles.small} role="status">{t("loading-your-documents")}</p>)}
           {documents.length > 0 && (
             <>
@@ -323,8 +306,8 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                     </Table.Cell>
                     <Table.Cell>
                       {warnings.length ? (
-                        warnings.map((warning) => (<Tag key={warning} status="warn">{warning}</Tag>))
-                      ) : (<Tag status="ok">{t("valid-2")}</Tag>)}
+                        warnings.map((warning) => (<StatusBadge key={warning} status="warn">{warning}</StatusBadge>))
+                      ) : (<StatusBadge status="ok">{t("valid-2")}</StatusBadge>)}
                     </Table.Cell>
                     <Table.Cell>
                       <div className={styles.coverList}>
@@ -335,17 +318,17 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                                 {number} · {name}{" "}
                                 {clima && !validationPending && (matched && !missing
                                   ? <span className={styles.found} aria-label={t("matched-in-the-document")}>✓</span>
-                                  : <Tag status="warn">{missing ? t("not-found-in-documents") : t("not-verified")}</Tag>)}
+                                  : <StatusBadge status="warn">{missing ? t("not-found-in-documents") : t("not-verified")}</StatusBadge>)}
                               </div>
                             ))}
                             {clima && validationPending && (<span className={styles.muted}>{t("not-validated-yet")}</span>)}
                           </>
                         )}
                         {clima && document.latestRun?.status === "failed" && (
-                          <Tag status="warn">
+                          <StatusBadge status="warn">
                             {t("document-reading-failed")}{" "}
                             {document.latestRun.error || t("remove-and-upload-the-document-again-to-retry")}
-                          </Tag>
+                          </StatusBadge>
                         )}
                       </div>
                     </Table.Cell>
@@ -369,7 +352,7 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
             </>
           )}
           {demo && (
-            <Button variant="ghost" size="sm" className={styles.demoEntry} onClick={() => show({ kind: "upload" })}>
+            <Button variant="tertiary" size="sm" className={styles.demoEntry} onClick={() => show({ kind: "upload" })}>
               {t("demo-only-try-sample-documents")}
             </Button>
           )}
@@ -383,42 +366,34 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
       </main>
       {modal?.kind === "upload" && (
         <Dialog title={t("add-sources-and-edit-their-details")} onClose={close} className={styles.dialog}>
-          <div className={`${styles.uploadArea} ${dragging ? styles.dragging : ""}`} role="group" aria-label={t("upload-files")} {...dropHandlers}>
+          <div className={styles.uploadArea}>
             <p className={styles.small}>
               {t("add-each-documents-details-and-the-essential-sources")}
               {clima && ` ${t("then-run-the-coverage-check")}`}
             </p>
-            {!pending.length ? (
-              <Button variant="secondary" className={styles.dialogDrop} disabled={busy} onClick={() => fileInput.current?.click()} iconStart={<Icon name="upload" />}>
-                {t("click-or-drag-to-upload-your-file")}
-              </Button>
-            ) : (
-              <ul className={styles.pendingList}>
+            {pending.length > 0 && (
+              <FileUpload.List>
                 {pending.map((source) => (
-                  <li key={source.id}>
-                    <span>
-                      <Icon name="file" /> {source.file.name}{" "}
-                      <span className={styles.small}>· <FileSize file={source.file} /></span>
-                    </span>
-                    <div className={styles.actions}>
-                      <Tag status={sourceDetailsComplete(source.details) ? "ok" : "warn"}>
+                  <FileUpload.Item key={source.id} name={source.file.name} meta={formatFileSize(source.file.size)}>
+                      <StatusBadge status={sourceDetailsComplete(source.details) ? "ok" : "warn"}>
                         {sourceDetailsComplete(source.details) ? t("details-complete") : t("details-needed")}
-                      </Tag>
+                      </StatusBadge>
                       <Button variant="secondary" size="sm" disabled={busy} aria-label={t("edit-details-for-2", { name: source.file.name })}
                         onClick={() => show({ kind: "details", source }) }
                       >
                         {t("edit-details")}
                       </Button>
-                      <Button variant="ghost" size="sm" iconOnly disabled={busy} aria-label={t("discard", { name: source.file.name })}
+                      <IconButton variant="tertiary" size="sm" disabled={busy} aria-label={t("discard", { name: source.file.name })}
                         onClick={() => setPending((previous) => previous.filter((item) => item.id !== source.id)) }>
                         <Icon name="trash" />
-                      </Button>
-                    </div>
-                  </li>
+                      </IconButton>
+                  </FileUpload.Item>
                 ))}
-              </ul>
+              </FileUpload.List>
             )}
-            <p className={styles.small}>{t("pdf-maximum-size-20-mb-per-document")}</p>
+            <FileUpload.Dropzone {...dropzone} disabled={busy}
+              label={pending.length ? t("add-another-pdf") : t("click-or-drag-to-upload-your-file")}
+              description={t("pdf-maximum-size-20-mb-per-document")} />
             {demo && (
               <div className={styles.demo}>
                 <span className={styles.small}><b>{t("demo-only")}</b> {t("not-part-of-the-product")}</span>
@@ -431,9 +406,6 @@ export function Sources({ cityId, crva, taxonomy, city, demo = false, onExit, on
                   {t("use-demo-documents")}
                 </Button>
               </div>
-            )}
-            {pending.length > 0 && (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>{t("add-another-pdf")}</Button>
             )}
             {error && (<p className={styles.error} role="alert">{error}</p>)}
             <div className="actions">

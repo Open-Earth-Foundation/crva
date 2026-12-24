@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Checkbox, Radio, RadioGroup, Table, TextField } from "@open-earth-foundation/gds-react";
+import { Badge, Button, Checkbox, Radio, RadioGroup, Table, TextField, Citation as GdsCitation } from "@open-earth-foundation/gds-react";
 import { useState, type ReactNode } from "react";
 import { sourceLabel, sourceOptions } from "@domain/sources";
 import type { AssessmentForm, Level } from "@domain/workflow";
@@ -9,6 +9,7 @@ import { Dialog } from "../dialog";
 import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./fields.module.css";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 type FieldProps = { form: AssessmentForm; name: string };
 
@@ -39,20 +40,19 @@ export function SourceLink({ form, name, hint }: FieldProps & { hint?: string })
     <div className={styles.source}>
       <div className="field-title">
         <div className={styles.references}>
-          {hasSource ? (<>{t("source")}{linked ? <strong>{sourceLabel(form, source)}</strong> : item && <Citation item={item} />}</>) : (
+          {hasSource ? (<>{t("source")}{linked ? <GdsCitation label={sourceLabel(form, source)} /> : item && <Citation item={item} />}</>) : (
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => form.go("sources")}>{t("upload-the-source")}</Button>
+              <Button type="button" variant="tertiary" size="sm" onClick={() => form.go("sources")}>{t("upload-the-source")}</Button>
               <span>{t("or-choose-one-you-already-added")}</span>
             </>
           )}
         </div>
         {choosing ? (
-          <select aria-label={t("approved-source")} autoFocus defaultValue="" onBlur={() => setChoosing(false)}
-            onChange={(event) => { if (event.target.value) form.setSource(name, event.target.value); setChoosing(false); }}>
-            <option value="">{t("choose-an-approved-source")}</option>
-            {sourceOptions(form).map(({ id, label }) => (<option value={id} key={id}>{label}</option>))}
-          </select>
-        ) : (<Button type="button" variant="ghost" size="sm" onClick={() => setChoosing(true)}>{hasSource ? t("change") : t("choose")} ▾</Button>)}
+          <Choice label={t("approved-source")} hideLabel value="" placeholder={t("choose-an-approved-source")} defaultOpen
+            onOpenChange={(open) => { if (!open) setChoosing(false); }}
+            onChange={(source) => { if (source) form.setSource(name, source); setChoosing(false); }}
+            options={sourceOptions(form).map(({ id, label }) => ({ value: id, label }))} />
+        ) : (<Button type="button" variant="tertiary" size="sm" onClick={() => setChoosing(true)}>{hasSource ? t("change") : t("choose")} ▾</Button>)}
       </div>
       {!hasSource && hint && <p>{t("usually-in")} {hint}</p>}
     </div>
@@ -64,7 +64,7 @@ export function ScaleGuide({ form }: { form: AssessmentForm }) {
   const [show, setShow] = useState(false);
   return (
     <>
-      <Button type="button" variant="ghost" size="sm" onClick={() => setShow(true)}>{t("how-do-i-pick-a-scale")}</Button>
+      <Button type="button" variant="tertiary" size="sm" onClick={() => setShow(true)}>{t("how-do-i-pick-a-scale")}</Button>
       {show && (
         <Dialog title={t("how-do-i-pick-a-scale")} wide onClose={() => setShow(false)}>
           <p>{t("you-choose-every-level-pick-the-one-that")}</p>

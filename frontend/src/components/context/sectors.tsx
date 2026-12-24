@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox } from "@open-earth-foundation/gds-react";
+import { Alert, Button, Checkbox, IconButton, Icon as GdsIcon } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { SourceLink, StepHeading } from "@/components/assessment/fields";
@@ -9,6 +9,8 @@ import { areaKey, type AssessmentForm } from "@domain/workflow";
 import styles from "./context.module.css";
 import { ContextCard, SupportingText, TextAnswer } from "./fields";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
+import { FieldLabel } from "@/components/gds-helpers";
 
 export function Sectors({ form }: { form: AssessmentForm }) {
   const { t } = useTranslation("context");
@@ -59,11 +61,11 @@ export function Sectors({ form }: { form: AssessmentForm }) {
                     <span>{sector.subSectors.length ? t("sector-and-sub-sector-added") : t("choose-sectors-to-assess")}</span>
                     {form.clima && <span>{t("draft-ready-to-review")}</span>}
                   </button>
-                  <Button variant="ghost" size="sm" iconOnly className={styles.remove}
+                  <IconButton variant="tertiary" size="sm" className={styles.remove}
                     aria-label={t("remove-2", { keySector: byId.get(sector.keySector)?.label ?? sector.keySector })}
                     onClick={() => form.set(listKey, sectors.filter((item) => item.keySector !== sector.keySector)) }>
-                    ×
-                  </Button>
+                    <GdsIcon name="close" />
+                  </IconButton>
                 </div>
               ))}
               {available.length > 0 && (
@@ -81,14 +83,9 @@ export function Sectors({ form }: { form: AssessmentForm }) {
         form.set(listKey, sectors.map(item => item.keySector === updated.keySector ? updated : item))
       )}
       <div>
-        <label className={styles.figure}>
-          {t("sector-common-receptor")}
-          <select aria-label={t("sector-common-receptor")} value={receptor} onChange={(e) => setReceptorId(e.target.value)}>
-            <option value="">{t("select-a-sector")}</option>
-            {definition?.subSectors.filter((item) => selected?.subSectors.includes(item.id))
-              .map((item) => (<option key={item.id} value={item.id}>{item.label}</option>))}
-          </select>
-        </label>
+        <Choice label={t("sector-common-receptor")} value={receptor} onChange={setReceptorId} placeholder={t("select-a-sector")}
+          options={(definition?.subSectors ?? []).filter((item) => selected?.subSectors.includes(item.id))
+            .map((item) => ({ value: item.id, label: item.label }))} />
       </div>
       {receptor ? (
         <>
@@ -109,14 +106,9 @@ export function Sectors({ form }: { form: AssessmentForm }) {
       {adding && (
         <Dialog title={t("add-a-key-sector-2")} onClose={() => setAdding(null)}>
           <div className="stack">
-            <label className={styles.figure}>
-              {t("key-sector")}
-              <select aria-label={t("key-sector-to-add")} value={adding.keySector}
-                onChange={(event) => setAdding({ keySector: event.target.value, subSectors: [] })}>
-                <option value="">{t("choose-a-key-sector")}</option>
-                {available.map((item) => (<option value={item.id} key={item.id}>{item.label}</option>))}
-              </select>
-            </label>
+            <Choice label={<FieldLabel accessible={t("key-sector-to-add")}>{t("key-sector")}</FieldLabel>} value={adding.keySector}
+              onChange={(keySector) => setAdding({ keySector, subSectors: [] })} placeholder={t("choose-a-key-sector")}
+              options={available.map((item) => ({ value: item.id, label: item.label }))} />
             {sectorOptions(adding, t("choose-sectors-to-assess"), setAdding)}
             <div className="actions">
               <Button variant="secondary" onClick={() => setAdding(null)}>{t("cancel")}</Button>

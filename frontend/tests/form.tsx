@@ -86,3 +86,13 @@ export function typeKeys(label: string, text: string) {
     fireEvent.change(field, { target: { value: field.value + key } });
   }
 }
+
+/** Choose an option of a GDS Select the way a user does: open it, point at the option, click it.
+ * Base UI ignores a click on an option the pointer has not moved over, as when a press opens the list. */
+export async function choose(field: HTMLElement, option: string | RegExp) {
+  fireEvent.click(field);
+  const target = await screen.findByRole("option", { name: option });
+  fireEvent.pointerMove(target);
+  fireEvent.mouseMove(target);
+  fireEvent.click(target);
+}

@@ -1,8 +1,7 @@
-.dialog.dialog { width: min(640px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px);
-  padding: var(--gds-space-inset-lg); overscroll-behavior: contain; grid-template-columns: minmax(0, 1fr);
-}
-.dialog.wide { width: min(832px, calc(100% - 32px)); }
-.dialog > div { overflow: visible; }
+/* GDS 1.0 sizes the dialog and scrolls its content (.gds-dialog__content). Only the widths are the app's own. */
+.dialog.dialog { max-width: min(640px, calc(100% - 32px)); }
+.dialog.wide { max-width: min(832px, calc(100% - 32px)); }
+.dialog :global(.gds-dialog__content) { overscroll-behavior: contain; }
 @media (max-width: 600px) {
-  .dialog.dialog { width: calc(100% - 18px); padding: var(--gds-space-inset-md); }
+  .dialog.dialog { max-width: calc(100% - 18px); }
 }

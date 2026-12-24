@@ -183,11 +183,11 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
     <AppFrame home={home} onHome={leave}>
       <div className={styles.crumb}>
         <div>
-          <Button variant="ghost" size="sm" onClick={leave}>{t("crva-hub")}</Button>{" "}
+          <Button variant="tertiary" size="sm" onClick={leave}>{t("crva-hub")}</Button>{" "}
           / {form.crva.title}
         </div>
         {editing ? (
-          <Button variant="ghost" size="sm" onClick={() => go("sources")}>
+          <Button variant="tertiary" size="sm" onClick={() => go("sources")}>
             <span role="status">{status === "saving" ? t("saving") : status === "failed" ? t("not-saved") : t("autosaved")}</span>{" "}
             · {data.coverage.covered} {t("of")} {data.coverage.total} {t("essential-sources-covered")}
           </Button>
@@ -240,7 +240,7 @@ export function Workspace({ data, saved, home, initial, initialVersion, initialI
         </div>
       ) : snapshot.isError ? (
         <Alert kind="critical" title={t("couldnt-load-the-saved-version")}
-          action={<Button variant="ghost" size="sm" onClick={() => snapshot.refetch()}>{t("retry")}</Button>} />
+          action={<Button variant="tertiary" size="sm" onClick={() => snapshot.refetch()}>{t("retry")}</Button>} />
       ) : !snapshot.data ? (<p role="status">{t("opening-the-saved-version")}</p>) : screen === "dash" ? (
         <div className={styles.results} data-expanded={rail}>
           <div className={styles.rail}>

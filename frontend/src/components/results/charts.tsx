@@ -226,7 +226,7 @@ export function GenderChart({ data }: { data: BarDatum[] }) {
         <span className={styles.small}>{t("share-of-residents-by-gender")}</span>
       </div>
     );
-  const colors = [1, 2, 3].map((n) => `var(--gds-color-data-categorical-${n})`);
+  const colors = ["var(--gds-color-data-categorical-1)", "var(--gds-color-data-categorical-2)", "var(--gds-color-data-categorical-3)"];
   const share = (item: BarDatum, missing: string) =>
     item.displayValue ? `${item.displayValue}%` : item.value === null ? missing : `${item.value}%`;
   const summary = data.map(item => `${item.label} ${share(item, t("not-provided-2"))}`).join(", ");
@@ -235,7 +235,7 @@ export function GenderChart({ data }: { data: BarDatum[] }) {
       <svg viewBox="0 0 180 180" role="img"
         aria-label={t("gender-profile", { value1: summary })}>
         <title>{t("share-of-residents-by-gender")}</title>
-        <circle cx="90" cy="90" r="60" fill="none" stroke="var(--gds-color-surface-muted)" strokeWidth="26" />
+        <circle cx="90" cy="90" r="60" fill="none" stroke="var(--gds-color-surface-default-emphasized)" strokeWidth="26" />
         {present.map((item, index) => {
           const length = (Math.max(0, item.value) / Math.max(100, total)) * 100;
           const start =

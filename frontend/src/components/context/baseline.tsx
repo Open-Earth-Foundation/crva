@@ -12,6 +12,7 @@ import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./context.module.css";
 import { ContextCard, GivenSource, TextAnswer } from "./fields";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 type Mapping = components["schemas"]["TermMapping"];
 
@@ -64,15 +65,14 @@ export function Baseline({ form }: { form: AssessmentForm }) {
                 <Table.Row key={member.id}>
                   {(["name", "occupation"] as const).map(field => (
                     <Table.Cell key={field}>
-                      <TextField label={<FieldLabel accessible={t(`team-member-${field}`, { value1: i + 1 })} />} placeholder={t(field)} value={member[field]}
+                      <TextField label={t(`team-member-${field}`, { value1: i + 1 })} hideLabel placeholder={t(field)} value={member[field]}
                         onChange={e => updateMember(i, { [field]: e.target.value })} />
                     </Table.Cell>
                   ))}
                   <Table.Cell>
-                    <select aria-label={t("team-member-role", { value1: i + 1 })} value={member.role}
-                      onChange={(e) => updateMember(i, { role: e.target.value })}>
-                      {["Member", "Editor", "Admin"].map((role) => (<option key={role} value={role}>{t(role.toLowerCase())}</option>))}
-                    </select>
+                    <Choice label={t("team-member-role", { value1: i + 1 })} hideLabel value={member.role}
+                      onChange={(role) => updateMember(i, { role })}
+                      options={["Member", "Editor", "Admin"].map((role) => ({ value: role, label: t(role.toLowerCase()) }))} />
                   </Table.Cell>
                   <Table.Cell>
                     <Button variant="secondary" onClick={() => form.set(teamKey, team.filter((_, n) => n !== i)) }
@@ -178,7 +178,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
       </p>
       {manual && (
         <form className={styles.row} onSubmit={event => { event.preventDefault(); add(); }}>
-          <TextField className={styles.grow} label={<FieldLabel accessible={t("add-a-term")} />} placeholder={t("add-a-term-your-documents-use")} value={term}
+          <TextField className={styles.grow} label={t("add-a-term")} hideLabel placeholder={t("add-a-term-your-documents-use")} value={term}
             onChange={(e) => setTerm(e.target.value)} />
           <Button variant="secondary" type="submit">{t("add-term")}</Button>
           <Button variant="secondary" type="button" onClick={() => void scan()} disabled={scanning}>
@@ -221,15 +221,12 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
                   </Table.Cell>
                   {!manual && <Table.Cell>{mapping.where.page ?? "—"}</Table.Cell>}
                   <Table.Cell>
-                    <select aria-label={t("ipcc-term-for", { term: mapping.term })} value={mapping.ipccTerm ?? ""}
-                      onChange={(e) => change(index, e.target.value)}>
-                      <option value="">
-                        {mapping.choices?.length
-                          ? t("choose", { value1: mapping.choices.map((choice) => options.find((option) => option.id === choice)?.label ?? choice).join(" or ") })
-                          : t("choose-an-ipcc-term")}
-                      </option>
-                      {options.map((option) => (<option key={option.id} value={option.id}>{option.label}</option>))}
-                    </select>
+                    <Choice label={t("ipcc-term-for", { term: mapping.term })} hideLabel value={mapping.ipccTerm ?? ""}
+                      onChange={(value) => change(index, value)}
+                      placeholder={mapping.choices?.length
+                        ? t("choose", { value1: mapping.choices.map((choice) => options.find((option) => option.id === choice)?.label ?? choice).join(" or ") })
+                        : t("choose-an-ipcc-term")}
+                      options={options.map((option) => ({ value: option.id, label: option.label }))} />
                   </Table.Cell>
                   {manual && <Table.Cell className={mapping.ipccTerm ? "muted" : styles.warning}>
                     {!mapping.ipccTerm ? t("needs-your-choice") : form.terms.confirmed ? t("confirmed") : t("matched-review-and-confirm")}

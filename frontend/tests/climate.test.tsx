@@ -1,4 +1,4 @@
-import { renderForm, typeKeys } from "./form";
+import { renderForm, typeKeys, choose } from "./form";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ClimateSteps } from "@/components/climate";
@@ -173,7 +173,7 @@ describe("climate decisions", () => {
     const district = await screen.findByRole("checkbox", { name: "Riverside" });
     fireEvent.click(district);
     const hazard = screen.getByRole("combobox", { name: "Hazard" });
-    fireEvent.change(hazard, { target: { value: "river_flood" } });
+    await choose(hazard, "River Flood");
     expect(district).not.toBeChecked();
     fireEvent.click(district);
     expect(latest().value("c23.medium.affected_areas", [])).toEqual([

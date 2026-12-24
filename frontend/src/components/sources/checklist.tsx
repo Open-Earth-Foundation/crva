@@ -1,18 +1,26 @@
 "use client";
 
-import { Button, Card, Table } from "@open-earth-foundation/gds-react";
+import { Button, Card, Table, ProgressBar, StatusIcon } from "@open-earth-foundation/gds-react";
+import type { StatusIconStatus } from "@open-earth-foundation/gds-react";
 import { sourceIsCovered, type SourceCoverage, type SourceDocument } from "@domain/sources";
 import type { City } from "@domain/workflow";
 
 import styles from "./sources.module.css";
 
-import { Icon, SourceTable, Tag, documentName } from "./shared";
+import { Icon, SourceTable, StatusBadge, documentName } from "./shared";
 import { useTranslation } from "react-i18next";
 
 const STATUS_TEXTS = {
   provided: "provided", covered: "covered", limited: "limited-use",
   notFound: "not-found-in-documents", requested: "requested", pending: "pending",
 } as const;
+
+/** A ring that fills in, not a box to tick: rows are ticked from what the documents cover. */
+function rowStatus(row: SourceCoverage["rows"][number], documents: SourceDocument[], clima: boolean): StatusIconStatus {
+  if (sourceIsCovered(row.status) && row.status !== "limited") return "complete";
+  const declared = clima && row.status === "pending" && documents.some((document) => document.details.covers.includes(row.n));
+  return declared || row.status === "limited" ? "in-progress" : "not-started";
+}
 
 export function SourceChecklist({ coverage, documents, provided, clima, download, onRequest }: {
   coverage: SourceCoverage; documents: SourceDocument[]; provided: City["providedSources"]; clima: boolean;
@@ -35,7 +43,7 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
           <b>{coverage.covered} {t("of")} {coverage.total} {t("essential-requirements-covered")}</b>{" "}
           <span>· {providedCount} {t("provided-for-you")}</span>
         </p>
-        <progress className={styles.progress} max={Math.max(coverage.total, 1)} value={coverage.covered}
+        <ProgressBar className={styles.progress} max={Math.max(coverage.total, 1)} value={coverage.covered}
           aria-label={t("essential-requirements-covered-2")} />
       </div>
       <SourceTable className={styles.checklist} label={t("essential-sources-checklist-table")}
@@ -46,10 +54,8 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
         {coverage.rows.map((row) => (
           <Table.Row key={row.n}>
             <Table.Cell>
-              <span className={`${styles.tick} ${sourceIsCovered(row.status) ? styles.ticked : ""}`}
-                aria-label={sourceIsCovered(row.status) ? t("covered") : t("not-covered-yet")}>
-                {sourceIsCovered(row.status) ? "✓" : ""}
-              </span>
+              <StatusIcon status={rowStatus(row, documents, clima)}
+                label={sourceIsCovered(row.status) ? t("covered") : t("not-covered-yet")} />
             </Table.Cell>
             <Table.Cell>{row.n}</Table.Cell>
             <Table.Cell>
@@ -79,23 +85,23 @@ export function SourceChecklist({ coverage, documents, provided, clima, download
                 <>
                   <span className={styles.muted}>{t("provided-for-you-2")}</span>
                   {download && (
-                    <Button variant="ghost" size="sm" onClick={() => download(row.n)} iconStart={<Icon name="upload" />}>
+                    <Button variant="tertiary" size="sm" onClick={() => download(row.n)} iconStart={<Icon name="upload" />}>
                       {t("download-the-source")}
                     </Button>
                   )}
                 </>
               ) : row.status === "pending" || row.status === "requested" ? (
-                <Button variant="ghost" size="sm" onClick={() => onRequest(row)}>{row.helper}</Button>
+                <Button variant="tertiary" size="sm" onClick={() => onRequest(row)}>{row.helper}</Button>
               ) : (<span className={styles.muted}>{row.helper}</span>)}
             </Table.Cell>
             <Table.Cell>
-              <Tag status={
+              <StatusBadge status={
                   sourceIsCovered(row.status) && row.status !== "limited" ? "ok" : row.status === "requested" ? undefined : "warn"
                 }>
                 {clima && row.status === "pending" && documents.some((document) => document.details.covers.includes(row.n))
                   ? t("not-verified")
                   : t(STATUS_TEXTS[row.status])}
-              </Tag>
+              </StatusBadge>
             </Table.Cell>
           </Table.Row>
         ))}

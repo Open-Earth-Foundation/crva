@@ -10,6 +10,7 @@ import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./context.module.css";
 import { ContextCard, FigureInput, GivenSource, Stronger, TextAnswer } from "./fields";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 export function Location({ form }: { form: AssessmentForm }) {
   const { t } = useTranslation("context");
@@ -60,13 +61,9 @@ export function Location({ form }: { form: AssessmentForm }) {
                     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => update(index, { [field.key]: e.target.value }),
                   };
                   return "options" in field ? (
-                    <label className={styles.figure} key={field.key}>
-                      {t(field.title)}
-                      <select {...input} aria-label={name}>
-                        <option value="">{t("choose-2")}</option>
-                        {field.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                      </select>
-                    </label>
+                    <Choice key={field.key} label={<FieldLabel accessible={name}>{t(field.title)}</FieldLabel>} value={input.value}
+                      onChange={(value) => update(index, { [field.key]: value })} placeholder={t("choose-2")}
+                      options={field.options.map((o) => ({ value: o.id, label: o.label }))} />
                   ) : (
                     <TextField {...input} key={field.key} label={<FieldLabel accessible={name}>{t(field.title)}</FieldLabel>}
                       placeholder={t(field.placeholder)} />
@@ -190,11 +187,11 @@ export function SocioEconomic({ form }: { form: AssessmentForm }) {
             return (
               <div className={styles.indicator} key={id}>
                 <span>{label}</span>
-                <TextField label={<FieldLabel accessible={label} />} value={figure.value ?? ""} placeholder="—" inputMode="decimal"
+                <TextField label={label} hideLabel value={figure.value ?? ""} placeholder="—" inputMode="decimal"
                   suffix={figure.unit && figure.unit !== unit ? figure.unit : t(unitText)}
                   onChange={(e) => form.set(key, { ...figure, value: e.target.value, unit: figure.unit ?? unit })} />
                 <span className="muted">{t("year")}</span>
-                <TextField label={<FieldLabel accessible={t("year-2", { label })} />} value={figure.year ?? ""} placeholder={t("e-g-2023")} inputMode="numeric"
+                <TextField label={t("year-2", { label })} hideLabel value={figure.year ?? ""} placeholder={t("e-g-2023")} inputMode="numeric"
                   onChange={(e) => form.set(key, { ...figure, year: e.target.value })} />
               </div>
             );

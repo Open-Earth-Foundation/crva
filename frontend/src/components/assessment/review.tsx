@@ -1,4 +1,4 @@
-import { Alert, Button, Card } from "@open-earth-foundation/gds-react";
+import { Alert, Button, Card, ProgressBar } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { sourceLabel } from "@domain/sources";
 import { optionalSteps, stepName, type AssessmentForm, type Step } from "@domain/workflow";
@@ -31,9 +31,9 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
           return (
             <div key={part.id} className={styles.reviewRow}>
               <span>{part.id} · {part.title}</span>
-              <progress aria-label={t("required-steps-completed-for", { title: part.title })}
+              <ProgressBar aria-label={t("required-steps-completed-for", { title: part.title })}
                 title={t("of-required-steps-complete", { done: part.done, total: part.total })} value={part.done}
-                max={part.total} />
+                max={Math.max(part.total, 1)} />
               <div className={styles.reviewStatus}>
                 {firstMissing && (<span>{part.done}/{part.total} {t("done-required-items-missing")}</span>)}
                 {!firstMissing && <span>{t("all-required-done")}</span>}
@@ -61,7 +61,7 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
             </p>
           )}
           {!years.length && <p>{t("no-dated-uploads-to-check")}</p>}
-          <Button variant="ghost" size="sm" style={{ justifySelf: "start" }} onClick={() => form.go("sources")}>
+          <Button variant="tertiary" size="sm" style={{ justifySelf: "start" }} onClick={() => form.go("sources")}>
             {form.coverage.covered} {t("of")} {form.coverage.total} {t("essential-sources-covered-review-sources")}
           </Button>
         </div></Card>
@@ -76,7 +76,7 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
             {optional.map((s) => (
               <div key={s} className="field-title">
                 <span>{progress.complete.includes(s) && "✓ "}{stepName(s)}</span>
-                <Button variant="ghost" size="sm" onClick={() => form.go(s)}>
+                <Button variant="tertiary" size="sm" onClick={() => form.go(s)}>
                   {progress.complete.includes(s) ? t("edit-2") : t("add")} →
                 </Button>
               </div>
@@ -123,7 +123,7 @@ export function Review({ form, progress, onGenerate, pending }: Props) {
               <Card key={key}><div className="stack">
                 <div className="field-title">
                   <strong>{stepName(step as Step)} · {path.join(" / ").replaceAll("_", " ")}</strong>
-                  <Button variant="ghost" size="sm" onClick={() => form.go(step as Step)}>{t("edit-3")}</Button>
+                  <Button variant="tertiary" size="sm" onClick={() => form.go(step as Step)}>{t("edit-3")}</Button>
                 </div>
                 <AnswerValue value={answer.value} />
                 <div className="field-title">
