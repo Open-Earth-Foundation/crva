@@ -92,7 +92,7 @@ Use the GDS component when there is one. `FileUpload`, `Citation`, `EvidenceBox`
 | Upload, trash and chart icons | The 1.0 icon set has none of them. |
 | District boundary drop area | The whole map panel takes a GeoJSON drop, also to replace a loaded map. `FileUpload.Dropzone` is a single zone. |
 | Sub-steps (A1, A2.1…) and the phone step menu | `Steps` covers the parts. It sits on the tool ground, and the current part joins the sub-step pane. |
-| Clima and Help panels, the header | Still the 0.1 layout, pending the Figma decision on `Drawer` and `TopBar` (CC-1457). |
+| Clima and Help panels, the header | Still the 0.1 layout, pending the Figma decision on `Drawer` and `TopBar` (CC-1458). |
 
 A few things to know:
 
