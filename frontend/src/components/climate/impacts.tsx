@@ -272,7 +272,7 @@ export function AffectedAreas({ form }: Props) {
                 value={area.reason} placeholder={t("e-g-low-lying-streets-near-the-channel")}
                 onChange={(event) => edit(index, { reason: event.target.value })} />
               <Choice label={<FieldLabel accessible={t("source-for-area", { value1: index + 1 })}>{t("source")}</FieldLabel>}
-                value={area.source ?? ""} onChange={(source) => edit(index, { source })} placeholder={t("choose")}
+                value={area.source ?? ""} onChange={(source) => edit(index, { source })} placeholder={t("choose")} clearable
                 options={sourceOptions(form).map(({ id, label }) => ({ value: id, label }))} />
               <Button variant="tertiary" size="sm" className={styles.areaRemove} onClick={() => form.set(name, areas.filter((_, i) => i !== index)) }
                 aria-label={t("remove-area", { value1: area.name || index + 1 })}>

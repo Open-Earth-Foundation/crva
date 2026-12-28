@@ -62,7 +62,7 @@ export function Location({ form }: { form: AssessmentForm }) {
                   };
                   return "options" in field ? (
                     <Choice key={field.key} label={<FieldLabel accessible={name}>{t(field.title)}</FieldLabel>} value={input.value}
-                      onChange={(value) => update(index, { [field.key]: value })} placeholder={t("choose-2")}
+                      onChange={(value) => update(index, { [field.key]: value })} placeholder={t("choose-2")} clearable
                       options={field.options.map((o) => ({ value: o.id, label: o.label }))} />
                   ) : (
                     <TextField {...input} key={field.key} label={<FieldLabel accessible={name}>{t(field.title)}</FieldLabel>}

@@ -222,7 +222,7 @@ function TermsEditor({ form }: { form: AssessmentForm }) {
                   {!manual && <Table.Cell>{mapping.where.page ?? "—"}</Table.Cell>}
                   <Table.Cell>
                     <Choice label={t("ipcc-term-for", { term: mapping.term })} hideLabel value={mapping.ipccTerm ?? ""}
-                      onChange={(value) => change(index, value)}
+                      onChange={(value) => change(index, value)} clearable
                       placeholder={mapping.choices?.length
                         ? t("choose", { value1: mapping.choices.map((choice) => options.find((option) => option.id === choice)?.label ?? choice).join(" or ") })
                         : t("choose-an-ipcc-term")}

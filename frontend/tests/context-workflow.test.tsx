@@ -87,6 +87,16 @@ describe("City context", () => {
     expect(form().answers["a1.riverton_city.description"]).toMatchObject({ value: form().city.boundary, sourceLink: "provided:1" });
   });
 
+  it("lets the city clear a natural feature's source after choosing one", async () => {
+    const form = renderContext("a21");
+    const source = () => form().value<{ source?: string }[]>("a21.riverton_city.natural_features", [])[0]?.source;
+    await pick("Feature 1 source", "City boundary · 2024");
+    expect(source()).toBe("provided:1");
+    await pick("Feature 1 source", "Choose…");
+    expect(source()).toBe("");
+    expect(screen.getByRole("combobox", { name: "Feature 1 source" })).toHaveAttribute("data-placeholder");
+  });
+
   it("preserves assisted population values when one figure changes", () => {
     const form = renderContext("a22", {
       clima: true,
