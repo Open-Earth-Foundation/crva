@@ -33,7 +33,8 @@ export function Citation({ item }: { item: Suggestion }) {
   if (!cite) return null;
   return (
     <>
-      <GdsCitation label={cite.label} page={cite.page} pageEnd={cite.pageEnd} onClick={() => setOpen(true)} />
+      {/* The service's label already ends in the page, such as "CAP 2020 · p. 26–27", so GDS is not given the page again. */}
+      <GdsCitation label={cite.label} onClick={() => setOpen(true)} />
       {open && (
         <Dialog title={t("where-this-comes-from")} onClose={() => setOpen(false)}>
           <strong>{cite.label}</strong>
