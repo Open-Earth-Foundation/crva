@@ -14,13 +14,15 @@ export function Stepper({ form, progress, screen }: Props) {
   const { t } = useTranslation("assessment");
   const [expanded, setExpanded] = useState(false);
   const part = progress.progress.find((p) => isStep(screen) && screen[0].toUpperCase() === p.id);
-  const items: { name: string; id: string; current: boolean; target: Screen; progress?: StepProgress; value?: number; status?: string }[] = [
+  const items: { name: string; id: string; current: boolean; target: Screen; progress?: StepProgress; value?: number; status?: string; signal?: string }[] = [
     ...progress.progress.map((p) => {
-      const done = p.done === p.total && !progress.unconfirmed.some((k) => k.startsWith(p.id.toLowerCase()));
+      const pending = progress.unconfirmed.some((k) => k.startsWith(p.id.toLowerCase()));
+      const done = p.done === p.total && !pending;
       return {
         name: `${p.id} · ${p.title}`, id: p.id, current: p.id === part?.id, target: p.steps.find(required) ?? p.steps[0],
         progress: done ? "complete" as const : p.done ? "in-progress" as const : "not-started" as const,
         value: p.total ? Math.round((p.done / p.total) * 100) : 0, status: `${p.done}/${p.total}`,
+        signal: pending ? t("needs-confirmation") : undefined,
       };
     }),
     { name: t("review"), id: "Review", current: screen === "review", target: "review",
@@ -36,6 +38,7 @@ export function Stepper({ form, progress, screen }: Props) {
       <Steps aria-label={t("crva-steps")}>
         {items.map((item) => (
           <Steps.Step key={item.id} current={item.current} progress={item.progress} value={item.value} status={item.status}
+            signal={item.signal}
             render={<button type="button" disabled={item.target === "dash" ? !form.versions.length : form.crva.status === "ready_to_report"}
               onClick={() => form.go(item.target)} />}>
             {item.name}

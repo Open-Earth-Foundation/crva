@@ -45,7 +45,7 @@
   "essential-sources-covered-review-sources": "essential sources covered · Review sources →",
   "optional-items": "Optional items", "all-added": "· all added", "you-can-add-later": "you can add later",
   "these-steps-support-the-full-c40-guideline-you": "These steps support the full C40 guideline. You can report to GCoM without them.",
-  "view-optional-steps": "View optional steps (", "add": "Add", "answers-to-confirm": "Answers to confirm",
+  "view-optional-steps": "View optional steps (", "add": "Add", "answers-to-confirm": "Answers to confirm", "needs-confirmation": "Needs confirmation",
   "review-these-proposed-answers-before-preparing-your-crva": "Review these proposed answers before preparing your CRVA for reporting.",
   "review-draft-for": "Review {{value1}} draft{{value2}} for {{title}}", "draft": "draft",
   "you-can-generate-and-export-a-draft-with-2": "You can generate and export a draft with gaps. Complete the required items and confirm the remaining drafts before preparing your CRVA for GCoM.",
