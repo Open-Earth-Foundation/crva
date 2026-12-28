@@ -93,6 +93,24 @@ describe("Sources workflow", () => {
     expect(screen.queryByRole("button", { name: /Validate source coverage/ })).toBeNull();
   });
 
+  it("shows a PDF at the size limit as 20 MB and rejects one byte more", async () => {
+    renderSources();
+    await ready();
+    const sized = (name: string, size: number) => {
+      const file = new File(["pdf"], name, { type: "application/pdf" });
+      Object.defineProperty(file, "size", { value: size });
+      return file;
+    };
+    fireEvent.change(upload(), { target: { files: [sized("too-big.pdf", 20_000_001)] } });
+    expect(screen.getByRole("alert")).toHaveTextContent("too-big.pdf: the maximum file size is 20 MB.");
+    fireEvent.change(upload(), { target: { files: [sized("at-limit.pdf", 20_000_000)] } });
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("PDF · Maximum size 20 MB per document")).toBeInTheDocument();
+    expect(dialog.getByText("20 MB")).toBeInTheDocument();
+    fireEvent.click(button("Edit details for at-limit.pdf"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("at-limit.pdf · 20 MB");
+  });
+
   it("keeps a Clima assessment without consent on the manual path", async () => {
     documents = [documentFixture()];
     renderSources("clima", { aiConsent: false });

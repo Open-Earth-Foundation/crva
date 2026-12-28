@@ -22,7 +22,7 @@ def test_invalid_upload(client, crva_id, files, details):
 
 
 def test_upload_over_20_mb_is_422(client, crva_id):
-    big = b"%PDF" + b"0" * (20 * 1024 * 1024)
+    big = b"%PDF" + b"0" * (20_000_000 - 3)
     r = client.post(f"/crva/{crva_id}/documents", files={"file": ("big.pdf", big, "application/pdf")})
     assert r.status_code == 422 and "20 MB" in r.json()["detail"]
 

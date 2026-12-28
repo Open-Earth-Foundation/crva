@@ -29,7 +29,7 @@ it("requires complete metadata and a nonempty PDF up to 20 MB", () => {
   expect(sourceDetailsComplete(details)).toBe(true);
   for (const patch of [{ publisher: " " }, { covers: [] }, { year: new Date().getFullYear() + 1 }])
     expect(sourceDetailsComplete({ ...details, ...patch })).toBe(false);
-  const pdf = { name: "plan.pdf", type: "application/pdf", size: 20 * 1024 * 1024 };
+  const pdf = { name: "plan.pdf", type: "application/pdf", size: 20_000_000 };
   expect(sourceFileIssue(pdf)).toBeNull();
   expect(sourceFileIssue({ ...pdf, type: "text/csv" })).toMatch(/only PDF/);
   expect(sourceFileIssue({ ...pdf, size: 0 })).toMatch(/empty/);
