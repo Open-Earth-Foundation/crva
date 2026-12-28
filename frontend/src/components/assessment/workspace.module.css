@@ -7,6 +7,15 @@
 .demo { border: 1px dashed var(--gds-color-line-border-strong); }
 /* GDS Steps sits on the tool ground; the current part joins the sub-step pane under it. */
 .stepper { border-radius: var(--gds-radius-control); background: var(--gds-color-surface-tool-base); padding: 12px 12px 0; display: grid; overflow: hidden; }
+/* GDS puts the "Needs confirmation" dot beside the name on a step that isn't current, where it cuts the name short.
+   It goes beside the count instead, as GDS does on the current step. */
+.stepper :global(.gds-steps__step:not([data-current]):has(> .gds-steps__row > .gds-steps__signal)) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start;
+}
+.stepper :global(.gds-steps__step:not([data-current]):has(> .gds-steps__row > .gds-steps__signal) > :is(.gds-steps__row, .gds-steps__meta)) { display: contents; }
+.stepper :global(.gds-steps__step:not([data-current]):has(> .gds-steps__row > .gds-steps__signal) :is(.gds-steps__label, .gds-steps__progress)) { grid-column: 1 / -1; }
+.stepper :global(.gds-steps__step:not([data-current]):has(> .gds-steps__row > .gds-steps__signal) .gds-steps__status) { grid-area: 2 / 1; justify-self: start; }
+.stepper :global(.gds-steps__step:not([data-current]) > .gds-steps__row > .gds-steps__signal) { grid-area: 2 / 2; }
 .substeps { margin-inline: -12px; padding: 12px; background: var(--gds-step-current-bg); display: flex; flex-wrap: wrap; gap: 4px;
   align-items: center;
 }

@@ -17,12 +17,13 @@ export function Stepper({ form, progress, screen }: Props) {
   const items: { name: string; id: string; current: boolean; target: Screen; progress?: StepProgress; value?: number; status?: string; signal?: string }[] = [
     ...progress.progress.map((p) => {
       const pending = progress.unconfirmed.some((k) => k.startsWith(p.id.toLowerCase()));
-      const done = p.done === p.total && !pending;
+      const filled = p.done === p.total, done = filled && !pending;
       return {
         name: `${p.id} · ${p.title}`, id: p.id, current: p.id === part?.id, target: p.steps.find(required) ?? p.steps[0],
         progress: done ? "complete" as const : p.done ? "in-progress" as const : "not-started" as const,
         value: p.total ? Math.round((p.done / p.total) * 100) : 0, status: `${p.done}/${p.total}`,
-        signal: pending ? t("needs-confirmation") : undefined,
+        // Only where the count looks finished: a part still being filled already shows what is left.
+        signal: filled && pending ? t("needs-confirmation") : undefined,
       };
     }),
     { name: t("review"), id: "Review", current: screen === "review", target: "review",
