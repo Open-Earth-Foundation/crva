@@ -1,8 +1,8 @@
 .root { display: grid; align-content: start; gap: 16px; min-width: 0; }
 .root > :global(.gds-button) { justify-self: start; }
 .text { width: 100%; padding: 12px; line-height: 1.5; resize: vertical; min-height: 94px; }
-.factorGroup { background: var(--gds-color-surface-muted); }
-.factor { display: grid; gap: 12px; padding: 12px; background: var(--gds-color-surface-base); border: 1px solid var(--gds-color-border-subtle); border-radius: var(--gds-radius-control);
+.factorGroup { background: var(--gds-color-surface-default-emphasized); }
+.factor { display: grid; gap: 12px; padding: 12px; background: var(--gds-color-surface-default-base); border: 1px solid var(--gds-color-line-border-subtle); border-radius: var(--gds-radius-control);
   min-width: 0;
 }
 .factor > :global(.field-title) { align-items: start; }
@@ -18,7 +18,7 @@
 .priorityCard { gap: 0; }
 .priorityCard > :global(.field-title) { padding-bottom: 12px; }
 .priority { display: grid; grid-template-columns: 20px 12px 68px minmax(0, 1fr) 96px 96px; align-items: start; gap: 8px;
-  padding: 12px 0; border-top: 1px solid var(--gds-color-border-subtle);
+  padding: 12px 0; border-top: 1px solid var(--gds-color-line-border-subtle);
 }
 .selection { min-height: 0; margin-top: 2px; }
 .handle { cursor: grab; line-height: 1.5; }
@@ -30,7 +30,7 @@
 .levelTag { justify-self: start; }
 .why { grid-column: 1 / -1; display: grid; gap: 4px; font-size: 14px; }
 .why > :global(.field-title) { margin-top: 4px; }
-.strong { padding: 12px 16px; border: 1px solid var(--gds-color-border-subtle); border-radius: var(--gds-radius-control); background: var(--gds-color-surface-muted); }
+.strong { padding: 12px 16px; border: 1px solid var(--gds-color-line-border-subtle); border-radius: var(--gds-radius-control); background: var(--gds-color-surface-default-emphasized); }
 .strong summary { cursor: pointer; }
 .strong summary p { margin: 4px 0 0; }
 @media (max-width: 1080px) {
@@ -45,6 +45,6 @@
   .priority > .levelTag:nth-of-type(2)::before { content: "Today: "; }
   .tags { gap: 4px; }
 }
-.previousAssessment { padding: 12px; background: var(--gds-color-surface-muted); border-radius: var(--gds-radius-control); font-size: 14px; }
+.previousAssessment { padding: 12px; background: var(--gds-color-surface-default-emphasized); border-radius: var(--gds-radius-control); font-size: 14px; }
 .previousAssessment > summary { cursor: pointer; }
 .previousAssessment[open] > div { margin-top: 12px; }

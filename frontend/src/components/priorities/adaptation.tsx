@@ -8,6 +8,7 @@ import { newRecordId } from "@domain/context-model";
 import type { AssessmentForm, Factor } from "@domain/workflow";
 import styles from "./priorities.module.css";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 import { ConfirmRemove } from "./confirm-remove";
 
 type Props = { form: AssessmentForm };
@@ -35,20 +36,10 @@ function FactorEditor({ form, initial, effect, close }: Props & { initial?: Fact
         <TextField label={t("factor-name")} required autoFocus value={name} onChange={(e) => setName(e.target.value)}
           placeholder={t("e-g-heat-early-warning-system")} />
         <div className="form-grid">
-          <label className={styles.label}>
-            {t("effect")}
-            <select value={selectedEffect} onChange={(e) => setEffect(e.target.value as Factor["effect"])}>
-              <option value="helps">{t("helps-the-city-adapt")}</option>
-              <option value="holds">{t("holds-the-city-back")}</option>
-            </select>
-          </label>
-          <label className={styles.label}>
-            {t("category")}
-            <select required value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">{t("choose-a-category")}</option>
-              {form.taxonomy.factorCategories.map((c) => (<option value={c.id} key={c.id}>{c.label}</option>))}
-            </select>
-          </label>
+          <Choice<Factor["effect"]> label={t("effect")} value={selectedEffect} onChange={setEffect}
+            options={[{ value: "helps", label: t("helps-the-city-adapt") }, { value: "holds", label: t("holds-the-city-back") }]} />
+          <Choice label={t("category")} required value={category} onChange={setCategory} placeholder={t("choose-a-category")}
+            options={form.taxonomy.factorCategories.map((c) => ({ value: c.id, label: c.label }))} />
         </div>
         <fieldset className={styles.fieldset}>
           <legend>{t("hazards-this-factor-affects")} <span className="muted">{t("optional")}</span></legend>
@@ -100,11 +91,11 @@ export function Adaptation({ form }: Props) {
                   <SourceLink form={form} name={`d1.${factor.id}.description`}
                     hint={t("municipal-plans-budgets-local-services-or-expert-input")} />
                   <div className={styles.recordActions}>
-                    <Button variant="ghost" size="sm" onClick={() => edit({ effect: factor.effect, initial: factor })}
+                    <Button variant="tertiary" size="sm" onClick={() => edit({ effect: factor.effect, initial: factor })}
                       aria-label={t("edit", { name: factor.name })}>
                       {t("edit-2")}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setRemoving(factor)}
+                    <Button variant="tertiary" size="sm" onClick={() => setRemoving(factor)}
                       aria-label={t("remove", { name: factor.name })}>
                       {t("remove-2")}
                     </Button>

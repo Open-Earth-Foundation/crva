@@ -14,13 +14,14 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "verify": "npm run lint && npm run gds:check && npm run typecheck && npm run test && npm run build",
+    "gds:check": "gds-migrate src",
     "precrva:types": "uv run --directory ../backend --locked python scripts/export_openapi.py",
     "crva:types": "node scripts/generate-crva-types.mjs"
   },
   "dependencies": {
-    "@open-earth-foundation/gds-react": "^0.1.2",
-    "@open-earth-foundation/gds-tokens": "^0.1.2",
+    "@open-earth-foundation/gds-react": "^1.0.0",
+    "@open-earth-foundation/gds-tokens": "^1.0.0",
     "@tanstack/react-query": "^5.108.7",
     "fflate": "0.8.4",
     "i18next": "^27.2.11",

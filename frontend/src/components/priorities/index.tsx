@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Badge, Button, Card, Checkbox, TextField } from "@open-earth-foundation/gds-react";
+import { Alert, Badge, Button, Card, Checkbox, TextField, IconButton, Icon as GdsIcon } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
@@ -16,6 +16,7 @@ import { FieldLabel, levelKind } from "@/components/gds-helpers";
 import styles from "./priorities.module.css";
 import { Adaptation } from "./adaptation";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 import { ConfirmRemove } from "./confirm-remove";
 
 type Props = { form: AssessmentForm };
@@ -107,13 +108,8 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
           close(); }}>
         <TextField label={t("risk-name")} required autoFocus value={name} onChange={(e) => setName(e.target.value)}
           placeholder={t("e-g-water-shortages-in-summer-droughts")} />
-        <label className={styles.label}>
-          {t("hazard")}
-          <select required value={hazard} onChange={(e) => setHazard(e.target.value)}>
-            <option value="">{t("choose-a-hazard")}</option>
-            {hazardOptions.map((h) => (<option key={h.id} value={h.id}>{h.label}</option>))}
-          </select>
-        </label>
+        <Choice label={t("hazard")} required value={hazard} onChange={setHazard} placeholder={t("choose-a-hazard")}
+          options={hazardOptions.map((h) => ({ value: h.id, label: h.label }))} />
         <fieldset className={styles.fieldset}>
           <legend>{t("groups-or-sectors-affected")}</legend>
           <div className={styles.checks}>
@@ -132,14 +128,10 @@ function RiskEditor({ form, initial, close }: Props & { initial?: Risk; close: (
             <div className={styles.mapping}>
               <Alert kind="warning" role="note" title={t("your-local-group-name-is-kept-in-this")} />
               {customOptions.map((g) => (
-                <label className={styles.label} key={g.id}>
-                  {g.label} {t("closest-common-group")}
-                  <select aria-label={t("common-group-for", { label: g.label })} value={customChoices[g.id] ?? ""}
-                    onChange={(event) => setCustomChoices((prev) => ({ ...prev, [g.id]: event.target.value })) }>
-                    <option value="">{t("not-affected-choose-a-group")}</option>
-                    {form.taxonomy.groupOptions.map((common) => (<option key={common.id} value={common.id}>{common.label}</option>))}
-                  </select>
-                </label>
+                <Choice key={g.id} label={<FieldLabel accessible={t("common-group-for", { label: g.label })}>{g.label} {t("closest-common-group")}</FieldLabel>}
+                  value={customChoices[g.id] ?? ""} onChange={(value) => setCustomChoices((prev) => ({ ...prev, [g.id]: value }))}
+                  options={[{ value: "", label: t("not-affected-choose-a-group") },
+                    ...form.taxonomy.groupOptions.map((common) => ({ value: common.id, label: common.label }))]} />
               ))}
             </div>
           )}
@@ -275,10 +267,10 @@ function KeyRisks({ form }: Props) {
                 {issues.map((issue) => (<p key={issue}>{issue}</p>))}
                 <p>{t("edit-this-risk-to-choose-current-hazards-and")}</p>
                 <div className={styles.recordActions}>
-                  <Button variant="ghost" size="sm" onClick={() => edit(risk)}>{t("update-risk-links")}</Button>
-                  <Button variant="ghost" size="sm" onClick={() => form.go("b12")}>{t("review-hazards")}</Button>
-                  <Button variant="ghost" size="sm" onClick={() => form.go("a25")}>{t("review-groups")}</Button>
-                  <Button variant="ghost" size="sm" onClick={() => form.go("a24")}>{t("review-sectors")}</Button>
+                  <Button variant="tertiary" size="sm" onClick={() => edit(risk)}>{t("update-risk-links")}</Button>
+                  <Button variant="tertiary" size="sm" onClick={() => form.go("b12")}>{t("review-hazards")}</Button>
+                  <Button variant="tertiary" size="sm" onClick={() => form.go("a25")}>{t("review-groups")}</Button>
+                  <Button variant="tertiary" size="sm" onClick={() => form.go("a24")}>{t("review-sectors")}</Button>
                 </div>
               </Alert>
             )}
@@ -388,13 +380,13 @@ function PriorityRisks({ form }: Props) {
                   <>
                     <strong>#{rank + 1}</strong>
                     <span className={styles.arrows}>
-                      <Button variant="secondary" size="sm" iconOnly aria-label={t("move-up", { name: risk.name })} disabled={rank === 0} onClick={() => reorder(risk.id, rank - 1)}>
-                        ↑
-                      </Button>
-                      <Button variant="secondary" size="sm" iconOnly aria-label={t("move-down", { name: risk.name })} disabled={rank === chosen.length - 1}
+                      <IconButton variant="secondary" size="sm" aria-label={t("move-up", { name: risk.name })} disabled={rank === 0} onClick={() => reorder(risk.id, rank - 1)}>
+                        <GdsIcon name="chevron-up" />
+                      </IconButton>
+                      <IconButton variant="secondary" size="sm" aria-label={t("move-down", { name: risk.name })} disabled={rank === chosen.length - 1}
                         onClick={() => reorder(risk.id, rank + 1)}>
-                        ↓
-                      </Button>
+                        <GdsIcon name="chevron-down" />
+                      </IconButton>
                     </span>
                   </>
                 )}
@@ -429,7 +421,7 @@ function PriorityRisks({ form }: Props) {
       <p className="muted">{t("risk-levels-are-set-by-you-based-on")}</p>
       {chosen.length < 5 && (
         <Alert kind="warning" title={t("select-at-least-5-risks-to-complete-the")}
-          action={form.keyRisks.length < 5 && (<Button variant="ghost" size="sm" onClick={() => form.go("e1")}>{t("add-more-key-risks")}</Button>)} />
+          action={form.keyRisks.length < 5 && (<Button variant="tertiary" size="sm" onClick={() => form.go("e1")}>{t("add-more-key-risks")}</Button>)} />
       )}
       {chosen.length >= 5 && chosen.some((r) => !form.value(`e2.${r.id}.why_it_matters`, "").trim()) && (
         <Alert kind="warning" title={t("add-a-short-reason-for-every-selected-priority")} />

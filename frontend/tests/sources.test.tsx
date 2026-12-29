@@ -57,7 +57,7 @@ function renderSources(mode: "manual" | "clima" = "manual", { aiConsent = mode =
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const next = () => button("Start with what I have →");
-const upload = () => screen.getByLabelText("Upload your documents");
+const upload = () => screen.getByLabelText("Click or drag to upload your documents");
 const ready = () => waitFor(() => expect(upload()).toBeEnabled());
 
 function addFile(file: File) {
@@ -75,8 +75,8 @@ describe("Sources workflow", () => {
     expect(api.upload).not.toHaveBeenCalled();
     const file = new File(["selected-pdf-content"], "my-city-plan.pdf", { type: "application/pdf" });
     fireEvent.drop(upload().closest("label")!, { dataTransfer: { files: [file] } });
-    const dropArea = screen.getByRole("group", { name: "Upload files" });
-    fireEvent.drop(dropArea, { dataTransfer: { files: [new File(["csv"], "invalid.csv", { type: "text/csv" })] } });
+    const dialogDrop = within(screen.getByRole("dialog")).getByLabelText("+ Add another PDF").closest("label")!;
+    fireEvent.drop(dialogDrop, { dataTransfer: { files: [new File(["csv"], "invalid.csv", { type: "text/csv" })] } });
     expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("only PDF");
     addFile(file);
     expect(await screen.findByRole("alert")).toHaveTextContent("Temporary upload failure");
@@ -91,6 +91,24 @@ describe("Sources workflow", () => {
     fireEvent.click(next());
     expect(onContinue).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: /Validate source coverage/ })).toBeNull();
+  });
+
+  it("shows a PDF at the size limit as 20 MB and rejects one byte more", async () => {
+    renderSources();
+    await ready();
+    const sized = (name: string, size: number) => {
+      const file = new File(["pdf"], name, { type: "application/pdf" });
+      Object.defineProperty(file, "size", { value: size });
+      return file;
+    };
+    fireEvent.change(upload(), { target: { files: [sized("too-big.pdf", 20_000_001)] } });
+    expect(screen.getByRole("alert")).toHaveTextContent("too-big.pdf: the maximum file size is 20 MB.");
+    fireEvent.change(upload(), { target: { files: [sized("at-limit.pdf", 20_000_000)] } });
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("PDF · Maximum size 20 MB per document")).toBeInTheDocument();
+    expect(dialog.getByText("20 MB")).toBeInTheDocument();
+    fireEvent.click(button("Edit details for at-limit.pdf"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("at-limit.pdf · 20 MB");
   });
 
   it("keeps a Clima assessment without consent on the manual path", async () => {

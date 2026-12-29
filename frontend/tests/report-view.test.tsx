@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Report } from "@/components/report";
 import { reportCsv, reportExport } from "@domain/report-model";
-import { unknownCity } from "./form";
+import { unknownCity, choose } from "./form";
 import { makeProps } from "./fixtures/report";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -47,12 +47,12 @@ describe("Reporting screens", () => {
     if (view === "report") expect(screen.getByText(/population has not been provided/)).toBeInTheDocument();
   });
 
-  it("switches report views and versions through the shell callbacks", () => {
+  it("switches report views and versions through the shell callbacks", async () => {
     const props = makeProps();
     render(<Report {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Public" }));
     expect(props.form.go).toHaveBeenCalledWith("report-public");
-    fireEvent.change(screen.getByLabelText("Report version"), { target: { value: "1" } });
+    await choose(screen.getByRole("combobox", { name: "Report version" }), /^1\b/);
     expect(props.selectVersion).toHaveBeenCalledWith(1);
   });
 

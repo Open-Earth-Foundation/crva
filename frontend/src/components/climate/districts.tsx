@@ -3,9 +3,9 @@ import { useRef, useState } from "react";
 import type { AssessmentForm } from "@domain/workflow";
 import { districtMapKey, type AffectedArea, type ClimateItem } from "@domain/climate-model";
 import { MAX_DISTRICT_BYTES, parseDistrictMap, type DistrictMap } from "@/lib/crva/district-map";
-import { FieldLabel } from "@/components/gds-helpers";
 import styles from "./districts.module.css";
 import { useTranslation } from "react-i18next";
+import { Choice } from "@/components/choice";
 
 type Props = { form: AssessmentForm; hazards: ClimateItem[]; areas: AffectedArea[]; onChange: (areas: AffectedArea[]) => void; };
 
@@ -101,16 +101,12 @@ export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
             {upload}
           </div>
           {hazard ? (
-            <label className={styles.hazard}>
-              {t("hazard")}
-              <select value={hazard.id} onChange={(e) => setChosen(e.target.value)}>
-                {hazards.map((h) => (<option key={h.id} value={h.id}>{h.label}</option>))}
-              </select>
-            </label>
+            <Choice className={styles.hazard} label={t("hazard")} value={hazard.id} onChange={setChosen}
+              options={hazards.map((h) => ({ value: h.id, label: h.label }))} />
           ) : (
             <p>
               {t("select-hazards-in")}{" "}
-              <Button type="button" variant="ghost" size="sm" onClick={() => form.go(form.step === "c23" ? "b22" : "b12")}>
+              <Button type="button" variant="tertiary" size="sm" onClick={() => form.go(form.step === "c23" ? "b22" : "b12")}>
                 {form.step === "c23" ? "B2.2" : "B1.2"}
               </Button>{" "}
               {t("to-assign-districts")}
@@ -140,7 +136,7 @@ export function DistrictPicker({ form, hazards, areas, onChange }: Props) {
             <div className={styles.list}>
               <strong aria-live="polite">{count} {t("of")} {map.districts.length} {t("selected")}</strong>
               {map.districts.length > 8 && (
-                <TextField type="search" label={<FieldLabel accessible={t("find-a-district")} />} placeholder={t("find-a-district")} value={filter}
+                <TextField type="search" label={t("find-a-district")} hideLabel placeholder={t("find-a-district")} value={filter}
                   onChange={(e) => setFilter(e.target.value)} />
               )}
               <div>

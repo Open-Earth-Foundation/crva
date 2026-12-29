@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Badge, Button, Card } from "@open-earth-foundation/gds-react";
+import { Alert, Badge, Button, Card, ProgressBar } from "@open-earth-foundation/gds-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -63,7 +63,7 @@ export function CrvaHub({ cityId }: { cityId: string }) {
     <AppFrame home={hubPath(cityId)}>
       <div className={styles.hub}>
         <nav aria-label={t("breadcrumb")}>
-          <Button variant="ghost" size="sm" onClick={() => setDialog("city")}>
+          <Button variant="tertiary" size="sm" onClick={() => setDialog("city")}>
             ← {t("breadcrumb-city")}
           </Button>{" "}
           / {t("breadcrumb-crva")}
@@ -158,7 +158,7 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
         </div>
       </div>
       <div className="field-title"><strong>{t("required-steps")}</strong><span>{t("done-count", { done, total })}</span></div>
-      <progress aria-label={t("required-steps")} value={done} max={total} />
+      <ProgressBar aria-label={t("required-steps")} value={done} max={Math.max(total, 1)} />
       <div className={styles.counts}>
         {progress.map((p) => (
           <span className="muted" key={p.id}>{p.done === p.total ? "✓" : `${p.done}/${p.total}`} {p.id} · {partTitle(p.id)}</span>
@@ -167,7 +167,7 @@ function CrvaCard({ cityId, crva, onRemove }: { cityId: string; crva: Crva; onRe
       <details>
         <summary>{t("about-assessment")}</summary>
         <p>{t("assessment-dates", { created: crva.createdAt.slice(0, 10), next: Number(crva.createdAt.slice(0, 4)) + 5 })}</p>
-        {crva.status !== "ready_to_report" && (<Button variant="ghost" size="sm" nativeButton={false} render={<a href={url + "?step=sources"} />}>{t("manage-sources")} →</Button>)}
+        {crva.status !== "ready_to_report" && (<Button variant="tertiary" size="sm" nativeButton={false} render={<a href={url + "?step=sources"} />}>{t("manage-sources")} →</Button>)}
       </details>
     </div></Card></article>
   );

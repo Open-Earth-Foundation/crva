@@ -49,7 +49,7 @@ export function MethodDialog({ onClose, onStart, pending, failed }: {
       <section className={styles.commitments}>
         <strong>{t("commitments-title")}</strong>
         {list("commitments")}
-        <Button variant="ghost" size="sm" onClick={() => setDetails(true)}>
+        <Button variant="tertiary" size="sm" onClick={() => setDetails(true)}>
           {t("handling")} →
         </Button>
       </section>

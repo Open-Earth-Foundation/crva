@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Badge, Button, Card, Table } from "@open-earth-foundation/gds-react";
+import { Alert, Badge, Button, Card, Table, IconButton, Icon as GdsIcon } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 
 import { Dialog } from "@/components/dialog";
@@ -73,7 +73,7 @@ export function Dashboard(props: ResultProps) {
     }, 0);
   };
   const edit = (step: Step, label = t("review")) => (
-    <Button type="button" variant="ghost" size="sm" disabled={readOnly} onClick={() => form.go(step)}>{label}</Button>
+    <Button type="button" variant="tertiary" size="sm" disabled={readOnly} onClick={() => form.go(step)}>{label}</Button>
   );
 
   return (
@@ -81,9 +81,9 @@ export function Dashboard(props: ResultProps) {
       <SourceUpdateNotice {...props} />
       <header className={styles.dashboardHead}>
         <div className={styles.titleRow}>
-          <Button variant="secondary" iconOnly aria-label={t("contents")} onClick={() => setDialog("contents")}>
-            ☷
-          </Button>
+          <IconButton variant="secondary" aria-label={t("contents")} onClick={() => setDialog("contents")}>
+            <GdsIcon name="grid" />
+          </IconButton>
           <div>
             <h1>{form.crva.title} {t("results")}</h1>
             <p className={styles.small}>
@@ -103,9 +103,9 @@ export function Dashboard(props: ResultProps) {
           <details className={styles.exportMenu}>
             <summary className="button-look">{t("download")}</summary>
             <div>
-              <Button variant="ghost" size="sm" onClick={() => exports("json")}>{t("assessment-data-json")}</Button>
-              <Button variant="ghost" size="sm" onClick={() => exports("csv")}>{t("levels-and-reasons-csv")}</Button>
-              <Button variant="ghost" size="sm" onClick={() => window.print()}>{t("print-save-pdf")}</Button>
+              <Button variant="tertiary" size="sm" onClick={() => exports("json")}>{t("assessment-data-json")}</Button>
+              <Button variant="tertiary" size="sm" onClick={() => exports("csv")}>{t("levels-and-reasons-csv")}</Button>
+              <Button variant="tertiary" size="sm" onClick={() => window.print()}>{t("print-save-pdf")}</Button>
             </div>
           </details>
         </div>
@@ -165,7 +165,7 @@ export function Dashboard(props: ResultProps) {
                     ? t("marked-ready-to-report-no-submission-has-been")
                     : t("generated-assessment-snapshot", { value1: saved.unconfirmed.length ? t("unconfirmed-answers", { count: saved.unconfirmed.length }) : "" })}
                 </p>
-                <Button variant="ghost" size="sm" disabled={version.version === saved.version} onClick={() => selectVersion(saved.version)}>
+                <Button variant="tertiary" size="sm" disabled={version.version === saved.version} onClick={() => selectVersion(saved.version)}>
                   {version.version === saved.version ? t("selected") : t("view-version")}
                 </Button>
               </div>
@@ -537,7 +537,7 @@ export function Dashboard(props: ResultProps) {
             <li>
               <span>{t("essential-source-coverage")}</span>
               <span>{form.coverage.covered} {t("of")} {form.coverage.total} {t("covered")}</span>
-              <Button variant="ghost" size="sm" disabled={readOnly} onClick={() => form.go("sources")}>{t("review-sources")}</Button>
+              <Button variant="tertiary" size="sm" disabled={readOnly} onClick={() => form.go("sources")}>{t("review-sources")}</Button>
             </li>
             <li>
               <span>{t("ipcc-terminology")}</span>
@@ -550,7 +550,7 @@ export function Dashboard(props: ResultProps) {
       {dialog === "contents" && (
         <Dialog title={t("contents")} onClose={() => setDialog(null)} className={styles.contentsDialog}>
           <nav className={styles.contents} aria-label={t("dashboard-contents")}>
-            {SECTIONS.map(([id, title]) => (<Button variant="ghost" size="sm" key={id} onClick={() => jump(id)}>{t(title)}</Button>))}
+            {SECTIONS.map(([id, title]) => (<Button variant="tertiary" size="sm" key={id} onClick={() => jump(id)}>{t(title)}</Button>))}
           </nav>
         </Dialog>
       )}
@@ -563,12 +563,12 @@ export function Dashboard(props: ResultProps) {
             <div>
               <b>{t("reviewers")}</b>
               <span>{t("use-the-reviewer-report-preview-to-inspect-the")}</span>
-              <Button variant="ghost" size="sm" onClick={() => form.go("report-reviewer")}>{t("preview-reviewer-report")}</Button>
+              <Button variant="tertiary" size="sm" onClick={() => form.go("report-reviewer")}>{t("preview-reviewer-report")}</Button>
             </div>
             <div>
               <b>{t("public")}</b>
               <span>{t("nothing-is-published-the-public-report-is-a")}</span>
-              <Button variant="ghost" size="sm" onClick={() => form.go("report-public")}>{t("preview-public-report")}</Button>
+              <Button variant="tertiary" size="sm" onClick={() => form.go("report-public")}>{t("preview-public-report")}</Button>
             </div>
           </div>
           <div className={styles.actions}>

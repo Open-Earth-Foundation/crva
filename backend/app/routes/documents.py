@@ -22,7 +22,7 @@ CATEGORIES = ["crva_risk_fields"]
 MAX_AGE_YEARS = 10
 # Confirmed by product (PR #3514, 10 Dec): cities may upload several finished CRVAs; no pagination.
 MAX_DOCUMENTS = 50
-MAX_FILE_BYTES = 20 * 1024 * 1024  # no limit decided yet; 20 MB as in the prototype
+MAX_FILE_BYTES = 20_000_000  # no limit decided yet; 20 MB in decimal units, as the frontend shows sizes
 
 router = APIRouter(tags=["documents"])
 

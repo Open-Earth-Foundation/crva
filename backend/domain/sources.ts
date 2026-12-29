@@ -8,7 +8,8 @@ export type SourceCoverage = components["schemas"]["SourceCoverage"];
 export type EssentialSource = components["schemas"]["EssentialSource"];
 export type SourceRequest = components["schemas"]["SourceRequest"];
 
-export const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+/** 20 MB in decimal units, as GDS formatFileSize shows sizes: a file at the limit reads "20 MB". */
+export const MAX_SOURCE_BYTES = 20_000_000;
 export const MAX_SOURCE_DOCUMENTS = 50;
 export const SOURCE_GROUPS = [
   { id: "people", numbers: [1, 2, 3, 10] }, { id: "plans", numbers: [4, 5, 12] }, { id: "climate", numbers: [7, 8] },

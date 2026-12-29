@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Checkbox, Radio, RadioGroup, Table } from "@open-earth-foundation/gds-react";
+import { Button, Checkbox, Radio, RadioGroup, Table, IconButton } from "@open-earth-foundation/gds-react";
 import { useState } from "react";
 import { Draft } from "@/components/clima/suggestions";
 import { LevelField, ScaleGuide, SourceLink, StepHeading } from "@/components/assessment/fields";
@@ -186,10 +186,10 @@ function Hazards({ form }: Props) {
                       {form.clima ? t("draft-ready-to-review") : desc ? t("description-added") : t("write-description")}
                     </span>
                   </button>
-                  <Button variant="ghost" size="sm" iconOnly className={styles.remove} aria-label={t("remove", { label: h.label })} title={t("remove", { label: h.label })}
+                  <IconButton variant="tertiary" size="sm" className={styles.remove} aria-label={t("remove", { label: h.label })} title={t("remove", { label: h.label })}
                     onClick={() => form.set(listKey, hazards.filter((item) => item.id !== h.id).map((item) => item.id)) }>
                     <Icon kind="trash" />
-                  </Button>
+                  </IconButton>
                 </div>
               );
             })}
