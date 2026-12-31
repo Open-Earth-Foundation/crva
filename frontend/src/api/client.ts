@@ -2,6 +2,8 @@ import createClient from "openapi-fetch";
 
 import type { components, paths } from "@contracts/crva";
 
+import { goToSignIn, SIGN_IN_HEADER } from "./sign-in";
+
 export type Crva = components["schemas"]["Crva"];
 
 /** A typed client for one city's CRVA API, through this app's proxy route. */
@@ -9,7 +11,14 @@ export function crvaClient(cityId: string) {
   const path = `/api/v1/city/${encodeURIComponent(cityId)}/crva`;
   // openapi-fetch needs an absolute URL; requests only run in the browser.
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  return createClient<paths>({ baseUrl: `${origin}${path}` });
+  const client = createClient<paths>({ baseUrl: `${origin}${path}` });
+  client.use({
+    onResponse({ response }) {
+      // Only the proxy's own 401: one from the CRVA API would loop through sign-in.
+      if (response.status === 401 && response.headers.get(SIGN_IN_HEADER)) goToSignIn();
+    },
+  });
+  return client;
 }
 
 /** A failed CRVA request. `detail` is the API's own reason, e.g. why a CRVA cannot be marked ready. */

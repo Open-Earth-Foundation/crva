@@ -20,6 +20,7 @@
     "crva:types": "node scripts/generate-crva-types.mjs"
   },
   "dependencies": {
+    "@open-earth-foundation/ds-auth": "file:vendor/open-earth-foundation-ds-auth-0.1.0.tgz",
     "@open-earth-foundation/gds-react": "^1.0.0",
     "@open-earth-foundation/gds-tokens": "^1.0.0",
     "@tanstack/react-query": "^5.108.7",

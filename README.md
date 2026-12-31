@@ -58,7 +58,7 @@ browser -> /api/v1/city/{cityId}/crva/{path}   (this app's route handler)
 The browser only calls this app. The route handler adds `Authorization: Bearer` and `X-City-Id` and passes `content-type` and `X-Mock-Scenario` through. The path has the same shape as the CityCatalyst proxy, so switching to it later changes the base URL only.
 
 - [The API client](frontend/src/api) consumes [the generated types](contracts/crva.ts). The generator strips proxy-owned headers.
-- [Sign-in](frontend/src/lib/auth.ts) is a development stub pending CC-1186.
+- [Sign-in](frontend/src/lib/auth.ts) uses the identity service through the ds-auth SDK when `IDENTITY_ISSUER` is set. Then the token is the user's access token. Without it, the development token is sent. See [Sign-in](#sign-in).
 - Mock scenarios (`happy`, `slow`, `failed`, `no_evidence`) are chosen with the `X-Mock-Scenario` request header.
 
 FastAPI owns the rules, and the Next.js route only forwards requests:
@@ -75,10 +75,35 @@ Keep the mock private. Production authentication, durable storage and external s
 | ------------------ | ------------------------------------------------- | ----------------------- |
 | `CRVA_API_URL`     | The CRVA API                                      | `http://localhost:8082` |
 | `CRVA_DEV_CITY_ID` | City the root page opens                          | none                    |
-| `CRVA_DEV_TOKEN`   | Token sent to the API (stub; the mock takes any)  | `dev-token`             |
+| `CRVA_DEV_TOKEN`   | Token sent to the API while sign-in is off (the mock takes any) | `dev-token` |
 | `CRVA_DEMO`        | `true` shows the sample documents and autofill    | `false`                 |
+| `IDENTITY_ISSUER`  | The identity service. Set, it turns sign-in on    | none (sign-in off)      |
+| `IDENTITY_CLIENT_ID` | This app's client at the identity service       | `crva-web`              |
+| `CRVA_PUBLIC_ORIGIN` | This app's origin, as registered (required with sign-in) | none           |
+| `CRVA_SESSION_SECRET` | Encrypts the session cookie, 32+ characters (required with sign-in) | none |
 
-All four are read on the server at request time, so Kubernetes can set them without a rebuild.
+All of them are read on the server at request time, so Kubernetes can set them without a rebuild.
+
+## Sign-in
+
+With `IDENTITY_ISSUER` set, every page needs a signed-in user. The [ds-auth SDK](https://github.com/Open-Earth-Foundation/platform-contracts/tree/main/packages/ds-auth) runs on this app's server:
+
+- `/auth/login` first tries a silent sign-in, so a user already signed in to another platform app comes straight back. With no identity session, it shows the identity sign-in page.
+- `/auth/callback` checks the answer and keeps the tokens in an encrypted httpOnly cookie. The browser never sees them.
+- The [proxy route](frontend/src/app/api/v1/city/[city]/crva/[...path]/route.ts) sends the user's access token to the API and refreshes it when needed. When the session has ended it answers 401, and the browser goes back to `/auth/login`.
+- **Sign out** in the top bar posts to `/auth/logout`. That clears this app's session, revokes its refresh token and ends the identity session. The identity service also revokes the other apps' refresh tokens from that session, so they sign the user out at their next refresh, within 15 minutes.
+
+The SDK is vendored in [frontend/vendor](frontend/vendor) until it is published to GitHub Packages.
+
+To try it locally, run [core-identity-service](https://github.com/Open-Earth-Foundation/core-identity-service) on port 4000 (see its README) and register a public, first-party client `crva-web` with the redirect URIs `http://localhost:3004/auth/callback` and `http://localhost:3004/auth/signed-out`. Then add this to `frontend/.env.local` and start the app on port 3004:
+
+```bash
+IDENTITY_ISSUER=http://localhost:4000
+CRVA_PUBLIC_ORIGIN=http://localhost:3004
+CRVA_SESSION_SECRET=$(openssl rand -base64 32)   # paste the value
+```
+
+To try single sign-on between two apps, run a second copy on `http://127.0.0.1:3005` with its own client. Use another host name, not just another port: cookies ignore the port, so two apps on `localhost` would share one session cookie.
 
 ## Design system
 

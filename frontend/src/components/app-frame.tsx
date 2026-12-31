@@ -1,14 +1,16 @@
 "use client";
 
-import { AppShell } from "@open-earth-foundation/gds-react";
+import { AppShell, Button } from "@open-earth-foundation/gds-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useAccount } from "./account";
 import { Dialog } from "./dialog";
 import styles from "./app-frame.module.css";
 
 export function AppFrame({ children, home = "/", onHome }: { children: ReactNode; home?: string; onHome?: () => void; }) {
   const { t } = useTranslation();
   const [apps, setApps] = useState(false);
+  const account = useAccount();
   return (
     <AppShell.Root className={styles.frame}>
       <AppShell.TopBar className={styles.bar} brand={
@@ -23,13 +25,22 @@ export function AppFrame({ children, home = "/", onHome }: { children: ReactNode
               <small>{t("brand-byline")}</small>
             </span>
           </a> } actions={
+          <div className={styles.actions}>
+          {account && (
+            // A form, not fetch: sign-out ends with a redirect to the identity service.
+            <form method="post" action="/auth/logout" className={styles.account}>
+              <span className={styles.user} title={account.email ?? undefined}>{account.name ?? account.email}</span>
+              <Button type="submit" variant="tertiary" size="sm">{t("sign-out")}</Button>
+            </form>
+          )}
           <button type="button" className={styles.launcher} aria-label={t("digital-service-apps")} onClick={() => setApps(true)}>
             <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
               {Array.from({ length: 9 }, (_, i) => (
                 <rect key={i} x={(i % 3) * 11} y={Math.floor(i / 3) * 11} width="8" height="8" fill="currentColor" rx="1" />
               ))}
             </svg>
-          </button> } />
+          </button>
+          </div> } />
       <AppShell.Main className={styles.main}>{children}</AppShell.Main>
       {apps && (
         <Dialog title={t("digital-service-apps")} onClose={() => setApps(false)}>

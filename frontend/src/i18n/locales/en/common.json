@@ -96,5 +96,11 @@
   "risk-assessment-part-of-digital-service-home": "Risk assessment, part of Digital Service — home",
   "digital-service-apps": "Digital Service apps", "risk-assessment": "Risk assessment",
   "other-services-will-be-available-from-your-city": "Other services will be available from your city dashboard when connected.",
-  "breadcrumb": "Breadcrumb", "back": "← Back"
+  "breadcrumb": "Breadcrumb", "back": "← Back",
+  "sign-out": "Sign out",
+  "signed-out-title": "You’re signed out",
+  "signed-out-text": "You’re signed out of Digital Service on this browser.",
+  "sign-in-failed-title": "We couldn’t sign you in",
+  "sign-in-failed-text": "Something went wrong while signing you in. Please try again.",
+  "sign-in": "Sign in"
 }
