@@ -2,6 +2,8 @@
 FROM node:24-alpine AS deps
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
+# ds-auth is vendored until it is released to GitHub Packages (CC-1473).
+COPY frontend/vendor/ ./vendor/
 # gds-ds comes from GitHub Packages: pass a token with read:packages as a build secret.
 RUN --mount=type=secret,id=github_token \
     GITHUB_TOKEN="$(cat /run/secrets/github_token)" npm ci

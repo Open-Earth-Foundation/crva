@@ -1,5 +1,7 @@
+import { AuthError } from "@open-earth-foundation/ds-auth";
 import { NextRequest, NextResponse } from "next/server";
 
+import { SIGN_IN_HEADER } from "@/api/sign-in";
 import { upstreamToken } from "@/lib/auth";
 import { crvaApiUrl } from "@/lib/config";
 import { logger } from "@/lib/logger";
@@ -28,8 +30,23 @@ async function forward(
   const target = new URL(`${path.map(encodeURIComponent).join("/")}`, `${crvaApiUrl()}/`);
   target.search = req.nextUrl.search;
 
+  let token: string;
+  try {
+    token = await upstreamToken();
+  } catch (err) {
+    if (err instanceof AuthError && err.needsInteraction) {
+      // Not signed in, or the session ended. The browser client sends the user to sign in.
+      return NextResponse.json(
+        { error: { message: "Sign in to continue" } },
+        { status: 401, headers: { [SIGN_IN_HEADER]: "required" } },
+      );
+    }
+    logger.error({ err, code: err instanceof AuthError ? err.code : undefined }, "Could not get an access token");
+    return NextResponse.json({ error: { message: "Sign-in service unavailable" } }, { status: 503 });
+  }
+
   const headers = new Headers({
-    Authorization: `Bearer ${await upstreamToken()}`,
+    Authorization: `Bearer ${token}`,
     "X-City-Id": city,
   });
   for (const name of PASSED_HEADERS) {

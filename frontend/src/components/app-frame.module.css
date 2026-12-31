@@ -6,6 +6,9 @@
   font: 675 20px/1.1 var(--gds-font-family-text); letter-spacing: -0.025em;
 }
 .brand small { display: block; font-size: 12px; line-height: 1.25; font-weight: 400; letter-spacing: 0; }
+.actions { display: flex; align-items: center; gap: 8px; }
+.account { display: flex; align-items: center; gap: 4px; }
+.user { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .launcher { display: grid; place-items: center; width: 44px; height: 44px; }
 .launcher:hover { background: var(--gds-color-surface-default-emphasized); border-radius: var(--gds-radius-control); }
 .frame .main { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 1180px;
@@ -16,6 +19,7 @@
   .frame .main { padding: 24px 14px 60px; }
   .brand { font-size: 17px; }
   .launcher svg { width: 24px; }
+  .user { display: none; }
 }
 @media print {
   .frame .bar { display: none; }
